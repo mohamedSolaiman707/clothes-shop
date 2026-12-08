@@ -24,9 +24,24 @@ const useCart = create(
       addItem: (data: Product) => {
         const currentItems = get().items;
 
+        // Phase 1: a cart line is one (product, size, color) combination.
         const existingItem = currentItems.findIndex(
-          (item) => item.id === data.id && item.size === data.size
+          (item) =>
+            item.id === data.id &&
+            item.size === data.size &&
+            (item.color || "") === (data.color || "")
         );
+
+        // Phase 1: never let the cart hold more than the variant's stock
+        // (legacy products without variants carry no stock cap).
+        if (data.stock !== undefined) {
+          const alreadyInCart =
+            existingItem !== -1 ? currentItems[existingItem].quantity : 0;
+          if (data.stock <= 0 || alreadyInCart >= data.stock) {
+            toast.error("This combination is out of stock.");
+            return;
+          }
+        }
 
         if (existingItem !== -1) {
           const updatedItems = [...currentItems];
@@ -60,7 +75,10 @@ const useCart = create(
       removeItem: (data: Product) => {
         const currentItems = get().items;
         const existingItemIndex = currentItems.findIndex(
-          (item) => item.id === data.id && item.size === data.size
+          (item) =>
+            item.id === data.id &&
+            item.size === data.size &&
+            (item.color || "") === (data.color || "")
         );
 
         if (existingItemIndex !== -1) {
@@ -82,7 +100,12 @@ const useCart = create(
       removeAll: (data: Product) => {
         const currentItems = get().items;
         const remainingItems = currentItems.filter(
-          (item) => !(item.id === data.id && item.size === data.size)
+          (item) =>
+            !(
+              item.id === data.id &&
+              item.size === data.size &&
+              (item.color || "") === (data.color || "")
+            )
         );
         set({ items: remainingItems });
         toast.success("Item removed from cart.");

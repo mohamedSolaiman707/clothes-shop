@@ -22,6 +22,9 @@ export type createData = {
   productSizes?: SizeProduct[];
   categoryId: string;
   discount?: number;
+  // Phase 1
+  colors?: string[];
+  variants?: import("@/types").ProductVariant[];
 };
 const EditProduct = () => {
   const params = useParams();

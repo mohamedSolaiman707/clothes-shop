@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import React, { useEffect, useState } from "react";
 import { type SizeProduct, type createData } from "./edit-product";
+import { DEFAULT_COLOR, variantKey } from "@/lib/variants";
 import Image from "next/image";
 import axios from "axios";
+
+type VariantRow = { stock: string; price: string; sku: string };
 
 type EditFormProps = {
   data: createData;
@@ -60,6 +63,22 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
   const [checkbox, setCheckBox] = useState<boolean>(featured);
   const [previewImage, setPreviewImage] = useState<string[]>();
   const [dataForm, setDataForm] = useState<InitialType>(initialState);
+  // Phase 1: colors + per-combination rows, prefilled from the product.
+  const [colors, setColors] = useState<string[]>(data.colors ?? []);
+  const [newColor, setNewColor] = useState("");
+  const [variantRows, setVariantRows] = useState<Record<string, VariantRow>>(
+    () => {
+      const rows: Record<string, VariantRow> = {};
+      (data.variants ?? []).forEach((v) => {
+        rows[variantKey(v.color, v.sizeId)] = {
+          stock: String(v.stock ?? 0),
+          price: v.price != null ? String(v.price) : "",
+          sku: v.sku ?? "",
+        };
+      });
+      return rows;
+    }
+  );
   const [categories, setCategories] = useState<Category[]>([]);
 
   const handleCheckboxChange = () => {
@@ -149,23 +168,86 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
     const formData = new FormData(e.currentTarget);
     formData.append("isFeatured", checkbox.toString());
     formData.append("productSizes", JSON.stringify(dataForm.productSizes));
+    // Phase 1: send the full color list + combination table; the API
+    // replaces the product's variants with exactly this set.
+    formData.append("colors", JSON.stringify(colors));
+    const effectiveColors = colors.length > 0 ? colors : [DEFAULT_COLOR];
+    const variantsPayload: {
+      color: string;
+      sizeId: string;
+      sku?: string;
+      price?: number;
+      stock: number;
+    }[] = [];
+    for (const colorName of effectiveColors) {
+      for (const ps of dataForm.productSizes ?? []) {
+        const row = variantRows[variantKey(colorName, ps.sizeId)] ?? {
+          stock: "0",
+          price: "",
+          sku: "",
+        };
+        const stockNum = parseInt(row.stock, 10);
+        variantsPayload.push({
+          color: colorName,
+          sizeId: ps.sizeId,
+          sku: row.sku.trim() || undefined,
+          price: row.price.trim() === "" ? undefined : Number(row.price),
+          stock: Number.isNaN(stockNum) || stockNum < 0 ? 0 : stockNum,
+        });
+      }
+    }
+    formData.append("variants", JSON.stringify(variantsPayload));
     await onSubmit(formData);
 
     setIsLoading(false);
   };
 
+  // Phase 1: sizes are now toggleable in edit (previously a selected size
+  // could never be removed, which made variant cleanup impossible).
   const handleSizeClick = (sizeId: string, sizeName: string) => {
     setDataForm((prevData: any) => {
-      const updatedProductSizes: { sizeId: string; name: string }[] =
+      const current: { sizeId: string; name: string }[] =
         prevData.productSizes || [];
-      const newSize = { sizeId, name: sizeName };
-      if (!updatedProductSizes.some((size) => size.sizeId === newSize.sizeId)) {
-        updatedProductSizes.push(newSize);
-      }
+      const exists = current.some((size) => size.sizeId === sizeId);
+      const updatedProductSizes = exists
+        ? current.filter((size) => size.sizeId !== sizeId)
+        : [...current, { sizeId, name: sizeName }];
 
       return { ...prevData, productSizes: updatedProductSizes };
     });
   };
+
+  // Phase 1: color list helpers.
+  const handleAddColor = () => {
+    const value = newColor.trim();
+    if (!value) return;
+    if (!colors.some((c) => c.toLowerCase() === value.toLowerCase())) {
+      setColors((prev) => [...prev, value]);
+    }
+    setNewColor("");
+  };
+
+  const handleRemoveColor = (value: string) => {
+    setColors((prev) => prev.filter((c) => c !== value));
+  };
+
+  const setVariantRow = (
+    colorName: string,
+    sizeId: string,
+    patch: Partial<VariantRow>
+  ) => {
+    const key = variantKey(colorName, sizeId);
+    setVariantRows((prev) => ({
+      ...prev,
+      [key]: { ...{ stock: "0", price: "", sku: "" }, ...(prev[key] ?? {}), ...patch },
+    }));
+  };
+
+  const effectiveColors = colors.length > 0 ? colors : [DEFAULT_COLOR];
+  const sizeNameOf = (ps: any): string =>
+    ps.name ??
+    (categorySizes as any[])?.find((s: any) => s.id === ps.sizeId)?.name ??
+    "";
 
   return (
     <form
@@ -258,6 +340,127 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           );
         })}
       </ul>
+      <label htmlFor="color">Product colors</label>
+      <div className="flex items-center gap-2">
+        <Input
+          value={newColor}
+          type="text"
+          id="color"
+          name="colorInput"
+          placeholder="e.g. Black"
+          onChange={(e) => setNewColor(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleAddColor();
+            }
+          }}
+        />
+        <Button type="button" onClick={handleAddColor}>
+          Add color
+        </Button>
+      </div>
+      {colors.length > 0 && (
+        <ul className="flex items-center gap-2 flex-wrap">
+          {colors.map((colorName) => (
+            <li
+              key={colorName}
+              className="flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
+            >
+              {colorName}
+              <button
+                type="button"
+                aria-label={`Remove ${colorName}`}
+                className="text-red-600 font-bold"
+                onClick={() => handleRemoveColor(colorName)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(dataForm.productSizes ?? []).length > 0 && (
+        <div className="flex flex-col gap-2">
+          <label className="font-semibold">
+            Stock per combination (color × size)
+          </label>
+          <p className="text-sm text-gray-500">
+            Set the available quantity for every combination. Price and SKU
+            are optional — an empty price uses the product price above.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm border">
+              <thead>
+                <tr className="border-b bg-gray-50 text-left">
+                  <th className="p-2">Color</th>
+                  <th className="p-2">Size</th>
+                  <th className="p-2">Stock quantity</th>
+                  <th className="p-2">Price (optional)</th>
+                  <th className="p-2">SKU (optional)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {effectiveColors.map((colorName) =>
+                  (dataForm.productSizes ?? []).map((ps: any) => {
+                    const key = variantKey(colorName, ps.sizeId);
+                    const row = variantRows[key] ?? {
+                      stock: "0",
+                      price: "",
+                      sku: "",
+                    };
+                    return (
+                      <tr key={key} className="border-b">
+                        <td className="p-2">
+                          {colorName === DEFAULT_COLOR ? "—" : colorName}
+                        </td>
+                        <td className="p-2">{sizeNameOf(ps)}</td>
+                        <td className="p-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={row.stock}
+                            onChange={(e) =>
+                              setVariantRow(colorName, ps.sizeId, {
+                                stock: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            type="number"
+                            min={1}
+                            placeholder="Product price"
+                            value={row.price}
+                            onChange={(e) =>
+                              setVariantRow(colorName, ps.sizeId, {
+                                price: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            type="text"
+                            placeholder="Optional"
+                            value={row.sku}
+                            onChange={(e) =>
+                              setVariantRow(colorName, ps.sizeId, {
+                                sku: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <div className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
         <div>
           <input

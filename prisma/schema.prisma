@@ -8,7 +8,7 @@ datasource db {
 }
 
 model Product {
-  id           String        @id @default(cuid()) @map("_id")
+  id           String           @id @default(cuid()) @map("_id")
   title        String
   description  String
   imageURLs    String[]
@@ -18,11 +18,38 @@ model Product {
   finalPrice   Float?
   discount     Float?
   featured     Boolean
+  // Phase 1: color names offered for this product (e.g. ["Black", "White"]).
+  // Optional/absent on products created before Phase 1 — the storefront
+  // treats those as legacy products with sizes only (see components/gallery/info.tsx).
+  colors       String[]
   productSizes ProductSize[]
+  variants     ProductVariant[]
 
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
   OrderItem OrderItem[]
+}
+
+// Phase 1: one row per (color x size) combination of a product.
+// Each variant carries its own SKU, an optional price override
+// (null = inherit the product base price) and an independent stock quantity.
+model ProductVariant {
+  id        String  @id @default(cuid()) @map("_id")
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  sizeId    String
+  size      Size    @relation(fields: [sizeId], references: [id])
+  color     String
+  sku       String?
+  price     Float?
+  stock     Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([productId, color, sizeId])
+  @@index([productId])
+  @@index([sizeId])
 }
 
 model Category {
@@ -46,10 +73,11 @@ model Billboard {
 }
 
 model Size {
-  id            String         @id @default(cuid()) @map("_id")
+  id            String           @id @default(cuid()) @map("_id")
   name          String
   productSizes  ProductSize[]
   categorySizes CategorySize[]
+  variants      ProductVariant[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
@@ -98,10 +126,28 @@ model OrderItem {
   @@index([productId])
 }
 
+// Phase 1 (data-model preparation only — no admin screens yet):
+// order lifecycle for the online-only store. Cash-on-delivery orders start
+// at pending_confirmation; card/Paymob orders start at pending_payment and
+// may only move to paid from a verified payment webhook (see AGENTS.md).
+enum OrderStatus {
+  pending_confirmation
+  pending_payment
+  paid
+  preparing
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
 model Order {
   id         String      @id @default(cuid()) @map("_id")
   orderItems OrderItem[]
   isPaid     Boolean     @default(false)
+  // Optional so orders created before Phase 1 (without this field in
+  // MongoDB) keep loading; new code sets it explicitly.
+  status     OrderStatus? @default(pending_payment)
   phone      String      @default("")
   address    String      @default("")
   createdAt  DateTime    @default(now())

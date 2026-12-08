@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { auth } from "@clerk/nextjs";
 import { s3Client } from "@/lib/s3";
+import { DEFAULT_COLOR } from "@/lib/variants";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -60,6 +61,8 @@ export async function POST(req: Request) {
       sizes,
       categoryId,
       discount,
+      colors,
+      variants,
     } = productInfo;
 
     if (
@@ -73,6 +76,74 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json(
         { error: "Missing required fields." },
+        { status: 400 }
+      );
+    }
+
+    // Phase 1: validate colors + variants on the server (never trust the
+    // browser). Every variant must reference one of the selected sizes, use
+    // one of the product colors (or the implicit default color when the
+    // admin entered none), and carry a non-negative integer stock and a
+    // positive price override when one is given.
+    const cleanColors: string[] = Array.isArray(colors)
+      ? colors
+          .map((c: any) => String(c).trim())
+          .filter((c: string) => c.length > 0)
+      : [];
+    const allowedColors =
+      cleanColors.length > 0 ? cleanColors : [DEFAULT_COLOR];
+    const selectedSizeIds = new Set(
+      (Array.isArray(sizes) ? sizes : []).map((s: any) => s.id)
+    );
+
+    const cleanVariants: {
+      color: string;
+      sizeId: string;
+      sku?: string;
+      price?: number;
+      stock: number;
+    }[] = [];
+    if (variants !== undefined && !Array.isArray(variants)) {
+      return NextResponse.json(
+        { error: "Invalid variants." },
+        { status: 400 }
+      );
+    }
+    for (const v of Array.isArray(variants) ? variants : []) {
+      const stock = Number(v?.stock);
+      const variantPrice =
+        v?.price === undefined || v?.price === null || v?.price === ""
+          ? undefined
+          : Number(v.price);
+      if (
+        !v ||
+        !allowedColors.includes(String(v.color)) ||
+        !selectedSizeIds.has(String(v.sizeId)) ||
+        !Number.isInteger(stock) ||
+        stock < 0 ||
+        (variantPrice !== undefined &&
+          (Number.isNaN(variantPrice) || variantPrice <= 0))
+      ) {
+        return NextResponse.json(
+          { error: "Invalid variant data." },
+          { status: 400 }
+        );
+      }
+      cleanVariants.push({
+        color: String(v.color),
+        sizeId: String(v.sizeId),
+        sku: v.sku ? String(v.sku).trim() || undefined : undefined,
+        price: variantPrice,
+        stock,
+      });
+    }
+    // One row per (color x size) combination.
+    const seenCombos = new Set(
+      cleanVariants.map((v) => `${v.color}::${v.sizeId}`)
+    );
+    if (seenCombos.size !== cleanVariants.length) {
+      return NextResponse.json(
+        { error: "Duplicate variant combination." },
         { status: 400 }
       );
     }
@@ -94,12 +165,25 @@ export async function POST(req: Request) {
         categoryId,
         discount,
         finalPrice: priceDiscount,
+        colors: cleanColors,
         productSizes: {
           create: sizes.map((size: any) => ({
             size: { connect: { id: size.id } },
             name: size.name,
           })),
         },
+        variants: {
+          create: cleanVariants.map((v) => ({
+            size: { connect: { id: v.sizeId } },
+            color: v.color,
+            sku: v.sku,
+            price: v.price,
+            stock: v.stock,
+          })),
+        },
+      },
+      include: {
+        variants: true,
       },
     });
     return NextResponse.json({ msg: "Successful create product", product });

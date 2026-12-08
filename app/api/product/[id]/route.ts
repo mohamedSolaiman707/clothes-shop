@@ -20,6 +20,13 @@ export async function DELETE(
       },
     });
 
+    // Phase 1: remove the product's variants together with its sizes.
+    await db.productVariant.deleteMany({
+      where: {
+        productId: id,
+      },
+    });
+
     const orderItems = await db.orderItem.findMany({
       where: {
         productId: id,
@@ -93,6 +100,14 @@ export async function GET(
       },
       include: {
         productSizes: true,
+        // Phase 1: variants with their size, so the storefront can offer
+        // color x size selection with per-combination stock. Legacy
+        // products simply return an empty variants list here.
+        variants: {
+          include: {
+            size: true,
+          },
+        },
       },
     });
 

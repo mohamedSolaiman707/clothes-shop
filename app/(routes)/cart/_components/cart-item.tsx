@@ -54,6 +54,9 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             <p className="text-gray-500">
               {data.category[0].toUpperCase() + data.category.slice(1)} /{" "}
               {data.size}
+              {data.color && data.color !== "Default"
+                ? ` / ${data.color}`
+                : ""}
             </p>
           </div>
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
