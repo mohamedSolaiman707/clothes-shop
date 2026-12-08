@@ -8,7 +8,7 @@ interface GalleryTabProps {
 }
 
 const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
-  const baseUrl = "https://kemal-web-storage.s3.eu-north-1.amazonaws.com";
+  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
     <Tab className="relative flex aspect-square cursor-pointer items-center justify-center rounded-md bg-white">

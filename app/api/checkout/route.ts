@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CartItem } from "@/hooks/use-cart";
 
-const base_URL = "https://kemal-web-storage.s3.eu-north-1.amazonaws.com";
+const base_URL = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
 export async function POST(req: Request) {
   const { items } = await req.json();

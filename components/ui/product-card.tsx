@@ -9,7 +9,7 @@ interface ProductCard {
 }
 
 const ProductCard: React.FC<ProductCard> = ({ data }) => {
-  const baseUrl = "https://kemal-web-storage.s3.eu-north-1.amazonaws.com";
+  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const router = useRouter();
 
   const handleClick = () => {

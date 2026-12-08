@@ -4,7 +4,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "kemal-web-storage.s3.eu-north-1.amazonaws.com",
+        hostname: "mo-clothes-shop-images.s3.eu-north-1.amazonaws.com",
       },
       {
         protocol: "https",

@@ -33,7 +33,7 @@ const CardItem = ({ billboard, category }: CardProps) => {
     return null;
   }
 
-  const baseUrl = "https://kemal-web-storage.s3.eu-north-1.amazonaws.com";
+  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
     <Card>

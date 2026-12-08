@@ -2,7 +2,7 @@
 
 const Billboard = () => {
   const baseUrl =
-    "https://kemal-web-storage.s3.eu-north-1.amazonaws.com/bg3.png";
+    "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com/bg3.png";
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 rounded-xl overflow-hidden">

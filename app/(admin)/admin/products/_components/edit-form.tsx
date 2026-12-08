@@ -42,7 +42,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
     categoryId,
     discount,
   } = data;
-  const baseUrl = "https://kemal-web-storage.s3.eu-north-1.amazonaws.com";
+  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const initialState = {
     title,
