@@ -4,7 +4,7 @@ import NewBillboard from "../../_components/new-billboard";
 const EditBillboardPage = () => {
   return (
     <div className="p-4 mt-2 w-3/4 max-md:w-full mx-auto">
-      <TitleHeader title="Edit billboard" description="Edit a billboard" />
+      <TitleHeader title="تعديل اللوحة الإعلانية" description="تعديل بيانات اللوحة" />
       <NewBillboard />
     </div>
   );

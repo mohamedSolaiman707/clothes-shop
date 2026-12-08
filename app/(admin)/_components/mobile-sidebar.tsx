@@ -36,7 +36,7 @@ const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
     <>
       <Button
         onClick={onOpen}
-        className="block md:hidden mr-2"
+        className="block md:hidden me-2"
         variant="default"
         size="sm"
       >
@@ -44,7 +44,7 @@ const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
       </Button>
       <Sheet open={isOpen} onOpenChange={onClose}>
         <SheetContent
-          side="left"
+          side="right"
           className="p-2 pt-10 bg-neutral-800 text-white"
         >
           {children}

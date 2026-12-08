@@ -5,7 +5,7 @@ import TitleHeader from "@/app/(admin)/_components/title-header";
 const NewCategoriePage = () => {
   return (
     <div className="p-4 mt-2 w-3/4 max-md:w-full mx-auto">
-      <TitleHeader title="Create category" description="Add a new category" />
+      <TitleHeader title="إضافة تصنيف" description="إضافة تصنيف جديد" />
       <NewCategorie />
     </div>
   );

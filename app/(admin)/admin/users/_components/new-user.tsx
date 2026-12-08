@@ -80,7 +80,7 @@ const NewUser = () => {
         setErrors((prevErrors) => ({
           ...prevErrors,
           password:
-            "Password must have, one uppercase letter, one number, and special character.",
+            "كلمة المرور must have, one uppercase letter, one number, and special character.",
         }));
       }
       return;
@@ -88,15 +88,15 @@ const NewUser = () => {
     try {
       if (categoryId) {
         const res = await axios.put(`/api/clerk/users/${categoryId}`, formData);
-        toast.success("User succesfully edited.");
+        toast.success("تم تعديل المستخدم بنجاح.");
         router.push("/admin/users");
       } else {
         const res = await axios.post(`/api/clerk/users/`, formData);
-        toast.success("Created user.");
+        toast.success("تم إنشاء المستخدم.");
         router.push("/admin/users");
       }
     } catch (error) {
-      toast.error("Something went wrong.");
+      toast.error("حدث خطأ ما.");
     }
   };
 
@@ -106,7 +106,7 @@ const NewUser = () => {
         <div className="flex gap-10 max-md:flex-col">
           <div className="flex flex-col gap-y-2">
             <label htmlFor="email" className="font-semibold">
-              Email
+              البريد الإلكتروني
             </label>
             <Input
               disabled={checkDisabled}
@@ -122,7 +122,7 @@ const NewUser = () => {
             />
             {errors.email && <p className="text-red-500">{errors.email}</p>}
             <label htmlFor="username" className="font-semibold">
-              User Name
+              اسم المستخدم
             </label>
             <Input
               disabled={checkDisabled}
@@ -141,7 +141,7 @@ const NewUser = () => {
 
           <div className="flex flex-col gap-y-2">
             <label htmlFor="password" className="font-semibold">
-              Password
+              كلمة المرور
             </label>
             <Input
               disabled={checkDisabled}
@@ -158,7 +158,7 @@ const NewUser = () => {
               <p className="text-red-500">{errors.password}</p>
             )}
             <label htmlFor="role" className="font-semibold">
-              Role
+              الدور
             </label>
             <select
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 max-md:w-full"
@@ -169,8 +169,8 @@ const NewUser = () => {
               }
               value={formData.isAdmin}
             >
-              <option value="User">User</option>
-              <option value="Admin">Admin</option>
+              <option value="User">مستخدم</option>
+              <option value="Admin">مدير</option>
             </select>
           </div>
         </div>
@@ -179,7 +179,7 @@ const NewUser = () => {
           className="mt-4 px-7 bg-green-600"
           variant="default"
         >
-          {categoryId ? "Edit" : "Create"}
+          {categoryId ? "تعديل" : "إنشاء"}
         </Button>
       </form>
     </>

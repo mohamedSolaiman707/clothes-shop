@@ -6,7 +6,7 @@ const CreateButton = () => {
   return (
     <Link href="/admin/products/new">
       <Button size="sm" className="bg-green-600">
-        Create Product
+        إضافة منتج
       </Button>
     </Link>
   );

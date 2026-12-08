@@ -87,11 +87,11 @@ const NewCategorie = () => {
         ...prevErrors,
         category:
           formData.category.length < 2
-            ? "Category must be at least 3 characters"
+            ? "يجب أن يكون اسم التصنيف 3 أحرف على الأقل"
             : "",
         billboard:
           formData.billboard.length < 4
-            ? "Billboard must be at least 4 characters"
+            ? "يجب أن يكون اسم اللوحة 4 أحرف على الأقل"
             : "",
       }));
 
@@ -106,16 +106,16 @@ const NewCategorie = () => {
           formData
         );
         setIsLoading(false);
-        toast.success("Category succesfully edited.");
+        toast.success("تم تعديل التصنيف بنجاح.");
         router.push("/admin/categories");
       } else {
         const res = await axios.post("/api/categories", formData);
         setIsLoading(false);
-        toast.success("Category created.");
+        toast.success("تم إنشاء التصنيف.");
         router.push("/admin/categories");
       }
     } catch (error) {
-      toast.error("Error occurred.");
+      toast.error("حدث خطأ.");
     }
   };
 
@@ -125,7 +125,7 @@ const NewCategorie = () => {
         <div className="flex gap-4 max-md:flex-col">
           <div>
             <label htmlFor="category" className="font-semibold">
-              Name
+              الاسم
             </label>
             <Input
               value={formData.category}
@@ -142,7 +142,7 @@ const NewCategorie = () => {
           </div>
           <div>
             <label htmlFor="billboard" className="font-semibold">
-              Choose a billboard
+              اختر لوحة إعلانية
             </label>
             <select
               className="flex h-10 w-64 max-md:w-full  rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -161,7 +161,7 @@ const NewCategorie = () => {
                 })
               }
             >
-              <option value="">Select a billboard</option>
+              <option value="">اختر لوحة</option>
               {billboards.length > 0 &&
                 billboards?.map((board) => {
                   return (
@@ -186,7 +186,7 @@ const NewCategorie = () => {
           className="mt-4 px-7 bg-green-600"
           variant="default"
         >
-          {categoryId ? "Edit" : "Create"}
+          {categoryId ? "تعديل" : "إنشاء"}
         </Button>
       </form>
     </>

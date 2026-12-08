@@ -9,7 +9,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { useParams } from "next/navigation";
 import LoadingSkeleton from "./loading-skeleton";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import Link from "next/link";
 import { getCategories } from "@/lib/apiCalls";
 import { useEffect, useState } from "react";
@@ -60,7 +60,7 @@ const ProductItem = () => {
   }
 
   if (!productQuery.data || !relatedQuery.data) {
-    return <Container>Something went wrong!</Container>;
+    return <Container>حدث خطأ ما!</Container>;
   }
 
   const filteredData: Product[] = relatedQuery?.data?.filter(
@@ -72,8 +72,8 @@ const ProductItem = () => {
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16">
           <Link href="/shop" className="flex items-center mb-5 gap-x-1">
-            <ArrowBackIcon style={{ width: "20px", height: "20px" }} />
-            <p className="text-md font-semibold">Back to shop</p>
+            <ArrowForwardIcon style={{ width: "20px", height: "20px" }} />
+            <p className="text-md font-semibold">العودة إلى المتجر</p>
           </Link>
           <div className="lg:grid lg:grid-cols-[500px_minmax(400px,_1fr)_100px] lg:items-start lg:gap-x-8">
             <Gallery images={productQuery.data?.imageURLs} />
@@ -89,7 +89,7 @@ const ProductItem = () => {
           <hr className="my-10" />
           <div className="space-y-4">
            {
-            filteredData.length > 0 && <h3 className="font-semibold text-3xl">Recommended</h3>
+            filteredData.length > 0 && <h3 className="font-semibold text-3xl">منتجات مقترحة</h3>
            }
             <div className="grid grid-cols-1 sm:gird-cols-2 md:grid-cols-3 lg:gird-cols-4 gap-4">
               {filteredData?.map((item: Product) => {

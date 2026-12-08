@@ -254,17 +254,17 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       onSubmit={handleSubmit}
       className="flex flex-col gap-y-2 max-md:min-w-[90%] min-w-[70%] border p-4"
     >
-      <label htmlFor="name">Enter Product Name</label>
+      <label htmlFor="name">اسم المنتج</label>
       <Input
         value={dataForm.title}
         type="text"
         id="name"
         name="name"
         required
-        placeholder="Enter Product name"
+        placeholder="أدخل اسم المنتج"
         onChange={(e) => setDataForm({ ...dataForm, title: e.target.value })}
       />
-      <label htmlFor="price">Enter Product Price</label>
+      <label htmlFor="price">سعر المنتج</label>
       <Input
         value={dataForm.price}
         type="number"
@@ -272,10 +272,10 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         min={1}
         name="price"
         required
-        placeholder="Enter Product price"
+        placeholder="أدخل سعر المنتج"
         onChange={(e) => setDataForm({ ...dataForm, price: +e.target.value })}
       />
-      <label htmlFor="discount">Enter Product Discount</label>
+      <label htmlFor="discount">خصم المنتج</label>
       <Input
         value={dataForm.discount || ""}
         type="number"
@@ -283,25 +283,25 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         min={5}
         max={70}
         name="discount"
-        placeholder="Enter Product discount"
+        placeholder="أدخل نسبة الخصم"
         onChange={(e) =>
           setDataForm({ ...dataForm, discount: +e.target.value })
         }
       />
-      <label htmlFor="description">Enter Product Description</label>
+      <label htmlFor="description">وصف المنتج</label>
       <Input
         value={dataForm.description}
         type="text"
         id="description"
         name="description"
         required
-        placeholder="Enter Product description"
+        placeholder="أدخل وصف المنتج"
         onChange={(e) =>
           setDataForm({ ...dataForm, description: e.target.value })
         }
       />
 
-      <label htmlFor="category">Choose a category</label>
+      <label htmlFor="category">اختر التصنيف</label>
       <select
         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         name="category"
@@ -317,7 +317,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       </select>
       {categorySizes.length > 0 && (
         <label htmlFor="size" className="pb-2">
-          Select sizes for this product
+          اختر مقاسات هذا المنتج
         </label>
       )}
       <ul className="flex items-center gap-4 flex-wrap">
@@ -340,14 +340,14 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           );
         })}
       </ul>
-      <label htmlFor="color">Product colors</label>
+      <label htmlFor="color">ألوان المنتج</label>
       <div className="flex items-center gap-2">
         <Input
           value={newColor}
           type="text"
           id="color"
           name="colorInput"
-          placeholder="e.g. Black"
+          placeholder="مثال: أسود"
           onChange={(e) => setNewColor(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -357,7 +357,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           }}
         />
         <Button type="button" onClick={handleAddColor}>
-          Add color
+          إضافة لون
         </Button>
       </div>
       {colors.length > 0 && (
@@ -370,7 +370,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
               {colorName}
               <button
                 type="button"
-                aria-label={`Remove ${colorName}`}
+                aria-label={`حذف ${colorName}`}
                 className="text-red-600 font-bold"
                 onClick={() => handleRemoveColor(colorName)}
               >
@@ -383,21 +383,21 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       {(dataForm.productSizes ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
           <label className="font-semibold">
-            Stock per combination (color × size)
+            المخزون لكل تركيبة (اللون × المقاس)
           </label>
           <p className="text-sm text-gray-500">
-            Set the available quantity for every combination. Price and SKU
-            are optional — an empty price uses the product price above.
+            حدد الكمية المتوفرة لكل تركيبة. السعر ورمز SKU اختياريان —
+            السعر الفارغ يستخدم سعر المنتج أعلاه.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border">
               <thead>
                 <tr className="border-b bg-gray-50 text-left">
-                  <th className="p-2">Color</th>
-                  <th className="p-2">Size</th>
-                  <th className="p-2">Stock quantity</th>
-                  <th className="p-2">Price (optional)</th>
-                  <th className="p-2">SKU (optional)</th>
+                  <th className="p-2">اللون</th>
+                  <th className="p-2">المقاس</th>
+                  <th className="p-2">كمية المخزون</th>
+                  <th className="p-2">السعر (اختياري)</th>
+                  <th className="p-2">SKU (اختياري)</th>
                 </tr>
               </thead>
               <tbody>
@@ -431,7 +431,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
                           <Input
                             type="number"
                             min={1}
-                            placeholder="Product price"
+                            placeholder="سعر المنتج"
                             value={row.price}
                             onChange={(e) =>
                               setVariantRow(colorName, ps.sizeId, {
@@ -443,7 +443,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
                         <td className="p-2">
                           <Input
                             type="text"
-                            placeholder="Optional"
+                            placeholder="اختياري"
                             value={row.sku}
                             onChange={(e) =>
                               setVariantRow(colorName, ps.sizeId, {
@@ -461,7 +461,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           </div>
         </div>
       )}
-      <div className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+      <div className="flex flex-row items-start space-x-3 space-x-reverse space-y-0 rounded-md border p-4">
         <div>
           <input
             type="checkbox"
@@ -472,11 +472,11 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           />
         </div>
         <div className="space-y-1 leading-none">
-          <p className="font-semibold">Featured</p>
-          <div>This product will appear on the home page</div>
+          <p className="font-semibold">منتج مميز</p>
+          <div>سيظهر هذا المنتج في الصفحة الرئيسية</div>
         </div>
       </div>
-      <label htmlFor="image">Change Product Image</label>
+      <label htmlFor="image">تغيير صورة المنتج</label>
       <Input
         type="file"
         id="image"
@@ -502,7 +502,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         })}
       </div>
       <Button disabled={isLoading} type="submit" className="mt-2 bg-green-600">
-        Save Changes
+        حفظ التغييرات
       </Button>
     </form>
   );

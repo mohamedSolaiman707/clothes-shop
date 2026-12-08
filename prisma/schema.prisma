@@ -153,3 +153,27 @@ model Order {
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 }
+
+// Phase 2: shipping price per Egyptian governorate (Arabic name, unique).
+// Governorates without a row are treated as price 0 by the API, which
+// merges these rows over the fixed list in lib/governorates.ts.
+model ShippingRate {
+  id          String @id @default(cuid()) @map("_id")
+  governorate String @unique
+  price       Float  @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+}
+
+// Phase 2: simple key-value store settings (single place for values the
+// admin edits, e.g. "free_shipping_threshold"). Value is stored as a
+// string and parsed by the code that reads it.
+model StoreSetting {
+  id    String @id @default(cuid()) @map("_id")
+  key   String @unique
+  value String
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+}

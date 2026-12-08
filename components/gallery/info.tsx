@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import useCart from "@/hooks/use-cart";
 import { useState } from "react";
 import { DEFAULT_COLOR, effectivePrice, findVariant } from "@/lib/variants";
+import { formatPrice } from "@/lib/format";
 
 interface InfoProps {
   data: Product;
@@ -89,19 +90,19 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
         <div className="font-semibold">
           <div className="flex items-center gap-2">
             <span className="text-gray-500 line-through">
-              ${Number(data?.price).toFixed(2)}
+              {formatPrice(data?.price)}
             </span>
             <div className=" bg-red-600 text-sm text-white  p-1 px-1 font-semibold rounded-sm">
               -{data?.discount}%
             </div>
           </div>
           <p className="text-2xl text-gray-900 font-semibold mt-1">
-            ${data.finalPrice.toFixed(2)}
+            {formatPrice(data.finalPrice)}
           </p>
         </div>
       ) : (
         <p className="text-2xl text-gray-900 font-semibold">
-          ${Number(data?.price).toFixed(2)}
+          {formatPrice(data?.price)}
         </p>
       )}
     </div>
@@ -119,7 +120,7 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
           </span>
         </div>
         <div className="flex mt-2 flex-wrap gap-2 flex-col">
-          <span className="text-xl font-semibold py-2 text-gray-900">Size</span>
+          <span className="text-xl font-semibold py-2 text-gray-900">المقاس</span>
           <div className="flex flex-wrap gap-2">
             {categories?.map((category: any) => {
               const isSizeAvailableInCategory = isSizeAvailable(category.id);
@@ -155,7 +156,7 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
                 : ""
             }`}
           >
-            Add To Cart
+            أضف إلى السلة
             <ShoppingCart size={20} />
           </Button>
         </div>
@@ -175,11 +176,11 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
           <div className="font-semibold">
             {variantPrice !== Number(data.price) && (
               <span className="text-gray-500 line-through">
-                ${Number(data.price).toFixed(2)}
+                {formatPrice(data.price)}
               </span>
             )}
             <p className="text-2xl text-gray-900 font-semibold mt-1">
-              ${variantPrice.toFixed(2)}
+              {formatPrice(variantPrice)}
             </p>
           </div>
         </div>
@@ -195,7 +196,7 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
       {showColorPicker && (
         <div className="flex mt-2 flex-wrap gap-2 flex-col">
           <span className="text-xl font-semibold py-2 text-gray-900">
-            Color
+            اللون
           </span>
           <div className="flex flex-wrap gap-2">
             {colorOptions.map((colorName) => (
@@ -215,7 +216,7 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
       )}
 
       <div className="flex mt-2 flex-wrap gap-2 flex-col">
-        <span className="text-xl font-semibold py-2 text-gray-900">Size</span>
+        <span className="text-xl font-semibold py-2 text-gray-900">المقاس</span>
         <div className="flex flex-wrap gap-2">
           {variantsForColor.map((variant) => {
             const outOfStock = variant.stock <= 0;
@@ -248,8 +249,8 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
             }`}
           >
             {selectedVariant.stock > 0
-              ? `In stock — ${selectedVariant.stock} available`
-              : "Out of stock"}
+              ? `متوفر — باقي ${selectedVariant.stock} قطعة`
+              : "نفدت الكمية"}
           </p>
         )}
       </div>
@@ -264,7 +265,7 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
               : ""
           }`}
         >
-          Add To Cart
+          أضف إلى السلة
           <ShoppingCart size={20} />
         </Button>
       </div>

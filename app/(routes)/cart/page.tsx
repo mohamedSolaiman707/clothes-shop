@@ -24,11 +24,11 @@ const CartPage = () => {
     <div className="bg-white ">
       <div className="mx-auto max-w-7xl min-h-screen">
         <div className="px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold text-black">Shopping Cart</h1>
+          <h1 className="text-3xl font-bold text-black">سلة التسوق</h1>
           {cart.items.length === 0 && (
             <div className="flex flex-col items-center justify-center py-40">
               <ShoppingCartIcon style={{ fontSize: "10rem" }} />
-              <p className="text-neutral-500">Your cart is empty.</p>
+              <p className="text-neutral-500">سلة التسوق فارغة.</p>
             </div>
           )}
           <div className="lg:grid lg:grid-cols-12 lg:items-start gap-x-12">

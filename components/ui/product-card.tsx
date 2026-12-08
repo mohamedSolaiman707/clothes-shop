@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Product } from "@/types";
+import { formatPrice } from "@/lib/format";
 
 interface ProductCard {
   data: Product;
@@ -45,16 +46,16 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       <div className="flex items-center justify-between">
         {data.finalPrice && data.finalPrice > 0 ? (
           <div className="font-semibold">
-            ${data.finalPrice.toFixed(2)}{" "}
+            {formatPrice(data.finalPrice)}{" "}
             <span className="text-gray-500 line-through">
-              ${Number(data?.price).toFixed(2)}
+              {formatPrice(data?.price)}
             </span>
             <div className="absolute top-2.5 right-2 bg-red-600 text-sm text-white p-1 px-3 font-semibold rounded-sm">
               -{data?.discount}%
             </div>
           </div>
         ) : (
-          <div className="font-semibold">${Number(data?.price).toFixed(2)}</div>
+          <div className="font-semibold">{formatPrice(data?.price)}</div>
         )}
       </div>
     </div>

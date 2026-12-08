@@ -52,9 +52,9 @@ const UserTable = () => {
     try {
       const res = await axios.delete(`/api/clerk/users/${id}`);
       queryClient.invalidateQueries({ queryKey: ["users"] });
-      toast.success("User deleted");
+      toast.success("تم حذف المستخدم");
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("حدث خطأ ما");
     }
   };
 
@@ -69,14 +69,14 @@ const UserTable = () => {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
 
   return (
     <>
       <TitleHeader
-        title="Manage user"
-        description="Manage admin users"
+        title="إدارة المستخدمين"
+        description="إدارة مستخدمي لوحة التحكم"
         url="/admin/users/new"
         count={data?.length}
       />
@@ -85,23 +85,23 @@ const UserTable = () => {
           <TableHead>
             <TableRow>
               <TableCell width={5}>
-                <p className="text-gray-700">Image</p>
+                <p className="text-gray-700">الصورة</p>
               </TableCell>
 
               <TableCell>
-                <p className="text-gray-700">Name</p>
+                <p className="text-gray-700">الاسم</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Role</p>
+                <p className="text-gray-700">الدور</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Email</p>
+                <p className="text-gray-700">البريد الإلكتروني</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Actions</p>
+                <p className="text-gray-700">إجراءات</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -153,14 +153,14 @@ const UserTable = () => {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           breakLabel={"..."}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

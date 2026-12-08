@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import useCart, { CartItem } from "@/hooks/use-cart";
 import { Product } from "@/types";
+import { formatPrice } from "@/lib/format";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -36,7 +37,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
           className="object-cover object-center"
         />
       </div>
-      <div className="relative ml-4 flex flex-1 flex-col justify-between sm:ml-6">
+      <div className="relative ms-4 flex flex-1 flex-col justify-between sm:ms-6">
         <div className="absolute z-10 right-0 top-0">
           <button
             onClick={onRemoveAll}
@@ -61,11 +62,9 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
           </div>
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
             <p className="text-lg text-gray-900 font-semibold">
-              {data.totalPrice
-                ? `$${data.totalPrice.toFixed(2)}`
-                : data.finalPrice
-                ? `$${data.finalPrice.toFixed(2)}`
-                : `$${Number(data?.price).toFixed(2)}`}
+              {formatPrice(
+                data.totalPrice ?? data.finalPrice ?? Number(data?.price)
+              )}
             </p>
             <div className="flex max-md:justify-end w-full">
               <div className="border w-28 rounded-3xl p-2 gap-2 flex justify-between">

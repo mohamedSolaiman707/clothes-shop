@@ -21,7 +21,7 @@ const TitleHeader = ({ title, description, count, url }: Props) => {
           <Link href={url}>
             <Button size="sm" className="bg-green-600">
               <AddIcon />
-              Add New
+              إضافة جديد
             </Button>
           </Link>
         )}

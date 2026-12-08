@@ -37,14 +37,14 @@ const AdminPage = () => {
 
   return (
     <div className="p-4 mt-2 w-3/4 max-md:w-full mx-auto">
-      <TitleHeader title="Dashboard" description="Overview of your store" />
+      <TitleHeader title="لوحة التحكم" description="نظرة عامة على متجرك" />
       <div className="grid gap-4 grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Sales</CardTitle>
+            <CardTitle className="text-sm font-medium">المبيعات</CardTitle>
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pl-6 pb-3">
+          <CardContent className="ps-6 pb-3">
             <div className="text-2xl font-bold">
               +{orderQuery?.data?.length}
             </div>
@@ -53,11 +53,11 @@ const AdminPage = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Products In Stock
+              المنتجات المتوفرة
             </CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="pl-6 pb-3">
+          <CardContent className="ps-6 pb-3">
             <div className="text-2xl font-bold">
               {productQuery?.data?.length}
             </div>
@@ -66,7 +66,7 @@ const AdminPage = () => {
       </div>
       <Card className="col-span-4 mt-4">
         <CardHeader>
-          <CardTitle>Overview</CardTitle>
+          <CardTitle>نظرة عامة</CardTitle>
         </CardHeader>
         <CardContent>
           <Overview data={graphQuery.data} />

@@ -4,8 +4,8 @@ import filteredData from "@/app/utils/filteredData";
 import { Product } from "@/types";
 
 export const metadata = {
-  title: "Shop | Kemal Store",
-  description: `Shop for e-ecommerce, selling products, and new productivity`,
+  title: "المتجر | Kemal Store",
+  description: `تسوّق أحدث الملابس من متجرنا`,
 };
 
 const ShopPage = async ({
@@ -31,7 +31,7 @@ const ShopPage = async ({
   if (searchParams.q && filtered && filtered.length <= 0) {
     return (
       <p className="font-serif text-lg">
-        There are no products that match{" "}
+        لا توجد منتجات مطابقة لـ{" "}
         <span className="font-bold">{`"${searchParams.q}"`}</span>
       </p>
     );
@@ -40,7 +40,7 @@ const ShopPage = async ({
   if (searchParams.q && filtered && filtered.length > 0) {
     searchMsg = (
       <p className="font-serif text-lg mb-3">
-        Showing {filtered.length} results for{" "}
+        عرض {filtered.length} نتيجة عن{" "}
         <span className="font-bold">{`"${searchParams.q}"`}</span>
       </p>
     );

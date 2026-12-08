@@ -51,11 +51,11 @@ const CardItem = ({ billboard, category }: CardProps) => {
               alt="Image"
               sizes="any"
             />
-            <div className="absolute left-8 bottom-8 flex gap-2 flex-col w-24">
+            <div className="absolute start-8 bottom-8 flex gap-2 flex-col w-24">
               <p className="text-black font-bold text-2xl">
                 {category[0].toUpperCase() + category.slice(1)}
               </p>
-              <Button>Shop</Button>
+              <Button>تسوّق الآن</Button>
             </div>
           </>
         ) : (

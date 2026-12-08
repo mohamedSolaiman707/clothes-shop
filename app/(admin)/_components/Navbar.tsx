@@ -13,7 +13,7 @@ const Navbar = () => {
         <MobileSidebar>
           <Sidebar />
         </MobileSidebar>
-        <p className="text-white max-sm:hidden">ADMIN PANEL</p>
+        <p className="text-white max-sm:hidden">لوحة التحكم</p>
       </div>
       <div className="flex items-center gap-x-4">
         <CreateButton />

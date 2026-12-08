@@ -24,7 +24,7 @@ export const Overview: React.FC<OverviewProps> = ({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value}`}
+          tickFormatter={(value) => `${value} ج.م`}
         />
         <Bar dataKey="total" fill="#16a34a" radius={[4, 4, 0, 0]} />
       </BarChart>

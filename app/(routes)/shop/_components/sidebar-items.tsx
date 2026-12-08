@@ -20,7 +20,7 @@ const SidebarItems = ({ category }: any) => {
         className="w-full p-2 border border-neutral-800 mt-2 text-sm font-serif sm:hidden"
         value={pathName}
       >
-        <option value="/shop">All</option>
+        <option value="/shop">الكل</option>
         {category?.map((category: any) => (
           <option key={category.id} value={`/shop/${category.category}`}>
             {category.category[0].toUpperCase() + category.category.slice(1)}
@@ -34,7 +34,7 @@ const SidebarItems = ({ category }: any) => {
               pathName === "/shop" ? "underline" : ""
             }`}
           >
-            All
+            الكل
           </p>
         </Link>
         {category?.map((category: any) => (

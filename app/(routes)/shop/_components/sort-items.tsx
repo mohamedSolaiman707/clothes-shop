@@ -34,20 +34,20 @@ const SortItems = () => {
 
   return (
     <div className="flex items-center mb-4">
-      <div className="flex-grow h-0.5 bg-neutral-800 ml-1 mr-5"></div>
+      <div className="flex-grow h-0.5 bg-neutral-800 ms-1 me-5"></div>
       <div className="flex items-center">
-        <p className="font-semibold text-sm">Sort by</p>
+        <p className="font-semibold text-sm">ترتيب حسب</p>
         <select
-          className="ml-2 border border-neutral-800 p-1 text-sm"
+          className="ms-2 border border-neutral-800 p-1 text-sm"
           name="sorting"
           id=""
           value={selectedSort}
           onChange={(e) => handleSortChange(e.target.value)}
         >
-          <option value="">Relevance</option>
-          <option value="latest-arrivals">Latest arrivals</option>
-          <option value="price-low-to-high">Low to high</option>
-          <option value="price-high-to-low">High to low</option>
+          <option value="">الأكثر صلة</option>
+          <option value="latest-arrivals">الأحدث</option>
+          <option value="price-low-to-high">السعر: من الأقل للأعلى</option>
+          <option value="price-high-to-low">السعر: من الأعلى للأقل</option>
         </select>
       </div>
     </div>

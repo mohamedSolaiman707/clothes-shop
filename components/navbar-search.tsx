@@ -46,15 +46,15 @@ const NavbarSearch = () => {
     <div className="flex mx-auto relative">
       <Input
         size={35}
-        className="pr-12 outline-none rounded-xl max-md:text-white bg-transparent"
-        placeholder="Search for products..."
+        className="pl-12 outline-none rounded-xl max-md:text-white bg-transparent"
+        placeholder="ابحث عن منتجات..."
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={handleKeyDown}
         value={search}
       />
       <SearchIcon
         size={20}
-        className="absolute right-0 mr-4 top-1/2 transform -translate-y-1/2"
+        className="absolute left-0 ml-4 top-1/2 transform -translate-y-1/2"
         onClick={handleSearchChange}
       />
     </div>

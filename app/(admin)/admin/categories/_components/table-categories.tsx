@@ -44,9 +44,9 @@ const TableCategories = () => {
     try {
       const res = await axios.delete(`/api/categories/edit/${id}`);
       queryClient.invalidateQueries({ queryKey: ["category"] });
-      toast.success("Category deleted");
+      toast.success("تم حذف التصنيف");
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("حدث خطأ ما");
     }
   };
 
@@ -62,15 +62,15 @@ const TableCategories = () => {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
 
   return (
     <>
       <TitleHeader
-        title="Categories"
+        title="التصنيفات"
         count={data?.length}
-        description="Manage categories for your store"
+        description="إدارة تصنيفات متجرك"
         url="/admin/categories/new"
       />
       <TableContainer component={Paper}>
@@ -78,16 +78,16 @@ const TableCategories = () => {
           <TableHead>
             <TableRow>
               <TableCell>
-                <p className="text-gray-700">Name</p>
+                <p className="text-gray-700">الاسم</p>
               </TableCell>
               <TableCell>
-                <p className="text-gray-700">Billboard</p>
+                <p className="text-gray-700">اللوحة</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Actions</p>
+                <p className="text-gray-700">إجراءات</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -123,14 +123,14 @@ const TableCategories = () => {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           breakLabel={"..."}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

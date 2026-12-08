@@ -54,34 +54,34 @@ const TableOrders = () => {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
 
   return (
     <>
       <TitleHeader
-        title="Orders"
+        title="الطلبات"
         count={data?.length}
-        description="Manage orders for your store"
+        description="إدارة طلبات متجرك"
       />
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead>
             <TableRow>
               <TableCell>
-                <p className="text-gray-700">Products</p>
+                <p className="text-gray-700">المنتجات</p>
               </TableCell>
               <TableCell>
-                <p className="text-gray-700">Phone</p>
+                <p className="text-gray-700">رقم الهاتف</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Address</p>
+                <p className="text-gray-700">العنوان</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Paid</p>
+                <p className="text-gray-700">مدفوع</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -107,13 +107,13 @@ const TableOrders = () => {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

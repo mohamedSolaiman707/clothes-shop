@@ -19,6 +19,7 @@ import { useState } from "react";
 import ReactPaginate from "react-paginate";
 import formatDate, { sortByDate } from "@/app/utils/formateDate";
 import TitleHeader from "@/app/(admin)/_components/title-header";
+import { formatPrice } from "@/lib/format";
 
 type createData = {
   title: string;
@@ -52,9 +53,9 @@ export default function ProductTable() {
     try {
       const res = await axios.delete(`/api/product/${id}`);
       queryClient.invalidateQueries({ queryKey: ["products"] });
-      toast.success("Task deleted");
+      toast.success("تم حذف المنتج");
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("حدث خطأ ما");
     }
   };
 
@@ -70,14 +71,14 @@ export default function ProductTable() {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
   return (
     <>
       <TitleHeader
-        title="Products"
+        title="المنتجات"
         count={data?.length}
-        description="Manage products for your store"
+        description="إدارة منتجات متجرك"
         url="/admin/products/new"
       />
       <TableContainer component={Paper}>
@@ -85,29 +86,29 @@ export default function ProductTable() {
           <TableHead>
             <TableRow>
               <TableCell width={5}>
-                <p className="text-gray-700">Image</p>
+                <p className="text-gray-700">الصورة</p>
               </TableCell>
 
               <TableCell>
-                <p className="text-gray-700">Name</p>
+                <p className="text-gray-700">الاسم</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Categories</p>
+                <p className="text-gray-700">التصنيف</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Featured</p>
+                <p className="text-gray-700">مميز</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Price</p>
+                <p className="text-gray-700">السعر</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Description</p>
+                <p className="text-gray-700">الوصف</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Actions</p>
+                <p className="text-gray-700">إجراءات</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -120,7 +121,7 @@ export default function ProductTable() {
                 <TableCell component="th" scope="row">
                   <Image
                     src={`${baseUrl}${product.imageURLs[0]}`}
-                    alt="Product Image"
+                    alt="صورة المنتج"
                     className="border rounded-sm"
                     width={60}
                     height={60}
@@ -131,7 +132,7 @@ export default function ProductTable() {
                 <TableCell align="center">
                   {product.featured.toString()}
                 </TableCell>
-                <TableCell align="center">${product.price}</TableCell>
+                <TableCell align="center">{formatPrice(product.price)}</TableCell>
                 <TableCell align="center">
                   {product.description.slice(0, 11)}
                   {product.description.length > 12 && "..."}
@@ -157,14 +158,14 @@ export default function ProductTable() {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           breakLabel={"..."}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

@@ -33,7 +33,7 @@ const NavBar = async () => {
           <div className="flex items-center">
             <NavbarActions />
             {user ? (
-              <div className="ml-2">
+              <div className="ms-2">
                 <UserButton
                   afterSignOutUrl="/"
                   appearance={{
@@ -47,7 +47,7 @@ const NavBar = async () => {
                 />
               </div>
             ) : (
-              <div className="flex items-center gap-2 ml-2">
+              <div className="flex items-center gap-2 ms-2">
                 <Button className="rounded-sm" asChild>
                   <SignUpButton />
                 </Button>

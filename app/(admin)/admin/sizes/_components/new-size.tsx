@@ -44,7 +44,7 @@ const NewSize = () => {
     if (formData.sizes.length < 1) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        sizes: formData.sizes.length < 2 ? "Must be at least 1 size" : "",
+        sizes: formData.sizes.length < 2 ? "يجب إضافة مقاس واحد على الأقل" : "",
       }));
 
       return;
@@ -55,11 +55,11 @@ const NewSize = () => {
         categoryId: formData.categoryId,
         sizes: formData.sizes,
       });
-      toast.success("Sizes added for the category.");
+      toast.success("تمت إضافة المقاسات للتصنيف.");
       router.push("/admin/sizes");
     } catch (error) {
       console.error(error);
-      toast.error("Error occurred.");
+      toast.error("حدث خطأ.");
     }
   };
 
@@ -81,7 +81,7 @@ const NewSize = () => {
       <form onSubmit={submitHandler} className="max-w-md">
         <div className="mb-4">
           <label htmlFor="category" className="block text-sm font-semibold">
-            Choose a Category
+            اختر تصنيفًا
           </label>
           <select
             className="w-full h-10 border rounded-md bg-background px-3 py-2 text-sm"
@@ -93,7 +93,7 @@ const NewSize = () => {
               setFormData({ ...formData, categoryId: e.target.value })
             }
           >
-            <option value="">Select a category</option>
+            <option value="">اختر تصنيفًا</option>
             {availableCategories?.map((category: any) => (
               <option key={category.id} value={category.id}>
                 {category.category}
@@ -103,13 +103,13 @@ const NewSize = () => {
         </div>
         <div className="mb-4 ">
           <label htmlFor="sizes" className="block text-sm font-semibold">
-            Sizes
+            المقاسات
           </label>
           <div className="flex gap-2">
             <div>
               <input
                 type="text"
-                placeholder="Enter a size"
+                placeholder="أدخل مقاسًا"
                 value={formData.newSize}
                 onChange={(e) =>
                   setFormData({ ...formData, newSize: e.target.value })
@@ -123,7 +123,7 @@ const NewSize = () => {
                 onClick={addSize}
                 className="bg-blue-500 text-white h-10 px-4 rounded"
               >
-                Add Size
+                إضافة مقاس
               </button>
             </div>
           </div>
@@ -135,7 +135,7 @@ const NewSize = () => {
           {errors.sizes && <p className="text-red-500">{errors.sizes}</p>}
         </div>
         <Button type="submit" className="w-full bg-green-600">
-          Add Sizes
+          إضافة المقاسات
         </Button>
       </form>
     </>

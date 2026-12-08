@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs";
 
 export const metadata = {
-  title: "Admin | Kemal Store",
-  description: `Admin for e-ecommerce, selling products, and new productivity`,
+  title: "لوحة التحكم | Kemal Store",
+  description: `لوحة تحكم إدارة المتجر`,
 };
 
 const AdminLayout = async ({ children }: { children: React.ReactNode }) => {

@@ -67,10 +67,10 @@ const NewBillboard = () => {
     ) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        image: !dataForm.file && !id ? "File is required" : "",
+        image: !dataForm.file && !id ? "الصورة مطلوبة" : "",
         billboard:
           dataForm.billboard.length < 4
-            ? "Billboard must be at least 4 characters"
+            ? "يجب أن يكون اسم اللوحة 4 أحرف على الأقل"
             : "",
       }));
       return;
@@ -84,16 +84,16 @@ const NewBillboard = () => {
     try {
       if (id) {
         const res = await axios.put(`/api/billboards/edit/${id}`, formData);
-        toast.success("Product edit successfully");
+        toast.success("تم التعديل بنجاح");
         router.push("/admin/billboards");
       } else {
         const res = await axios.post("/api/billboards", formData);
         setIsLoading(false);
-        toast.success("Billboard created.");
+        toast.success("تم إنشاء اللوحة.");
         router.push("/admin/billboards");
       }
     } catch (error) {
-      toast.error("Error occurred.");
+      toast.error("حدث خطأ.");
     }
   };
 
@@ -103,7 +103,7 @@ const NewBillboard = () => {
         <div className="flex gap-4 flex-col">
           <div className="flex gap-y-2 flex-col">
             <label htmlFor="file" className="font-semibold">
-              Background Image
+              صورة الخلفية
             </label>
             {imagePreview && (
               <Image
@@ -125,7 +125,7 @@ const NewBillboard = () => {
           </div>
           <div className="flex flex-col gap-y-2">
             <label htmlFor="bilboard" className="font-semibold">
-              Bilboard
+              اسم اللوحة
             </label>
             <Input
               type="text"
@@ -148,7 +148,7 @@ const NewBillboard = () => {
           className="mt-4 px-7 bg-green-600"
           variant="default"
         >
-          {id ? "Edit" : "Create"}
+          {id ? "تعديل" : "إنشاء"}
         </Button>
       </form>
     </>

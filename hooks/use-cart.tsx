@@ -38,7 +38,7 @@ const useCart = create(
           const alreadyInCart =
             existingItem !== -1 ? currentItems[existingItem].quantity : 0;
           if (data.stock <= 0 || alreadyInCart >= data.stock) {
-            toast.error("This combination is out of stock.");
+            toast.error("نفدت كمية هذه التركيبة.");
             return;
           }
         }
@@ -54,7 +54,7 @@ const useCart = create(
               : +data.price);
 
           set({ items: updatedItems });
-          toast.success("Item added to cart.");
+          toast.success("تمت الإضافة إلى السلة.");
         } else {
           set({
             items: [
@@ -69,7 +69,7 @@ const useCart = create(
               },
             ],
           });
-          toast.success("Item added to cart.");
+          toast.success("تمت الإضافة إلى السلة.");
         }
       },
       removeItem: (data: Product) => {
@@ -94,7 +94,7 @@ const useCart = create(
             updatedItems.splice(existingItemIndex, 1);
           }
           set({ items: updatedItems });
-          toast.success("Item removed from cart.");
+          toast.success("تمت الإزالة من السلة.");
         }
       },
       removeAll: (data: Product) => {
@@ -108,7 +108,7 @@ const useCart = create(
             )
         );
         set({ items: remainingItems });
-        toast.success("Item removed from cart.");
+        toast.success("تمت الإزالة من السلة.");
       },
       removeAllCart: () => {
         set({ items: [] });

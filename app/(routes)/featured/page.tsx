@@ -5,8 +5,8 @@ import { Product } from "@/types";
 import ProductCard from "@/components/ui/product-card";
 
 export const metadata = {
-  title: "Featured | Kemal Store",
-  description: `Featured for e-ecommerce, selling products, and new productivity`,
+  title: "المميزة | Kemal Store",
+  description: `منتجات مميزة مختارة من متجرنا`,
 };
 
 const FeaturedPage = async ({

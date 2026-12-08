@@ -48,16 +48,16 @@ const EditProduct = () => {
   }
 
   if (!data) {
-    return <div>Product not found</div>;
+    return <div>المنتج غير موجود</div>;
   }
 
   const handleFormSubmit = async (formData: FormData) => {
     try {
       const res = await axios.put(`/api/product/edit/${productId}`, formData);
-      toast.success("Product edit successfully");
+      toast.success("تم تعديل المنتج بنجاح");
       router.push("/admin/products");
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("حدث خطأ ما");
     }
   };
 

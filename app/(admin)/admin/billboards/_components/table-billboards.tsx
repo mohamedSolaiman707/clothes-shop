@@ -46,9 +46,9 @@ const TableBillboards = () => {
     try {
       const res = await axios.delete(`/api/billboards/edit/${id}`);
       queryClient.invalidateQueries({ queryKey: ["billboards"] });
-      toast.success("Billboards deleted");
+      toast.success("تم حذف اللوحة");
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("حدث خطأ ما");
     }
   };
 
@@ -64,16 +64,16 @@ const TableBillboards = () => {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
 
 
   return (
     <>
       <TitleHeader
-        title="Billboards"
+        title="اللوحات الإعلانية"
         count={data?.length}
-        description="Manage billboards for your store"
+        description="إدارة اللوحات الإعلانية لمتجرك"
         url="/admin/billboards/new"
       />
       <TableContainer component={Paper}>
@@ -81,16 +81,16 @@ const TableBillboards = () => {
           <TableHead>
             <TableRow>
               <TableCell width="100px">
-                <p className="text-gray-700">Image</p>
+                <p className="text-gray-700">الصورة</p>
               </TableCell>
               <TableCell align="left">
-                <p className="text-gray-700">Billboard</p>
+                <p className="text-gray-700">اللوحة</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Actions</p>
+                <p className="text-gray-700">إجراءات</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -134,14 +134,14 @@ const TableBillboards = () => {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           breakLabel={"..."}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

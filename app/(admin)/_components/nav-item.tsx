@@ -9,46 +9,52 @@ import { usePathname, useRouter } from "next/navigation";
 import ArtTrackIcon from "@mui/icons-material/ArtTrack";
 import GroupIcon from "@mui/icons-material/Group";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
+import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 
 const routes = [
   {
-    label: "Dashboard",
-    icon: <DashboardIcon className="h-4 w-4 mr-2" />,
+    label: "لوحة التحكم",
+    icon: <DashboardIcon className="h-4 w-4 me-2" />,
     href: `/admin`,
   },
   {
-    label: "Orders",
-    icon: <GradingIcon className="h-4 w-4 mr-2" />,
+    label: "الطلبات",
+    icon: <GradingIcon className="h-4 w-4 me-2" />,
     href: `/admin/orders`,
   },
   {
-    label: "Products",
-    icon: <ProductionQuantityLimitsIcon className="h-4 w-4 mr-2" />,
+    label: "المنتجات",
+    icon: <ProductionQuantityLimitsIcon className="h-4 w-4 me-2" />,
     href: `/admin/products`,
   },
   {
-    label: "Billboards",
-    icon: <ArtTrackIcon className="h-4 w-4 mr-2" />,
+    label: "اللوحات الإعلانية",
+    icon: <ArtTrackIcon className="h-4 w-4 me-2" />,
     href: `/admin/billboards`,
   },
   {
-    label: "Categories",
-    icon: <CategoryIcon className="h-4 w-4 mr-2" />,
+    label: "التصنيفات",
+    icon: <CategoryIcon className="h-4 w-4 me-2" />,
     href: `/admin/categories`,
   },
   {
-    label: "Sizes",
-    icon: <FullscreenExitIcon className="h-4 w-4 mr-2" />,
+    label: "المقاسات",
+    icon: <FullscreenExitIcon className="h-4 w-4 me-2" />,
     href: `/admin/sizes`,
   },
   {
-    label: "Manage Users",
-    icon: <GroupIcon className="h-4 w-4 mr-2" />,
+    label: "إدارة المستخدمين",
+    icon: <GroupIcon className="h-4 w-4 me-2" />,
     href: `/admin/users`,
   },
   {
-    label: "Settings",
-    icon: <SettingsIcon className="h-4 w-4 mr-2" />,
+    label: "الشحن",
+    icon: <LocalShippingIcon className="h-4 w-4 me-2" />,
+    href: `/admin/shipping`,
+  },
+  {
+    label: "الإعدادات",
+    icon: <SettingsIcon className="h-4 w-4 me-2" />,
     href: `/admin/settings`,
   },
 ];

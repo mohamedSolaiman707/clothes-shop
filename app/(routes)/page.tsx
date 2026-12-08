@@ -20,10 +20,10 @@ const HomePage = async () => {
       <Container>
         <Billboard />
       </Container>
-      <TitleHeader title="Top Category" url="/shop" />
+      <TitleHeader title="أهم التصنيفات" url="/shop" />
       <CarouselSpacing data={category} />
       <div className="mb-24">
-        <TitleHeader title="Featured Products" url="/featured" />
+        <TitleHeader title="منتجات مميزة" url="/featured" />
         {featuredProducts.length > 0 && (
           <CarouselFeatured data={featuredProducts} />
         )}

@@ -48,15 +48,15 @@ const TableSizes = () => {
   }
 
   if (error) {
-    return <p>Something went wrong!</p>;
+    return <p>حدث خطأ ما!</p>;
   }
 
   return (
     <>
       <TitleHeader
-        title="Sizes"
+        title="المقاسات"
         count={data?.length}
-        description="Manage sizes for your store"
+        description="إدارة مقاسات متجرك"
         url="/admin/sizes/new"
       />
       <TableContainer component={Paper}>
@@ -64,13 +64,13 @@ const TableSizes = () => {
           <TableHead>
             <TableRow>
               <TableCell>
-                <p className="text-gray-700">Value</p>
+                <p className="text-gray-700">القيمة</p>
               </TableCell>
               <TableCell align="center">
-                <p className="text-gray-700">Date</p>
+                <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell align="right">
-                <p className="text-gray-700">Actions</p>
+                <p className="text-gray-700">إجراءات</p>
               </TableCell>
             </TableRow>
           </TableHead>
@@ -99,13 +99,13 @@ const TableSizes = () => {
       </TableContainer>
       {data && (
         <ReactPaginate
-          previousLabel={"Previous"}
-          nextLabel={"Next"}
+          previousLabel={"السابق"}
+          nextLabel={"التالي"}
           pageCount={Math.ceil(data?.length / productsPerPage)}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
-          containerClassName={"pagination flex space-x-2 justify-end mt-4"}
+          containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
           previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}

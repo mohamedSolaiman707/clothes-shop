@@ -10,19 +10,19 @@ const NavItem = () => {
 
   const routes = [
     {
-      label: "Home",
+      label: "الرئيسية",
       href: "/",
     },
     {
-      label: "Shop",
+      label: "المتجر",
       href: "/shop",
     },
     {
-      label: "Featured",
+      label: "المميزة",
       href: "/featured",
     },
     {
-      label: "Admin",
+      label: "لوحة التحكم",
       href: "/admin",
     },
   ];
@@ -32,7 +32,7 @@ const NavItem = () => {
   return (
     <div className="flex items-center gap-2 mx-2 max-md:flex-col max-md:items-start max-md:mt-3">
       {routes.map((route) => {
-        if (route.label === "Admin" && !isAdmin) {
+        if (route.href === "/admin" && !isAdmin) {
           return null;
         }
         return (
