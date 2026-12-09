@@ -25,6 +25,9 @@ export type createData = {
   // Phase 1
   colors?: string[];
   variants?: import("@/types").ProductVariant[];
+  // Per-color images phase: gallery images with color tags (absent on
+  // products created before this phase — all images are generic then).
+  images?: import("@/types").ProductImage[];
 };
 const EditProduct = () => {
   const params = useParams();

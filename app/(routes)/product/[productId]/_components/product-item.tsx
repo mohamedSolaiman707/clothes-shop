@@ -12,9 +12,17 @@ import LoadingSkeleton from "./loading-skeleton";
 import Link from "next/link";
 import { getCategories } from "@/lib/apiCalls";
 import { useEffect, useState } from "react";
+import { DEFAULT_COLOR, colorOptionsFor } from "@/lib/variants";
+import {
+  filterImageUrlsForColor,
+  normalizeProductImages,
+} from "@/lib/images";
 
 const ProductItem = () => {
   const [categories, setCategories] = useState([]);
+  // Per-color images: the selected color lives here so the gallery and
+  // the info panel (color picker) always share it.
+  const [selectedColor, setSelectedColor] = useState<string>("");
   const { productId } = useParams();
 
   const [productQuery, relatedQuery] = useQueries({
@@ -68,6 +76,20 @@ const ProductItem = () => {
   const product = productQuery.data;
   const related = filteredData.slice(0, 4);
 
+  // Per-color images: effective color = the shopper's choice when it is
+  // one of this product's colors, else the first color (same default the
+  // info panel uses). The gallery shows that color's images plus the
+  // generic ones; legacy products have no tagged images, so they get the
+  // full gallery exactly as before.
+  const colorOptions = colorOptionsFor(product);
+  const effectiveColor = colorOptions.includes(selectedColor)
+    ? selectedColor
+    : colorOptions[0] ?? DEFAULT_COLOR;
+  const galleryImages = filterImageUrlsForColor(
+    normalizeProductImages(product),
+    effectiveColor
+  );
+
   return (
     <div>
       <Container>
@@ -96,12 +118,16 @@ const ProductItem = () => {
           </nav>
 
           <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
-            <Gallery images={product?.imageURLs} />
+            {/* Remounting on color change resets the gallery to the
+                first image of the newly filtered set. */}
+            <Gallery key={effectiveColor} images={galleryImages} />
             <div className="mt-10 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
               <Info
                 data={product}
                 categories={categories}
                 availableSizes={product.productSizes}
+                selectedColor={effectiveColor}
+                onColorChange={setSelectedColor}
               />
             </div>
           </div>

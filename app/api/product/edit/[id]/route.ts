@@ -5,6 +5,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { auth } from "@clerk/nextjs";
 import { s3Client } from "@/lib/s3";
 import { DEFAULT_COLOR } from "@/lib/variants";
+import { coerceImageColor } from "@/lib/images";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -109,6 +110,20 @@ export async function PUT(
       stock: number;
     }[] | null = variantsRaw !== null ? JSON.parse(variantsRaw) : null;
 
+    // Per-color images: the form submits the images it wants to KEEP as
+    // existingImages ([{ url, color }], in display order) plus one color
+    // tag per newly uploaded file (newImageColors, aligned with the valid
+    // files in submission order). Both fields are optional — when absent
+    // (older form), the legacy behavior below applies.
+    const existingImagesRaw = formData.get("existingImages") as string | null;
+    const newImageColorsRaw = formData.get("newImageColors") as
+      | string
+      | null;
+    const submittedExistingImages: { url: string; color?: string | null }[] | null =
+      existingImagesRaw !== null ? JSON.parse(existingImagesRaw) : null;
+    const submittedNewImageColors: (string | null)[] | null =
+      newImageColorsRaw !== null ? JSON.parse(newImageColorsRaw) : null;
+
     const convPirce = +price;
 
     // Phase 1 fix (within the edit flow): sync product sizes properly.
@@ -201,6 +216,7 @@ export async function PUT(
       finalPrice: number;
       discount?: number;
       imageURLs?: string[];
+      images?: { url: string; color: string | null }[];
       colors?: string[];
 
       productSizes?: {
@@ -232,15 +248,63 @@ export async function PUT(
       updateData.discount = +discount;
     }
 
+    // Per-color images: upload the new files first (in submission order),
+    // pairing each with its submitted color tag.
+    const uploadedImages: { url: string; color: string | null }[] = [];
     if (files) {
+      // Image tags are validated against the colors the product will have
+      // after this edit: the submitted list when provided, else the
+      // colors already stored on the product.
+      const currentProduct = await db.product.findUnique({
+        where: { id },
+        select: { colors: true, imageURLs: true },
+      });
+      const imageAllowedColors =
+        submittedColors !== null
+          ? submittedColors
+          : ((currentProduct?.colors ?? []) as string[]);
+      const currentImageURLs = new Set<string>(
+        (currentProduct?.imageURLs ?? []) as string[]
+      );
+
+      let uploadIndex = 0;
       for (const file of Array.from(files)) {
         if (file instanceof File && file.name) {
           const buffer = Buffer.from(await file.arrayBuffer());
           const fileName = await uploadFileToS3(buffer, file.name);
-          updateData.imageURLs = fileNames;
           fileNames.push(fileName);
+          uploadedImages.push({
+            url: fileName,
+            color: coerceImageColor(
+              submittedNewImageColors?.[uploadIndex] ?? null,
+              imageAllowedColors
+            ),
+          });
+          uploadIndex++;
         }
       }
+
+      if (submittedExistingImages !== null) {
+        // New form: the final gallery is exactly the kept existing images
+        // (only URLs that already belong to this product are honored)
+        // followed by the newly uploaded ones.
+        const keptImages = submittedExistingImages
+          .filter((img) => img && currentImageURLs.has(String(img.url)))
+          .map((img) => ({
+            url: String(img.url),
+            color: coerceImageColor(img.color ?? null, imageAllowedColors),
+          }));
+        const finalImages = [...keptImages, ...uploadedImages];
+        updateData.imageURLs = finalImages.map((img) => img.url);
+        updateData.images = finalImages;
+      } else if (uploadedImages.length > 0) {
+        // Legacy form (no existingImages field): uploading files replaces
+        // the whole gallery, exactly as before this phase; the replaced
+        // images carry no color tags beyond what was submitted.
+        updateData.imageURLs = uploadedImages.map((img) => img.url);
+        updateData.images = uploadedImages;
+      }
+      // No kept list and no uploads: imageURLs/images stay untouched.
     }
 
     const product = await db.product.update({

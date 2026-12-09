@@ -56,6 +56,9 @@ const AddProduct = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [dataForm, setDataForm] = useState<initialState>(initialState);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  // Per-color images: one color tag per selected file, aligned by index
+  // with dataForm.files / imagePreviews (null = generic image).
+  const [imageColors, setImageColors] = useState<(string | null)[]>([]);
 
   const [availableSizes, setAvailableSizes] = useState([]);
   const [errors, setErrors] = useState({
@@ -108,7 +111,17 @@ const AddProduct = () => {
         (file) => URL.createObjectURL(file) as string
       );
       setImagePreviews((prev) => [...prev, ...imagePreviews]);
+      setImageColors((prev) => [
+        ...prev,
+        ...Array.from(selectedFiles).map(() => null),
+      ]);
     }
+  };
+
+  const setImageColor = (index: number, value: string) => {
+    setImageColors((prev) =>
+      prev.map((c, i) => (i === index ? (value === "" ? null : value) : c))
+    );
   };
 
   const handleCheckboxChange = (isChecked: boolean) => {
@@ -192,6 +205,7 @@ const AddProduct = () => {
       categoryId: dataForm.categoryId,
       colors,
       variants,
+      imageColors,
     };
 
     if (dataForm.discount !== undefined) {
@@ -217,6 +231,7 @@ const AddProduct = () => {
       router.push("/admin/products");
       setIsLoading(false);
       setImagePreviews([]);
+      setImageColors([]);
     } catch (error) {
       setIsLoading(false);
       toast.error("حدث خطأ ما!");
@@ -524,16 +539,36 @@ const AddProduct = () => {
           multiple
         />
         {errors.files && <p className="text-red-500">{errors.files}</p>}
-        <div className="flex gap-2">
+        {imagePreviews.length > 0 && (
+          <p className="text-sm text-gray-500">
+            يمكنك ربط كل صورة بلون معين لتظهر فقط عند اختيار هذا اللون في
+            صفحة المنتج، أو تركها «عام» لتظهر مع كل الألوان.
+          </p>
+        )}
+        <div className="flex gap-3 flex-wrap">
           {imagePreviews.map((preview, index) => (
-            <Image
-              key={index}
-              src={preview}
-              alt={`Preview ${index}`}
-              width={100}
-              height={100}
-              className="rounded-sm"
-            />
+            <div key={index} className="flex flex-col gap-1">
+              <Image
+                src={preview}
+                alt={`Preview ${index}`}
+                width={100}
+                height={100}
+                className="rounded-sm"
+              />
+              <select
+                aria-label={`لون الصورة ${index + 1}`}
+                className="flex h-9 w-[120px] rounded-md border border-input bg-background px-2 py-1 text-sm"
+                value={imageColors[index] ?? ""}
+                onChange={(e) => setImageColor(index, e.target.value)}
+              >
+                <option value="">عام — يظهر مع كل الألوان</option>
+                {colors.map((colorName) => (
+                  <option key={colorName} value={colorName}>
+                    {colorName}
+                  </option>
+                ))}
+              </select>
+            </div>
           ))}
         </div>
         <Button disabled={isLoading} className="mt-2 bg-green-600">

@@ -4,6 +4,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { auth } from "@clerk/nextjs";
 import { s3Client } from "@/lib/s3";
 import { DEFAULT_COLOR } from "@/lib/variants";
+import { coerceImageColor } from "@/lib/images";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -63,6 +64,7 @@ export async function POST(req: Request) {
       discount,
       colors,
       variants,
+      imageColors,
     } = productInfo;
 
     if (
@@ -148,6 +150,18 @@ export async function POST(req: Request) {
       );
     }
 
+    // Per-color images: imageColors[i] tags the i-th uploaded file. A tag
+    // is kept only when it names one of the product's declared colors —
+    // anything else is coerced to null (generic image). Coercion (rather
+    // than rejection) is deliberate: the files are already on S3 at this
+    // point, and a mistagged photo must never vanish from the gallery.
+    const cleanImageColors = fileNames.map((_, i) =>
+      coerceImageColor(
+        Array.isArray(imageColors) ? imageColors[i] : null,
+        cleanColors
+      )
+    );
+
     let priceDiscount: number = 0;
     if (discount > 0) {
       const mathDiscount = (discount / 100) * +price;
@@ -161,6 +175,10 @@ export async function POST(req: Request) {
         price,
         featured,
         imageURLs: fileNames,
+        images: fileNames.map((url, i) => ({
+          url,
+          color: cleanImageColors[i],
+        })),
         category,
         categoryId,
         discount,

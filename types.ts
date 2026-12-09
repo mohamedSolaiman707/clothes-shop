@@ -10,6 +10,13 @@ export interface ProductVariant {
   stock: number;
 }
 
+/** Per-color images phase: one gallery image with an optional color tag
+ *  (null/absent = generic image, shown for every color). */
+export interface ProductImage {
+  url: string;
+  color?: string | null;
+}
+
 export interface Product {
   id: string;
   category: string;
@@ -18,6 +25,8 @@ export interface Product {
   price: string;
   featured: boolean;
   imageURLs: string[];
+  /** Per-color images phase: imageURLs with color tags (absent on legacy products). */
+  images?: ProductImage[];
   discount?: number;
   finalPrice?: number;
   size?: string;
@@ -84,4 +93,7 @@ export interface RequestData {
   colors?: string[];
   /** Phase 1: generated (color x size) combinations (may be empty). */
   variants?: VariantInput[];
+  /** Per-color images phase: color tag per uploaded file, aligned by index
+   *  with the submitted files (null = generic image). */
+  imageColors?: (string | null)[];
 }

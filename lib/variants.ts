@@ -27,6 +27,25 @@ export function findVariant<T extends VariantLike>(
 }
 
 /**
+ * The selectable colors of a product: its declared colors when present,
+ * otherwise the distinct colors of its variants. Shared by the product
+ * info panel (color picker) and the page wrapper (gallery filtering) so
+ * both always agree on the selected color.
+ */
+export function colorOptionsFor(product: {
+  colors?: string[] | null;
+  variants?: { color: string }[] | null;
+}): string[] {
+  const fromProduct = (product.colors ?? []).filter(
+    (c) => typeof c === "string" && c.length > 0
+  );
+  if (fromProduct.length > 0) return fromProduct;
+  return Array.from(
+    new Set((product.variants ?? []).map((v) => v.color))
+  );
+}
+
+/**
  * The price a shopper pays for a variant: the variant's own price when set,
  * otherwise the product's effective price (discounted finalPrice when a
  * discount is active, else the base price).

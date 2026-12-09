@@ -1,13 +1,21 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { type SizeProduct, type createData } from "./edit-product";
 import { DEFAULT_COLOR, variantKey } from "@/lib/variants";
+import { normalizeProductImages } from "@/lib/images";
 import Image from "next/image";
 import axios from "axios";
 
 type VariantRow = { stock: string; price: string; sku: string };
+
+// Per-color images: one gallery entry in the edit form. Existing images
+// keep their stored URL; new ones carry the picked File until submit.
+// `color` is "" for a generic image (shown for every color).
+type ImageEntry =
+  | { kind: "existing"; url: string; color: string }
+  | { kind: "new"; file: File; preview: string; color: string };
 
 type EditFormProps = {
   data: createData;
@@ -61,7 +69,19 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [checkbox, setCheckBox] = useState<boolean>(featured);
-  const [previewImage, setPreviewImage] = useState<string[]>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Per-color images: existing images prefilled with their saved color
+  // tags (legacy products have no tags — every image starts as generic).
+  const [imageEntries, setImageEntries] = useState<ImageEntry[]>(() =>
+    normalizeProductImages({
+      imageURLs: data.imageURLs,
+      images: data.images,
+    }).map((img) => ({
+      kind: "existing" as const,
+      url: img.url,
+      color: img.color ?? "",
+    }))
+  );
   const [dataForm, setDataForm] = useState<InitialType>(initialState);
   // Phase 1: colors + per-combination rows, prefilled from the product.
   const [colors, setColors] = useState<string[]>(data.colors ?? []);
@@ -88,10 +108,6 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
   useEffect(() => {
     setCheckBox(featured);
   }, [featured]);
-
-  useEffect(() => {
-    setPreviewImage(imageURLs);
-  }, [imageURLs]);
 
   useEffect(() => {
     setDataForm({
@@ -154,18 +170,61 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       files: [...prevData.files, ...Array.from(selectedFiles)],
     }));
 
+    // Per-color images: newly picked files are APPENDED to the gallery
+    // entries (existing images stay listed so their color tags remain
+    // editable); each new entry starts as a generic image.
     if (selectedFiles.length > 0) {
-      const imagePreviews: string[] = Array.from(selectedFiles).map(
-        (file) => URL.createObjectURL(file) as string
+      const newEntries: ImageEntry[] = Array.from(selectedFiles).map(
+        (file) => ({
+          kind: "new" as const,
+          file,
+          preview: URL.createObjectURL(file) as string,
+          color: "",
+        })
       );
-      setPreviewImage(imagePreviews);
+      setImageEntries((prev) => [...prev, ...newEntries]);
     }
+  };
+
+  const setImageEntryColor = (index: number, value: string) => {
+    setImageEntries((prev) =>
+      prev.map((entry, i) => (i === index ? { ...entry, color: value } : entry))
+    );
+  };
+
+  const removeImageEntry = (index: number) => {
+    setImageEntries((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
+    // The picked files live in imageEntries state; clear the raw file
+    // input so FormData does not also submit its (last-batch-only) files.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
     const formData = new FormData(e.currentTarget);
+    // Per-color images: kept existing images (in order, with their tags)
+    // + the new files appended in entry order with their tags.
+    const existingImagesPayload = imageEntries
+      .filter((entry) => entry.kind === "existing")
+      .map((entry) => ({
+        url: (entry as { url: string }).url,
+        color: entry.color === "" ? null : entry.color,
+      }));
+    formData.append("existingImages", JSON.stringify(existingImagesPayload));
+    const newEntries = imageEntries.filter(
+      (entry): entry is Extract<ImageEntry, { kind: "new" }> =>
+        entry.kind === "new"
+    );
+    newEntries.forEach((entry) => formData.append("image", entry.file));
+    formData.append(
+      "newImageColors",
+      JSON.stringify(
+        newEntries.map((entry) => (entry.color === "" ? null : entry.color))
+      )
+    );
     formData.append("isFeatured", checkbox.toString());
     formData.append("productSizes", JSON.stringify(dataForm.productSizes));
     // Phase 1: send the full color list + combination table; the API
@@ -476,30 +535,60 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           <div>سيظهر هذا المنتج في الصفحة الرئيسية</div>
         </div>
       </div>
-      <label htmlFor="image">تغيير صورة المنتج</label>
+      <label htmlFor="image">صور المنتج</label>
       <Input
         type="file"
         id="image"
         name="image"
+        ref={fileInputRef}
         onChange={handleFileChange}
         multiple
       />
-      <div className="flex gap-2">
-        {previewImage?.map((preview, index) => {
-          const isImageIncluded = imageURLs.includes(preview);
-          const imagePath = isImageIncluded ? `${baseUrl}${preview}` : preview;
-          return (
-            <Image
-              key={index}
-              src={imagePath}
-              alt={`Preview ${index}`}
-              width={100}
-              height={100}
-              className="rounded-sm"
-              priority={true}
-            />
-          );
-        })}
+      <p className="text-sm text-gray-500">
+        يمكنك ربط كل صورة بلون معين لتظهر فقط عند اختيار هذا اللون في صفحة
+        المنتج، أو تركها «عام» لتظهر مع كل الألوان. الصور المحذوفة من هنا
+        تُزال من معرض المنتج عند الحفظ.
+      </p>
+      <div className="flex gap-3 flex-wrap">
+        {imageEntries.map((entry, index) => (
+          <div key={`${entry.kind}-${index}`} className="flex flex-col gap-1">
+            <div className="relative w-[100px]">
+              <Image
+                src={
+                  entry.kind === "existing"
+                    ? `${baseUrl}${entry.url}`
+                    : entry.preview
+                }
+                alt={`Preview ${index}`}
+                width={100}
+                height={100}
+                className="rounded-sm"
+                priority={true}
+              />
+              <button
+                type="button"
+                aria-label={`حذف الصورة ${index + 1}`}
+                className="absolute top-0 left-0 bg-red-600 text-white font-bold w-5 h-5 leading-5 text-center rounded-sm"
+                onClick={() => removeImageEntry(index)}
+              >
+                ×
+              </button>
+            </div>
+            <select
+              aria-label={`لون الصورة ${index + 1}`}
+              className="flex h-9 w-[120px] rounded-md border border-input bg-background px-2 py-1 text-sm"
+              value={entry.color}
+              onChange={(e) => setImageEntryColor(index, e.target.value)}
+            >
+              <option value="">عام — يظهر مع كل الألوان</option>
+              {colors.map((colorName) => (
+                <option key={colorName} value={colorName}>
+                  {colorName}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
       </div>
       <Button disabled={isLoading} type="submit" className="mt-2 bg-green-600">
         حفظ التغييرات

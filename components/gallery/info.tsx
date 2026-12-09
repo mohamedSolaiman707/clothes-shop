@@ -19,7 +19,12 @@ import {
 } from "../ui/accordion";
 import useCart from "@/hooks/use-cart";
 import { useState } from "react";
-import { DEFAULT_COLOR, effectivePrice, findVariant } from "@/lib/variants";
+import {
+  DEFAULT_COLOR,
+  colorOptionsFor,
+  effectivePrice,
+  findVariant,
+} from "@/lib/variants";
 import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
 
@@ -27,6 +32,11 @@ interface InfoProps {
   data: Product;
   categories: Category[];
   availableSizes: Category[];
+  /** Per-color images: the selected color is lifted to the page wrapper
+   *  so the gallery can follow it. Optional — Info manages its own state
+   *  when these are not provided. */
+  selectedColor?: string;
+  onColorChange?: (color: string) => void;
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
@@ -147,29 +157,30 @@ const QuantitySelector = ({
   </div>
 );
 
-const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
+const Info: React.FC<InfoProps> = ({
+  data,
+  categories,
+  availableSizes,
+  selectedColor: controlledColor,
+  onColorChange: onColorChangeProp,
+}) => {
   const cart = useCart();
 
   // ---------- Phase 1: variant-aware state ----------
   const variants = data.variants ?? [];
   const hasVariants = variants.length > 0;
 
-  const colorOptions: string[] = (() => {
-    const fromProduct = (data.colors ?? []).filter(
-      (c) => typeof c === "string" && c.length > 0
-    );
-    if (fromProduct.length > 0) return fromProduct;
-    return Array.from(new Set(variants.map((v) => v.color)));
-  })();
+  const colorOptions: string[] = colorOptionsFor(data);
   // A product whose only "color" is the implicit default behaves as a
   // size-only product: no color picker is shown.
   const showColorPicker = !(
     colorOptions.length === 1 && colorOptions[0] === DEFAULT_COLOR
   );
 
-  const [selectedColor, setSelectedColor] = useState<string>(
+  const [internalColor, setInternalColor] = useState<string>(
     () => colorOptions[0] ?? DEFAULT_COLOR
   );
+  const selectedColor = controlledColor ?? internalColor;
   const [selectedSizeId, setSelectedSizeId] = useState<string>("");
   // Design phase: chosen quantity (bounded by stock where applicable).
   const [quantity, setQuantity] = useState(1);
@@ -183,7 +194,8 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
     "";
 
   const onColorChange = (nextColor: string) => {
-    setSelectedColor(nextColor);
+    setInternalColor(nextColor);
+    onColorChangeProp?.(nextColor);
     setQuantity(1);
     // Keep the chosen size only if the new color offers it too.
     if (selectedSizeId && !findVariant(variants, nextColor, selectedSizeId)) {

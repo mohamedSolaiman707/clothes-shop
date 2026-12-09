@@ -7,11 +7,25 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Per-color images phase: one gallery image of a product. `color` is the
+// name of one of the product's declared colors (Product.colors), or null
+// for a generic image that is shown for every color. Stored as an embedded
+// composite list on Product (MongoDB) — no separate collection needed.
+type ProductImage {
+  url   String
+  color String?
+}
+
 model Product {
   id           String           @id @default(cuid()) @map("_id")
   title        String
   description  String
   imageURLs    String[]
+  // Per-color images phase: same URLs as imageURLs, each with an optional
+  // color tag. Kept in sync with imageURLs by the create/edit APIs.
+  // Absent/empty on products created before this phase — readers fall back
+  // to imageURLs and treat every image as generic (see lib/images.ts).
+  images       ProductImage[]
   category     String
   categoryId   String
   price        Float
