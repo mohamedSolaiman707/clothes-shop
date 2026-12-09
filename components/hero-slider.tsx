@@ -10,7 +10,10 @@ import { Billboard } from "@/types";
 // Hero slider phase: the homepage hero is driven by the billboards the
 // admin manages in لوحة التحكم ← البانرات (/admin/billboards) — every
 // billboard becomes one slide, in creation order. Slides span the full
-// viewport width on desktop and mobile (full-bleed, object-cover).
+// viewport width (full-bleed, object-cover). Desktop (lg+) keeps the
+// tall 84vh hero; below lg the hero is aspect-driven (4:3) so wide
+// billboard photos are shown almost uncropped instead of being
+// zoomed into their centre, and object-position favours faces.
 //
 // Auto-advance interval in milliseconds — change this single number to
 // make the rotation faster or slower.
@@ -25,28 +28,65 @@ const slideSrc = (imageURL: string) =>
 
 const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // Pause sources are tracked separately so no single stuck flag can
+  // suspend autoplay forever (see the audit notes below).
+  const [hovering, setHovering] = useState(false);
+  const [touching, setTouching] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const touchStartX = useRef<number | null>(null);
+  // Timestamp of the last touch release — used to ignore the synthetic
+  // mouse events browsers fire right after a tap/swipe.
+  const lastTouchAt = useRef(0);
   const count = slides.length;
   const multiple = count > 1;
+  const paused = hovering || touching || !pageVisible;
 
   const goTo = (i: number) => setIndex(((i % count) + count) % count);
   const next = () => goTo(index + 1);
   const prev = () => goTo(index - 1);
 
-  // Auto-advance; frozen while the visitor hovers or holds a touch.
+  // Pause while the tab is hidden; always resume when it comes back.
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(!document.hidden);
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Auto-advance. A timeout keyed on `index` (not a bare interval) so
+  // every slide change — automatic or manual via arrows/dots/swipe —
+  // restarts a full HERO_AUTOPLAY_MS countdown instead of letting the
+  // next automatic advance fire a split second after a manual one.
+  // The old single `paused` boolean could get stuck on: a touch that
+  // turned into a page scroll ends with `touchcancel`, never
+  // `touchend`, so the flag was never cleared and rotation died until
+  // remount; likewise the synthetic `mouseenter` fired after a tap set
+  // the hover pause with no `mouseleave` ever coming on touch devices.
   useEffect(() => {
     if (!multiple || paused) return;
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setIndex((current) => (current + 1) % count);
     }, HERO_AUTOPLAY_MS);
-    return () => clearInterval(timer);
-  }, [multiple, paused, count]);
+    return () => clearTimeout(timer);
+  }, [multiple, paused, count, index]);
+
+  // Hover pause — but ignore the synthetic mouseenter that follows a
+  // touch within the same gesture window, or touch users would leave
+  // the slider paused forever (no mouseleave exists on touch screens).
+  const onMouseEnter = () => {
+    if (Date.now() - lastTouchAt.current < 800) return;
+    setHovering(true);
+  };
 
   // Touch: pause while holding, and treat a horizontal swipe as navigation.
   const onTouchStart = (e: React.TouchEvent) => {
-    setPaused(true);
+    setTouching(true);
     touchStartX.current = e.touches[0].clientX;
+  };
+  const releaseTouch = () => {
+    touchStartX.current = null;
+    lastTouchAt.current = Date.now();
+    setTouching(false);
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current !== null && multiple) {
@@ -55,9 +95,11 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
       if (delta <= -40) next();
       else if (delta >= 40) prev();
     }
-    touchStartX.current = null;
-    setPaused(false);
+    releaseTouch();
   };
+  // A touch that becomes a page scroll is cancelled by the browser —
+  // it must release the pause exactly like a normal touch end.
+  const onTouchCancel = () => releaseTouch();
 
   const active = slides[index];
   const headline = active?.label?.trim() ? active.label : STORE_NAME;
@@ -66,11 +108,12 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
     <section
       aria-roledescription="carousel"
       aria-label="عروض المتجر"
-      className="relative w-full overflow-hidden border-b-2 border-ink bg-ink h-[74svh] min-h-[440px] max-h-[620px] md:h-[84vh] md:max-h-[720px]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="relative w-full overflow-hidden border-b-2 border-ink bg-ink aspect-[4/3] lg:aspect-auto lg:h-[84vh] lg:max-h-[720px]"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={() => setHovering(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
     >
       {slides.map((slide, i) => (
         <div
@@ -86,7 +129,7 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
             fill
             priority={i === 0}
             sizes="100vw"
-            className="object-cover"
+            className="object-cover object-[center_25%] lg:object-center"
           />
         </div>
       ))}
@@ -99,20 +142,20 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
           every slide change. */}
       <div
         key={index}
-        className="absolute inset-0 z-30 flex flex-col justify-center items-center text-center gap-y-5 sm:gap-y-6 px-4 animate-hero-text"
+        className="absolute inset-0 z-30 flex flex-col justify-center items-center text-center gap-y-3 sm:gap-y-6 px-4 animate-hero-text"
       >
         <span className="bg-brand text-white text-xs sm:text-sm font-black px-3 py-1 border-2 border-ink -rotate-2">
           تشكيلة جديدة
         </span>
-        <h1 className="font-black text-paper text-4xl sm:text-6xl lg:text-7xl leading-tight drop-shadow-[4px_4px_0_rgba(10,10,10,0.9)]">
+        <h1 className="font-black text-paper text-3xl sm:text-6xl lg:text-7xl leading-tight drop-shadow-[4px_4px_0_rgba(10,10,10,0.9)]">
           {headline}
         </h1>
-        <p className="text-paper font-bold text-base sm:text-xl">
+        <p className="text-paper font-bold text-sm sm:text-xl">
           {STORE_TAGLINE}
         </p>
         <Link
           href="/shop"
-          className="bg-brand text-white font-black text-base sm:text-lg px-8 py-3 border-2 border-ink shadow-hard hover:bg-ink hover:text-paper transition"
+          className="bg-brand text-white font-black text-sm sm:text-lg px-6 py-2.5 sm:px-8 sm:py-3 border-2 border-ink shadow-hard hover:bg-ink hover:text-paper transition"
         >
           تسوّق الآن
         </Link>
@@ -139,7 +182,7 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
             <ChevronRight size={22} strokeWidth={2.6} />
           </button>
 
-          <div className="absolute bottom-5 inset-x-0 z-40 flex justify-center gap-2">
+          <div className="absolute bottom-4 sm:bottom-5 inset-x-0 z-40 flex justify-center gap-2">
             {slides.map((slide, i) => (
               <button
                 key={slide.id}
