@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef, useState } from "react";
 import NextImage from "next/image";
 import { Tab } from "@headlessui/react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import GalleryTab from "./gallery-tab";
 
@@ -9,33 +11,106 @@ interface GalleryProps {
   images: string[];
 }
 
-// Design phase: streetwear gallery — 3:4 frame with a thick ink border,
-// hover zoom on the main image, and a thumbnail rail underneath.
+// Gallery thumbs phase: the thumbnails used to sit under the tall main
+// image, so switching photos meant scrolling first. Now the Tab.Group is
+// controlled (selectedIndex state) and laid out as:
+//  - Desktop (lg+): a vertical thumbnail rail on the inline-start side
+//    (right in this RTL page) beside the main image, the whole gallery
+//    capped to the viewport height so rail + image fit without scrolling.
+//  - Mobile/tablet (<lg): a horizontal thumbnail strip immediately under
+//    the main image, inside the gallery block itself.
+// Prev/next arrows sit on the main image and a horizontal swipe works on
+// touch — both just drive the same selectedIndex, so the color-filtered
+// image set, active-thumb ring and color-change reset (the parent remounts
+// this component per color) all behave exactly as before.
 const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+
+  const count = images.length;
+  const multiple = count > 1;
+  // Clamp in case the image set shrank under a stale index.
+  const index = Math.min(selectedIndex, Math.max(count - 1, 0));
+
+  const goTo = (i: number) => setSelectedIndex(((i % count) + count) % count);
+  const next = () => goTo(index + 1);
+  const prev = () => goTo(index - 1);
+
+  // Touch swipe on the main image (same pattern as the hero slider):
+  // in RTL a swipe left moves forward, a swipe right goes back.
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null || !multiple) return;
+    const delta = e.changedTouches[0].clientX - touchStartX.current;
+    if (delta <= -40) next();
+    else if (delta >= 40) prev();
+    touchStartX.current = null;
+  };
+
   return (
-    <Tab.Group as="div" className="flex flex-col gap-4">
-      <Tab.Panels className="w-full">
-        {images.map((image, index) => (
-          <Tab.Panel key={index}>
-            <div className="group aspect-[3/4] relative w-full overflow-hidden border-2 border-ink bg-white">
-              <NextImage
-                fill
-                src={`${baseUrl}${image}`}
-                alt="Image"
-                className="object-cover object-center opacity-0 duration-500 transition-all group-hover:scale-110"
-                onLoad={(
-                  event: React.SyntheticEvent<HTMLImageElement, Event>
-                ) => event.currentTarget.classList.remove("opacity-0")}
-              />
-            </div>
-          </Tab.Panel>
-        ))}
-      </Tab.Panels>
-      {images.length > 1 && (
-        <Tab.List className="flex gap-3 flex-wrap">
-          {images.map((image, index) => (
-            <GalleryTab image={image} key={index} />
+    <Tab.Group
+      as="div"
+      selectedIndex={index}
+      onChange={setSelectedIndex}
+      className="flex flex-col gap-4 lg:flex-row lg:h-[calc(100vh-11rem)] lg:min-h-[460px] lg:max-h-[780px]"
+    >
+      {/* Main image — first in DOM so on mobile it sits above the strip;
+          on desktop it takes order-2 (inline-end), leaving order-1 (the
+          inline-start/right side in RTL) to the thumbnail rail. */}
+      <div
+        className="relative w-full lg:order-2 lg:h-full lg:min-w-0 lg:flex-1"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        <Tab.Panels className="h-full w-full">
+          {images.map((image, i) => (
+            <Tab.Panel key={i} className="lg:h-full">
+              <div className="group relative aspect-[3/4] w-full overflow-hidden border-2 border-ink bg-white lg:aspect-auto lg:h-full">
+                <NextImage
+                  fill
+                  src={`${baseUrl}${image}`}
+                  alt="Image"
+                  className="object-cover object-center opacity-0 duration-500 transition-all group-hover:scale-110"
+                  onLoad={(
+                    event: React.SyntheticEvent<HTMLImageElement, Event>
+                  ) => event.currentTarget.classList.remove("opacity-0")}
+                />
+              </div>
+            </Tab.Panel>
+          ))}
+        </Tab.Panels>
+
+        {multiple && (
+          <>
+            {/* RTL-native arrows: next sits on the left pointing left,
+                previous on the right pointing right (same as hero). */}
+            <button
+              type="button"
+              onClick={next}
+              aria-label="الصورة التالية"
+              className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:left-4 lg:h-11 lg:w-11"
+            >
+              <ChevronLeft size={22} strokeWidth={2.6} />
+            </button>
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="الصورة السابقة"
+              className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:right-4 lg:h-11 lg:w-11"
+            >
+              <ChevronRight size={22} strokeWidth={2.6} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {multiple && (
+        <Tab.List className="flex flex-nowrap gap-3 overflow-x-auto p-1 lg:order-1 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
+          {images.map((image, i) => (
+            <GalleryTab image={image} key={i} />
           ))}
         </Tab.List>
       )}

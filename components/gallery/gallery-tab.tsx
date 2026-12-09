@@ -8,12 +8,13 @@ interface GalleryTabProps {
 }
 
 // Design phase: square thumbnail with an ink border; the selected thumb
-// gets an accent outline and a hard shadow.
+// gets an accent outline and a hard shadow. shrink-0 keeps thumbs at full
+// size inside the scrollable mobile strip / desktop rail (gallery.tsx).
 const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
-    <Tab className="relative h-20 w-20 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none">
+    <Tab className="relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none">
       {({ selected }) => (
         <div>
           <span className="absolute h-full w-full inset-0 overflow-hidden">
