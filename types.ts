@@ -49,6 +49,9 @@ export interface Category {
   id: string;
   category: string;
   billboardId: string;
+  /** Additive from GET /api/categories: first product image of the
+   *  category, or its billboard image when it has no products. */
+  imageURL?: string | null;
 }
 
 export interface SelectedSize {

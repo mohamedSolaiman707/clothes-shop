@@ -1,12 +1,17 @@
-import CarouselFeatured from "@/components/CarouselFeatured";
-import { CarouselSpacing } from "@/components/CarouselSpacing";
+import CategoryTile from "@/components/category-tile";
 import Footer from "@/components/footer";
 import TitleHeader from "@/components/title-header";
 import Billboard from "@/components/ui/billboard";
-import Container from "@/components/ui/container";
+import ProductCard from "@/components/ui/product-card";
 import { getAllProducts, getCategories } from "@/lib/apiCalls";
-import { Product } from "@/types";
+import { Category, Product } from "@/types";
 import { Truck, Banknote, RefreshCcw } from "lucide-react";
+
+// Design-fix: one shared section rhythm for the whole homepage —
+// contained width, consistent side padding and vertical spacing, so no
+// section renders edge-to-edge at poster scale again.
+const sectionClass = "mx-auto max-w-7xl px-4";
+const sectionPadClass = `${sectionClass} py-10 lg:py-14`;
 
 // Design phase: bold features strip under the hero.
 const FEATURES = [
@@ -16,8 +21,8 @@ const FEATURES = [
 ];
 
 const FeaturesStrip = () => (
-  <Container>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 px-4 sm:px-6 lg:px-8 mt-8">
+  <div className={`${sectionClass} mt-8`}>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {FEATURES.map(({ icon: Icon, title, text }) => (
         <div
           key={title}
@@ -31,31 +36,43 @@ const FeaturesStrip = () => (
         </div>
       ))}
     </div>
-  </Container>
+  </div>
 );
 
 const HomePage = async () => {
   const category = await getCategories();
   const products = await getAllProducts();
 
-  const featuredProducts = products.filter(
-    (product: Product) => product.featured
-  );
+  const featuredProducts = products
+    .filter((product: Product) => product.featured)
+    .slice(0, 8);
 
   return (
     <>
-      <Container>
+      <div className={sectionClass}>
         <Billboard />
-      </Container>
-      <FeaturesStrip />
-      <TitleHeader title="أهم التصنيفات" url="/shop" />
-      <CarouselSpacing data={category} />
-      <div className="mb-24">
-        <TitleHeader title="منتجات مميزة" url="/featured" />
-        {featuredProducts.length > 0 && (
-          <CarouselFeatured data={featuredProducts} />
-        )}
       </div>
+      <FeaturesStrip />
+
+      <section className={sectionPadClass}>
+        <TitleHeader title="أهم التصنيفات" url="/shop" />
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+          {category.slice(0, 6).map((cat: Category) => (
+            <CategoryTile key={cat.id} category={cat} />
+          ))}
+        </div>
+      </section>
+
+      {featuredProducts.length > 0 && (
+        <section className={sectionPadClass}>
+          <TitleHeader title="منتجات مميزة" url="/featured" />
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
+            {featuredProducts.map((product: Product) => (
+              <ProductCard key={product.id} data={product} />
+            ))}
+          </div>
+        </section>
+      )}
       <Footer />
     </>
   );

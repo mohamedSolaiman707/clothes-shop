@@ -54,7 +54,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   return (
     <div
       onClick={handleClick}
-      className="group cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
+      className="group self-start cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
     >
       {/* Image — unified 3:4, second image swaps in on hover */}
       <div className="aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
