@@ -1,4 +1,4 @@
-import { Category, Product } from "@/types";
+import { BillboardRecord, Category, Product } from "@/types";
 import axios from "axios";
 
 export async function getProduct(productId: string) {
@@ -40,6 +40,18 @@ export async function getAllProducts() {
 
   return res.data;
 }
+
+export const getBillboards = async (): Promise<BillboardRecord[]> => {
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_API_URL}/api/billboards`
+  );
+
+  const rows: BillboardRecord[] = Array.isArray(res.data) ? res.data : [];
+  // Hero slides rotate in creation order: oldest billboard first.
+  return rows.sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+};
 
 export async function getFeaturedProducts() {
   const res = await axios.get(

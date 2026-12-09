@@ -54,6 +54,16 @@ export interface Billboard {
   imageURL: string;
 }
 
+/** Raw row from GET /api/billboards (mirrors the Prisma Billboard model:
+ *  the label field is called `billboard` in the database). */
+export interface BillboardRecord {
+  id: string;
+  billboard: string;
+  imageURL: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Category {
   id: string;
   category: string;

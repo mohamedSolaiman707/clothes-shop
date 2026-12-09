@@ -1,10 +1,19 @@
 import CategoryTile from "@/components/category-tile";
 import Footer from "@/components/footer";
+import HeroSlider from "@/components/hero-slider";
 import TitleHeader from "@/components/title-header";
 import Billboard from "@/components/ui/billboard";
 import ProductCard from "@/components/ui/product-card";
-import { getAllProducts, getCategories } from "@/lib/apiCalls";
-import { Category, Product } from "@/types";
+import {
+  getAllProducts,
+  getBillboards,
+  getCategories,
+} from "@/lib/apiCalls";
+import {
+  Billboard as BillboardSlide,
+  Category,
+  Product,
+} from "@/types";
 import { Truck, Banknote, RefreshCcw } from "lucide-react";
 
 // Design-fix: one shared section rhythm for the whole homepage —
@@ -16,7 +25,11 @@ const sectionPadClass = `${sectionClass} py-10 lg:py-14`;
 // Design phase: bold features strip under the hero.
 const FEATURES = [
   { icon: Truck, title: "شحن سريع", text: "توصيل لكل المحافظات لحد باب البيت" },
-  { icon: Banknote, title: "دفع عند الاستلام", text: "ادفع كاش لما طلبك يوصلك" },
+  {
+    icon: Banknote,
+    title: "دفع كاش أو أونلاين",
+    text: "عند الاستلام أو بالبطاقة والمحافظ الإلكترونية",
+  },
   { icon: RefreshCcw, title: "استبدال مقاس", text: "بدّل المقاس خلال 14 يوم بسهولة" },
 ];
 
@@ -43,15 +56,29 @@ const HomePage = async () => {
   const category = await getCategories();
   const products = await getAllProducts();
 
+  // Hero slider phase: slides come from the admin-managed billboards.
+  // If the billboards API is unreachable or empty, the homepage falls
+  // back to the previous static hero instead of breaking.
+  const billboardRows = await getBillboards().catch(() => []);
+  const slides: BillboardSlide[] = billboardRows.map((row) => ({
+    id: row.id,
+    label: row.billboard,
+    imageURL: row.imageURL,
+  }));
+
   const featuredProducts = products
     .filter((product: Product) => product.featured)
     .slice(0, 8);
 
   return (
     <>
-      <div className={sectionClass}>
-        <Billboard />
-      </div>
+      {slides.length > 0 ? (
+        <HeroSlider slides={slides} />
+      ) : (
+        <div className={sectionClass}>
+          <Billboard />
+        </div>
+      )}
       <FeaturesStrip />
 
       <section className={sectionPadClass}>

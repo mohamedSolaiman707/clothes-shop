@@ -9,7 +9,7 @@ import { formatPrice } from "@/lib/format";
 // Phase 2 endpoint) when available; until/if it loads, static messages are
 // shown. Pure CSS animation (animate-marquee), pauses on hover, RTL-safe.
 const STATIC_MESSAGES = [
-  "دفع عند الاستلام",
+  "دفع كاش أو أونلاين",
   "استبدال مقاس خلال 14 يوم",
   "شحن سريع لكل المحافظات",
   "قطع جديدة كل أسبوع",
