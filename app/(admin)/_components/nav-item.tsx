@@ -10,6 +10,7 @@ import ArtTrackIcon from "@mui/icons-material/ArtTrack";
 import GroupIcon from "@mui/icons-material/Group";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 const routes = [
   {
@@ -26,6 +27,11 @@ const routes = [
     label: "المنتجات",
     icon: <ProductionQuantityLimitsIcon className="h-4 w-4 me-2" />,
     href: `/admin/products`,
+  },
+  {
+    label: "استيراد منتجات",
+    icon: <UploadFileIcon className="h-4 w-4 me-2" />,
+    href: `/admin/products/import`,
   },
   {
     label: "اللوحات الإعلانية",

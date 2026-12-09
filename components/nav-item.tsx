@@ -27,7 +27,9 @@ const NavItem = () => {
     },
   ];
 
-  const isAdmin = user.user && user.user.unsafeMetadata.isAdmin;
+  // Phase 4: display-only check (the real authorization is server-side in
+  // lib/admin). publicMetadata mirrors the server-side admin flag.
+  const isAdmin = user.user && user.user.publicMetadata?.isAdmin === true;
 
   return (
     <div className="flex items-center gap-2 mx-2 max-md:flex-col max-md:items-start max-md:mt-3">

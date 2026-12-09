@@ -1,18 +1,22 @@
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
 import { clerkClient } from "@clerk/nextjs";
+import { requireAdmin } from "@/lib/admin";
+
+// Phase 4: every method here is admin-only. The role change (PUT) writes
+// Clerk *publicMetadata* through the backend client — the previous
+// version wrote unsafeMetadata (which the user can edit themselves, so
+// it proved nothing) and had no authorization check at all.
+
 export async function DELETE(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const user = await clerkClient.users.deleteUser(id);
     return NextResponse.json({ user });
   } catch (error) {
@@ -25,6 +29,10 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   const { isAdmin } = await req.json();
 
   const admin = isAdmin === "Admin" ? true : false;
@@ -33,8 +41,10 @@ export async function PUT(
     const user: any = await clerkClient.users.getUser(id);
 
     if (user) {
-      await clerkClient.users.updateUser(id, {
-        unsafeMetadata: {
+      // Grant/revoke admin by writing publicMetadata — only the backend
+      // (or the Clerk Dashboard) can do this; the user themselves cannot.
+      await clerkClient.users.updateUserMetadata(id, {
+        publicMetadata: {
           isAdmin: admin,
         },
       });
@@ -54,13 +64,11 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const user: any = await clerkClient.users.getUser(id);
 
     return NextResponse.json({ user });

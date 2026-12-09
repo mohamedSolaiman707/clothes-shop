@@ -1,15 +1,16 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
-import { currentUser } from "@clerk/nextjs";
+import { requireAdmin } from "@/lib/admin";
 import {
   FREE_SHIPPING_THRESHOLD_KEY,
   GOVERNORATES,
 } from "@/lib/governorates";
 
 // Phase 2: shipping rates per governorate + free-shipping threshold.
-// GET is public (the storefront cart needs it). PUT is admin-only and
-// follows the same admin guard as the admin layout
-// (currentUser + unsafeMetadata.isAdmin).
+// GET is public (the storefront cart needs it). PUT is admin-only.
+// Phase 4: the guard is lib/admin's requireAdmin (Clerk publicMetadata) —
+// the Phase 2 version checked unsafeMetadata, which users can set on
+// themselves from the browser.
 
 async function buildShippingResponse() {
   const [rows, setting] = await Promise.all([
@@ -56,11 +57,8 @@ export async function GET() {
 }
 
 export async function PUT(req: Request) {
-  const user = await currentUser();
-
-  if (!user || !user.unsafeMetadata.isAdmin) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const body = await req.json();

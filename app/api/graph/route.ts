@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
 type GraphData = {
   name: string;
@@ -8,11 +8,9 @@ type GraphData = {
 };
 
 export async function GET(req: Request) {
-  const { userId } = auth();
-
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized", status: 401 });
-  }
+  // Phase 4: dashboard revenue data is admin-only.
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const orders = await db.order.findMany({

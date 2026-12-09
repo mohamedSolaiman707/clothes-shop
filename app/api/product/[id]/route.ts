@@ -1,19 +1,18 @@
 import { db } from "@/lib/db";
 import { s3Client } from "@/lib/s3";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
 export async function DELETE(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+  // Phase 4: deleting products is admin-only (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
     const productSizes = await db.productSize.findMany({
       where: {
         productId: id,

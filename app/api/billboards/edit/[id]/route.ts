@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { s3Client } from "@/lib/s3";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { requireAdmin } from "@/lib/admin";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -28,7 +28,9 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+  // NOTE (Phase 4): this GET intentionally stays public — the storefront
+  // gallery (components/gallery/card-item.tsx) reads a billboard through
+  // it. Only the mutating methods below are admin-guarded.
   try {
 
 
@@ -49,14 +51,13 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  // Phase 4: editing billboards is admin-only (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const formData = await req.formData();
-
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
 
     const file: File | null = formData.get("file") as File;
     const requestData = formData.get("billboard") as string;
@@ -109,12 +110,12 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  // Phase 4: deleting billboards is admin-only (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
     const billboard = await db.billboard.findUnique({
       where: {
         id,

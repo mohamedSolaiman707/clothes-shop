@@ -2,10 +2,10 @@ import { db } from "@/lib/db";
 
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { auth } from "@clerk/nextjs";
 import { s3Client } from "@/lib/s3";
 import { DEFAULT_COLOR } from "@/lib/variants";
 import { coerceImageColor } from "@/lib/images";
+import { requireAdmin } from "@/lib/admin";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -30,13 +30,13 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  // Phase 4: the edit-form data endpoint is admin-only (the public
+  // storefront read is /api/product/[id]).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const product = await db.product.findUnique({
       where: {
         id,
@@ -64,14 +64,13 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  // Phase 4: editing products is admin-only (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const formData = await req.formData();
-
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
 
     const title = formData.get("name") as string;
     const price = formData.get("price") as string;

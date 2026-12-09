@@ -1,7 +1,7 @@
 import Navbar from "../_components/Navbar";
 import Sidebar from "../_components/Sidebar";
 import { redirect } from "next/navigation";
-import { currentUser } from "@clerk/nextjs";
+import { getAdminUser } from "@/lib/admin";
 
 export const metadata = {
   title: "لوحة التحكم | Kemal Store",
@@ -9,9 +9,11 @@ export const metadata = {
 };
 
 const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
-  const user = await currentUser();
+  // Phase 4: authorization now checks Clerk publicMetadata (server-set
+  // only) via lib/admin — unsafeMetadata is user-writable and unsafe.
+  const admin = await getAdminUser();
 
-  if (!user || !user.unsafeMetadata.isAdmin) {
+  if (!admin) {
     redirect("/sign-in");
   }
 

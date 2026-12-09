@@ -43,7 +43,7 @@ const NewUser = () => {
       const { data } = await axios.get(`/api/clerk/users/${categoryId}`);
       const mergedData = {
         email: data.user.emailAddresses[0].emailAddress,
-        isAdmin: data.user.unsafeMetadata.isAdmin ? "Admin" : "User",
+        isAdmin: data.user.publicMetadata?.isAdmin ? "Admin" : "User",
         password: "",
         userName: data.user.username ? data.user.username : data.user.firstName,
       };

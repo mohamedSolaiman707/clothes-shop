@@ -1,8 +1,8 @@
 import { db } from "@/lib/db";
 import { s3Client } from "@/lib/s3";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -23,11 +23,9 @@ async function uploadFileToS3(file: any, fileName: any) {
 }
 
 export async function POST(req: Request) {
-  const { userId } = auth();
-
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized", status: 401 });
-  }
+  // Phase 4: creating billboards is admin-only (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const formData = await req.formData();

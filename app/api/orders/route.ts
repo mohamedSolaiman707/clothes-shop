@@ -1,13 +1,12 @@
 import { db } from "@/lib/db";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
 export async function GET(req: Request) {
-  const { userId } = auth();
-
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized", status: 401 });
-  }
+  // Phase 4: the full orders list (with customer phones/addresses) is
+  // admin-only data — previously any signed-in user could read it.
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
     const orders = await db.order.findMany({

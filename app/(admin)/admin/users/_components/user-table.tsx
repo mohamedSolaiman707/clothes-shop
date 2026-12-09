@@ -129,7 +129,8 @@ const UserTable = () => {
                       : `${user?.firstName} ${user?.lastName}`}
                   </TableCell>
                   <TableCell align="center">
-                    {user.unsafeMetadata.isAdmin ? "Admin" : "User"}
+                    {/* Phase 4: the admin flag lives in publicMetadata now */}
+                    {user.publicMetadata?.isAdmin ? "مدير" : "مستخدم"}
                   </TableCell>
                   <TableCell align="center">
                     {user.emailAddresses[0].emailAddress}

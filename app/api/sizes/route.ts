@@ -1,7 +1,13 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
 export async function POST(req: Request) {
+  // Phase 4: creating sizes had NO authorization check at all before —
+  // it is admin-only now (publicMetadata check).
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   const { categoryId, sizes } = await req.json();
 
   try {

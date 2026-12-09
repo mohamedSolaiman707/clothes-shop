@@ -1,19 +1,19 @@
 import { db } from "@/lib/db";
-import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/admin";
 
+// Phase 4: this whole route is admin surface (the category edit form).
+// The public storefront reads categories via GET /api/categories.
 export async function GET(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const category = await db.category.findUnique({
       where: {
         id,
@@ -31,13 +31,11 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const { category, billboard } = await req.json();
 
     const formData = { category, billboard };
@@ -62,13 +60,11 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  const { userId } = auth();
+
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
 
   try {
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized", status: 401 });
-    }
-
     const productSizes = await db.categorySize.findMany({
       where: {
         categoryId: id,
