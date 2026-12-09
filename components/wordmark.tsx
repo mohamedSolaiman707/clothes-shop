@@ -2,9 +2,9 @@ import Link from "next/link";
 import { STORE_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
-// Design phase: bold text wordmark for the storefront (replaces the old
-// KEMAL STORE image logo in the header and footer). The admin keeps using
-// the original Logo component untouched.
+// Bold text wordmark for the storefront (replaces the old image logo in
+// the header and footer); the name comes from lib/brand.ts («زيّ» / ZAYY).
+// The admin keeps using the original Logo component untouched.
 const Wordmark = ({
   light = false,
   className,

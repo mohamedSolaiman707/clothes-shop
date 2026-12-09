@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdminUser } from "@/lib/admin";
 
 export const metadata = {
-  title: "لوحة التحكم | Kemal Store",
+  title: "لوحة التحكم | ZAYY",
   description: `لوحة تحكم إدارة المتجر`,
 };
 
