@@ -132,6 +132,14 @@ model OrderItem {
   productId   String
   product     Product @relation(fields: [productId], references: [id])
   productName String
+  // Stock-guard phase (additive): what this line actually reserved, so a
+  // cancellation can return exactly these pieces to stock. Orders created
+  // before this phase have quantity = 1 (the old implicit behaviour) and
+  // no variantId, so they never touch variant stock.
+  quantity    Int     @default(1)
+  color       String?
+  size        String?
+  variantId   String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -162,6 +170,10 @@ model Order {
   // Optional so orders created before Phase 1 (without this field in
   // MongoDB) keep loading; new code sets it explicitly.
   status     OrderStatus? @default(pending_payment)
+  // Stock-guard phase (additive): true once this order's reserved variant
+  // stock has been returned (on cancellation). Guards the restore so it
+  // can never run twice for the same order.
+  stockRestored Boolean   @default(false)
   phone      String      @default("")
   address    String      @default("")
   createdAt  DateTime    @default(now())

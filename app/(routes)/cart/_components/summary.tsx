@@ -79,14 +79,27 @@ const Summary = () => {
       setLoading(false);
       return router.push("/sign-in");
     }
-    const response = await axios.post(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/checkout`,
-      {
-        items,
+    try {
+      const response = await axios.post(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/checkout`,
+        {
+          items,
+        }
+      );
+      window.location = response.data.url;
+    } catch (error: any) {
+      // Stock-guard phase: a 409 means a cart line sold out between
+      // adding it and checking out — show the server's Arabic message
+      // (it names the product) instead of failing silently.
+      const serverMessage = error?.response?.data?.error;
+      if (error?.response?.status === 409 && serverMessage) {
+        toast.error(serverMessage);
+      } else {
+        toast.error("حدث خطأ أثناء إتمام الشراء. حاول مرة أخرى.");
       }
-    );
-    setLoading(false);
-    window.location = response.data.url;
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
