@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { ORDER_STATUSES } from "@/lib/order-status";
@@ -29,7 +30,7 @@ export async function PATCH(
       );
     }
 
-    const data: { status: string; isPaid?: boolean } = { status };
+    const data: { status: OrderStatus; isPaid?: boolean } = { status: status as OrderStatus };
     if (status === "paid") {
       data.isPaid = true;
     }
