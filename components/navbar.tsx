@@ -10,6 +10,7 @@ import {
 import { Button } from "./ui/button";
 import NavbarSearch from "./navbar-search";
 import MobileSidebar from "@/app/(admin)/_components/mobile-sidebar";
+import MobileDrawer from "./mobile-drawer";
 import NavItem from "./nav-item";
 
 const NavBar = async () => {
@@ -19,9 +20,8 @@ const NavBar = async () => {
     <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
       <Container>
         <div className="px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between">
-          <MobileSidebar>
-            <NavbarSearch />
-            <NavItem />
+          <MobileSidebar contentClassName="bg-ink text-paper p-0 pt-0 [&>button]:hidden">
+            <MobileDrawer />
           </MobileSidebar>
           <div className="flex items-center gap-4 max-md:hidden">
             <Wordmark />

@@ -7,9 +7,19 @@ import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import Sidebar from "./Sidebar";
 
-const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
+const MobileSidebar = ({
+  children,
+  contentClassName,
+}: {
+  children: React.ReactNode;
+  /** Optional overrides for the sheet panel styling (e.g. the storefront
+   *  drawer restyles the panel and hides the built-in close button).
+   *  Admin usage passes nothing and keeps the defaults below. */
+  contentClassName?: string;
+}) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.get("q");
@@ -45,7 +55,10 @@ const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
       <Sheet open={isOpen} onOpenChange={onClose}>
         <SheetContent
           side="right"
-          className="p-2 pt-10 bg-neutral-800 text-white"
+          className={cn(
+            "p-2 pt-10 bg-neutral-800 text-white",
+            contentClassName
+          )}
         >
           {children}
         </SheetContent>
