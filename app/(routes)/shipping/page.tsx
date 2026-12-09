@@ -1,15 +1,16 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
+import { siteConfig } from "@/config/site";
 
 export const metadata = {
-  title: "سياسة الشحن | Kemal Store",
+  title: `سياسة الشحن | ${siteConfig.name}`,
   description: "سياسة الشحن والتوصيل داخل مصر",
 };
 
 // Placeholder copy — the client edits the final wording later.
 const ShippingPage = () => {
   return (
-    <div className="bg-white">
+    <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-3xl font-bold text-gray-900">سياسة الشحن</h1>

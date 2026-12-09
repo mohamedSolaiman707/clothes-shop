@@ -36,8 +36,8 @@ const CardItem = ({ billboard, category }: CardProps) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
-    <Card>
-      <CardContent className="flex aspect-square justify-center relative ">
+    <Card className="border-2 border-ink rounded-none overflow-hidden shadow-none hover:shadow-hard transition-shadow bg-white">
+      <CardContent className="flex aspect-square justify-center relative p-0">
         {billboards?.imageURL ? (
           <>
             <Image
@@ -45,17 +45,19 @@ const CardItem = ({ billboard, category }: CardProps) => {
               style={{
                 width: "100%",
                 height: "100%",
-                borderRadius: "5px",
               }}
               fill
               alt="Image"
               sizes="any"
+              className="object-cover"
             />
-            <div className="absolute start-8 bottom-8 flex gap-2 flex-col w-24">
-              <p className="text-black font-bold text-2xl">
+            <div className="absolute start-5 bottom-5 flex gap-3 flex-col items-start">
+              <p className="bg-paper text-ink font-black text-2xl px-3 py-1 border-2 border-ink -rotate-1">
                 {category[0].toUpperCase() + category.slice(1)}
               </p>
-              <Button>تسوّق الآن</Button>
+              <Button className="bg-ink text-paper font-black border-2 border-ink rounded-none hover:bg-brand hover:text-white">
+                تسوّق الآن
+              </Button>
             </div>
           </>
         ) : (

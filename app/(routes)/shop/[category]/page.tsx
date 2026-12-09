@@ -13,8 +13,8 @@ export async function generateMetadata({
   const data = await getCategoryProducts(params.category);
   if (!data || data.length <= 0)
     return {
-      title: "Kemal Store",
-      description: "E-ecommerce, selling products, and new productivity",
+      title: siteConfig.name,
+      description: siteConfig.description,
     };
 
   return {
@@ -42,7 +42,7 @@ const SearchPage = async ({
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6">
         {(filtered || data)?.map((product: Product) => (
           <ProductCard key={product.id} data={product} />
         ))}

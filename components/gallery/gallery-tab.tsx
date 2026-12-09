@@ -7,26 +7,30 @@ interface GalleryTabProps {
   image: string;
 }
 
+// Design phase: square thumbnail with an ink border; the selected thumb
+// gets an accent outline and a hard shadow.
 const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
-    <Tab className="relative flex aspect-square cursor-pointer items-center justify-center rounded-md bg-white">
+    <Tab className="relative h-20 w-20 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none">
       {({ selected }) => (
         <div>
-          <span className="absolute h-full w-full aspect-square inset-0 overflow-hidden rounded-md">
+          <span className="absolute h-full w-full inset-0 overflow-hidden">
             <NextImage
               fill
               src={`${baseUrl}${image}`}
               alt=""
               className="object-cover object-center"
-              sizes="any"
+              sizes="80px"
             />
           </span>
           <span
             className={cn(
-              "absolute inset-0 rounded-md ring-2 ring-offset-2",
-              selected ? "ring-black" : "ring-transparent"
+              "absolute inset-0",
+              selected
+                ? "ring-2 ring-inset ring-brand shadow-hard"
+                : "ring-1 ring-inset ring-transparent"
             )}
           />
         </div>

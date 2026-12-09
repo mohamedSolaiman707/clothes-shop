@@ -9,11 +9,9 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { useParams } from "next/navigation";
 import LoadingSkeleton from "./loading-skeleton";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import Link from "next/link";
 import { getCategories } from "@/lib/apiCalls";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 
 const ProductItem = () => {
   const [categories, setCategories] = useState([]);
@@ -67,36 +65,63 @@ const ProductItem = () => {
     (item: Product) => item.category === productQuery?.data?.category && productQuery.data.id !== item.id
   );
 
+  const product = productQuery.data;
+  const related = filteredData.slice(0, 4);
+
   return (
-    <div className="bg-white">
+    <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16">
-          <Link href="/shop" className="flex items-center mb-5 gap-x-1">
-            <ArrowForwardIcon style={{ width: "20px", height: "20px" }} />
-            <p className="text-md font-semibold">العودة إلى المتجر</p>
-          </Link>
-          <div className="lg:grid lg:grid-cols-[500px_minmax(400px,_1fr)_100px] lg:items-start lg:gap-x-8">
-            <Gallery images={productQuery.data?.imageURLs} />
-            <div className="mt-10 px-4 sm:mt-16 sm:px-0 lg:mt-0">
+          {/* Design phase: breadcrumb */}
+          <nav
+            aria-label="breadcrumb"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-8 text-sm font-bold"
+          >
+            <Link href="/" className="hover:text-brand">
+              الرئيسية
+            </Link>
+            <span className="text-brand font-black">/</span>
+            <Link href="/shop" className="hover:text-brand">
+              المتجر
+            </Link>
+            <span className="text-brand font-black">/</span>
+            <Link
+              href={`/shop/${product?.category}`}
+              className="hover:text-brand"
+            >
+              {product?.category}
+            </Link>
+            <span className="text-brand font-black">/</span>
+            <span className="text-neutral-500">{product?.title}</span>
+          </nav>
+
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
+            <Gallery images={product?.imageURLs} />
+            <div className="mt-10 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
               <Info
-                data={productQuery?.data}
+                data={product}
                 categories={categories}
-                availableSizes={productQuery.data.productSizes}
+                availableSizes={product.productSizes}
               />
             </div>
           </div>
 
-          <hr className="my-10" />
-          <div className="space-y-4">
-           {
-            filteredData.length > 0 && <h3 className="font-semibold text-3xl">منتجات مقترحة</h3>
-           }
-            <div className="grid grid-cols-1 sm:gird-cols-2 md:grid-cols-3 lg:gird-cols-4 gap-4">
-              {filteredData?.map((item: Product) => {
-                return <ProductCard key={item.id} data={item} />;
-              })}
+          {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
+          <div className="h-20 lg:hidden" />
+
+          {related.length > 0 && (
+            <div className="mt-16 space-y-6">
+              <h3 className="font-black text-3xl">
+                منتجات مشابهة
+                <span className="mt-2 block h-1.5 w-16 bg-brand" />
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {related.map((item: Product) => {
+                  return <ProductCard key={item.id} data={item} />;
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Container>
     </div>

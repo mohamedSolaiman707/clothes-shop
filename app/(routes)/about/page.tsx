@@ -1,15 +1,16 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
+import { siteConfig } from "@/config/site";
 
 export const metadata = {
-  title: "من نحن | Kemal Store",
+  title: `من نحن | ${siteConfig.name}`,
   description: "تعرف على قصتنا ومتجرنا",
 };
 
 // Placeholder copy — the client replaces it with the real brand story.
 const AboutPage = () => {
   return (
-    <div className="bg-white">
+    <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-3xl font-bold text-gray-900">من نحن</h1>

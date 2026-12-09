@@ -194,7 +194,14 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const tasks = await db.product.findMany();
+    // Design phase: include variants (stock per combination) so storefront
+    // product cards can render color dots and the sold-out badge. Additive
+    // only — existing consumers (admin tables) ignore the extra field.
+    const tasks = await db.product.findMany({
+      include: {
+        variants: true,
+      },
+    });
     return NextResponse.json(tasks);
   } catch (error) {
     return NextResponse.json({ error: "Error getting products", status: 500 });

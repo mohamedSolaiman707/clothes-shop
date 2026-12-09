@@ -28,8 +28,8 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
   };
 
   return (
-    <li className="flex py-6 border-b">
-      <div className="relative h-24 w-24 rounded-md overflow-hidden sm:h-48 sm:w-48">
+    <li className="flex py-6 border-b-2 border-ink/15">
+      <div className="relative h-24 w-24 overflow-hidden sm:h-48 sm:w-48 border-2 border-ink bg-white shrink-0">
         <Image
           fill
           src={`${baseUrl}${data.imageURLs[0]}`}
@@ -48,7 +48,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
         </div>
         <div className="relative pr-9 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:pr-0">
           <div className="flex justify-between">
-            <p className=" text-lg font-semibold text-black">{data.title}</p>
+            <p className=" text-lg font-extrabold">{data.title}</p>
           </div>
 
           <div className="mt-1 flex text-sm">
@@ -61,13 +61,13 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             </p>
           </div>
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
-            <p className="text-lg text-gray-900 font-semibold">
+            <p className="text-lg font-black">
               {formatPrice(
                 data.totalPrice ?? data.finalPrice ?? Number(data?.price)
               )}
             </p>
             <div className="flex max-md:justify-end w-full">
-              <div className="border w-28 rounded-3xl p-2 gap-2 flex justify-between">
+              <div className="border-2 border-ink bg-white w-28 p-2 gap-2 flex justify-between items-center font-black">
                 <button onClick={onRemove}>
                   <RemoveIcon />
                 </button>

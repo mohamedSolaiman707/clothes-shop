@@ -21,6 +21,8 @@ export interface Product {
   discount?: number;
   finalPrice?: number;
   size?: string;
+  /** Creation timestamp returned by the API (used for the "جديد" badge). */
+  createdAt?: string;
   /** Phase 1: colors offered for this product (absent on legacy products). */
   colors?: string[];
   /** Phase 1: (color x size) combinations with stock (absent on legacy products). */

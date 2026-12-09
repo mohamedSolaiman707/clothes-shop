@@ -35,13 +35,16 @@ const NavItem = () => {
         if (route.href === "/admin" && !isAdmin) {
           return null;
         }
+        const isActive =
+          pathname === route.href ||
+          pathname.startsWith(`${route.href}/`);
         return (
           <Link key={route.label} href={route.href} className="p-2 max-md:p-0">
             <p
-              className={`max-md:text-yellow-50 font-serif text-gray-600 text-l max-md:text-xl hover:text-gray-300  ${
-                (pathname === route.href ||
-                  pathname.startsWith(`${route.href}/`)) &&
-                "font-semibold max-md:underline"
+              className={`max-md:text-yellow-50 text-l max-md:text-xl font-bold text-ink transition hover:text-brand ${
+                isActive
+                  ? "underline decoration-brand decoration-4 underline-offset-4"
+                  : ""
               }`}
             >
               {route.label}

@@ -1,4 +1,8 @@
+import { STORE_NAME, STORE_DESCRIPTION } from "@/lib/brand";
+
+// Design phase: the site identity now comes from lib/brand.ts — rename
+// the store there and it updates here too.
 export const siteConfig = {
-  name: "Kemal Store",
-  description: "E-ecommerce, selling products, and new productivity",
+  name: STORE_NAME,
+  description: STORE_DESCRIPTION,
 };

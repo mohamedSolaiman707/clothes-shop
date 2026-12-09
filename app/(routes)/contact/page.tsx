@@ -1,15 +1,16 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
+import { siteConfig } from "@/config/site";
 
 export const metadata = {
-  title: "تواصل معنا | Kemal Store",
+  title: `تواصل معنا | ${siteConfig.name}`,
   description: "طرق التواصل معنا لخدمة العملاء",
 };
 
 // Placeholder contact details — the client replaces them with real ones.
 const ContactPage = () => {
   return (
-    <div className="bg-white">
+    <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-3xl font-bold text-gray-900">تواصل معنا</h1>

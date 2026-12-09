@@ -1,5 +1,5 @@
 import Container from "./ui/container";
-import Logo from "./Logo";
+import Wordmark from "./wordmark";
 import NavbarActions from "./navbar-actions";
 import {
   SignInButton,
@@ -16,15 +16,15 @@ const NavBar = async () => {
   const user = await currentUser();
 
   return (
-    <div className="border-b">
+    <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
       <Container>
         <div className="px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between">
           <MobileSidebar>
             <NavbarSearch />
             <NavItem />
           </MobileSidebar>
-          <div className="flex items-center max-md:hidden">
-            <Logo />
+          <div className="flex items-center gap-4 max-md:hidden">
+            <Wordmark />
             <NavItem />
           </div>
           <div className="max-md:hidden">

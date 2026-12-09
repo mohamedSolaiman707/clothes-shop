@@ -33,12 +33,12 @@ const SortItems = () => {
   }, [selectedSort, handleSortChange]);
 
   return (
-    <div className="flex items-center mb-4">
-      <div className="flex-grow h-0.5 bg-neutral-800 ms-1 me-5"></div>
+    <div className="flex items-center mb-6">
+      <div className="flex-grow h-[3px] bg-ink ms-1 me-5"></div>
       <div className="flex items-center">
-        <p className="font-semibold text-sm">ترتيب حسب</p>
+        <p className="font-black text-sm">ترتيب حسب</p>
         <select
-          className="ms-2 border border-neutral-800 p-1 text-sm"
+          className="ms-2 border-2 border-ink bg-white p-1.5 text-sm font-bold"
           name="sorting"
           id=""
           value={selectedSort}

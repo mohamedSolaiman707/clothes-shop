@@ -72,8 +72,11 @@ const PriceInput = ({ data }: PriceInputProps) => {
     <div className="range-container mt-2">
       <div className="range-label flex justify-between">
         <div className="flex flex-col gap-y-1">
-          <p className="font-semibold">السعر</p>
-          <span className="font-serif">{formatPrice(value ?? 0)}</span>
+          <p className="font-black text-lg">
+            السعر
+            <span className="mt-1 block h-1 w-10 bg-brand" />
+          </p>
+          <span className="font-extrabold">{formatPrice(value ?? 0)}</span>
         </div>
       </div>
       <input
@@ -86,7 +89,7 @@ const PriceInput = ({ data }: PriceInputProps) => {
           handleSortChange(e.target.value);
           setValue(parseFloat(e.target.value));
         }}
-        className=" accent-neutral-800 w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+        className=" accent-brand w-full h-2 bg-neutral-300 appearance-none cursor-pointer"
       />
     </div>
   );

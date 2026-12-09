@@ -1,5 +1,7 @@
+import { siteConfig } from "@/config/site";
+
 export const metadata = {
-  title: "سلة التسوق | Kemal Store",
+  title: `سلة التسوق | ${siteConfig.name}`,
   description: `سلة التسوق الخاصة بك`,
 };
 

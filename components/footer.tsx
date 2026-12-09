@@ -1,5 +1,7 @@
 import Link from "next/link";
-import Logo from "./Logo";
+import Wordmark from "./wordmark";
+import { STORE_NAME, STORE_TAGLINE } from "@/lib/brand";
+import { Truck, Banknote, RefreshCcw } from "lucide-react";
 
 const policyLinks = [
   { label: "سياسة الشحن", href: "/shipping" },
@@ -8,35 +10,46 @@ const policyLinks = [
   { label: "تواصل معنا", href: "/contact" },
 ];
 
+const notes = [
+  { icon: Truck, label: "شحن لكل المحافظات" },
+  { icon: Banknote, label: "دفع عند الاستلام" },
+  { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
+];
+
+// Design phase: full ink-black footer with a big wordmark.
 const Footer = () => {
   return (
-    <footer className="bg-white border-t">
-      <div className="mx-auto py-6 flex flex-col items-center justify-center gap-4">
-        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+    <footer className="bg-ink text-paper border-t-2 border-ink mt-0">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 flex flex-col gap-8">
+        <div className="flex flex-col items-start gap-3">
+          <Wordmark light className="text-4xl sm:text-5xl" />
+          <p className="font-bold text-paper/70">{STORE_TAGLINE}</p>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-paper/20 py-5">
           {policyLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm text-gray-700 hover:underline underline-offset-4"
+              className="font-bold hover:text-brand transition"
             >
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center justify-center gap-2">
-          <Logo />
-          <p className="text-center text-md text-black font-serif">
-            © 2023{" "}
-            <a
-              className="underline"
-              target="_blank"
-              href="https://github.com/kemalkujovic"
-            >
-              Kemal
-            </a>
-            ، جميع الحقوق محفوظة.
-          </p>
+
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
+          {notes.map(({ icon: Icon, label }) => (
+            <span key={label} className="flex items-center gap-2 font-bold text-sm">
+              <Icon size={18} className="text-brand" />
+              {label}
+            </span>
+          ))}
         </div>
+
+        <p className="text-sm text-paper/60 font-semibold">
+          © {new Date().getFullYear()} {STORE_NAME}، جميع الحقوق محفوظة.
+        </p>
       </div>
     </footer>
   );

@@ -17,7 +17,7 @@ const SidebarItems = ({ category }: any) => {
     <>
       <select
         onChange={handleSelectChange}
-        className="w-full p-2 border border-neutral-800 mt-2 text-sm font-serif sm:hidden"
+        className="w-full p-2 border-2 border-ink mt-2 text-sm font-bold sm:hidden"
         value={pathName}
       >
         <option value="/shop">الكل</option>
@@ -27,11 +27,13 @@ const SidebarItems = ({ category }: any) => {
           </option>
         ))}
       </select>
-      <div className="hidden sm:block">
+      <div className="hidden sm:flex sm:flex-col sm:gap-1">
         <Link href="/shop">
           <p
-            className={`w-full  hover:underline underline-offset-4 tracking-widest font-serif ${
-              pathName === "/shop" ? "underline" : ""
+            className={`w-full px-2 py-1.5 font-bold border-s-4 transition hover:text-brand ${
+              pathName === "/shop"
+                ? "border-brand bg-paper font-black"
+                : "border-transparent"
             }`}
           >
             الكل
@@ -40,8 +42,10 @@ const SidebarItems = ({ category }: any) => {
         {category?.map((category: any) => (
           <Link key={category.id} href={`/shop/${category.category}`}>
             <p
-              className={`w-full   hover:underline underline-offset-4 tracking-widest font-serif ${
-                pathName === "/shop/" + category.category ? "underline" : ""
+              className={`w-full px-2 py-1.5 font-bold border-s-4 transition hover:text-brand ${
+                pathName === "/shop/" + category.category
+                  ? "border-brand bg-paper font-black"
+                  : "border-transparent"
               }`}
             >
               {category.category[0].toUpperCase() + category.category.slice(1)}

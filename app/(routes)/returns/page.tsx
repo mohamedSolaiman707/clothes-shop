@@ -1,15 +1,16 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
+import { siteConfig } from "@/config/site";
 
 export const metadata = {
-  title: "الاسترجاع والاستبدال | Kemal Store",
+  title: `الاسترجاع والاستبدال | ${siteConfig.name}`,
   description: "سياسة الاسترجاع والاستبدال واستبدال المقاس",
 };
 
 // Placeholder copy — the client edits the final wording later.
 const ReturnsPage = () => {
   return (
-    <div className="bg-white">
+    <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-3xl font-bold text-gray-900">

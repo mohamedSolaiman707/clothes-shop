@@ -12,6 +12,11 @@ export async function GET(
       where: {
         category: id,
       },
+      // Design phase: variants included for product-card stock badges
+      // (additive, same as the main product list endpoint).
+      include: {
+        variants: true,
+      },
     });
 
     return NextResponse.json(product);

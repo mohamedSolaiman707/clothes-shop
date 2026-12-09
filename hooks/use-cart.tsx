@@ -11,7 +11,9 @@ export interface CartItem extends Product {
 
 interface CartStore {
   items: CartItem[];
-  addItem: (data: Product) => void;
+  // Design phase: optional quantity (defaults to 1 = the original
+  // behavior for every existing caller, e.g. the cart page +/- buttons).
+  addItem: (data: Product, quantity?: number) => void;
   removeItem: (data: Product) => void;
   removeAll: (data: Product) => void;
   removeAllCart: () => void;
@@ -21,8 +23,9 @@ const useCart = create(
   persist<CartStore>(
     (set, get) => ({
       items: [],
-      addItem: (data: Product) => {
+      addItem: (data: Product, quantity: number = 1) => {
         const currentItems = get().items;
+        const wanted = Math.max(1, Math.floor(quantity) || 1);
 
         // Phase 1: a cart line is one (product, size, color) combination.
         const existingItem = currentItems.findIndex(
@@ -34,6 +37,9 @@ const useCart = create(
 
         // Phase 1: never let the cart hold more than the variant's stock
         // (legacy products without variants carry no stock cap).
+        // Design phase: when a quantity is requested, clamp it to the
+        // remaining stock instead of adding a single piece.
+        let addQuantity = wanted;
         if (data.stock !== undefined) {
           const alreadyInCart =
             existingItem !== -1 ? currentItems[existingItem].quantity : 0;
@@ -41,11 +47,12 @@ const useCart = create(
             toast.error("نفدت كمية هذه التركيبة.");
             return;
           }
+          addQuantity = Math.min(wanted, data.stock - alreadyInCart);
         }
 
         if (existingItem !== -1) {
           const updatedItems = [...currentItems];
-          updatedItems[existingItem].quantity += 1;
+          updatedItems[existingItem].quantity += addQuantity;
 
           updatedItems[existingItem].totalPrice =
             updatedItems[existingItem].quantity *
@@ -61,11 +68,12 @@ const useCart = create(
               ...currentItems,
               {
                 ...data,
-                quantity: 1,
+                quantity: addQuantity,
                 totalPrice:
-                  data.finalPrice && data.finalPrice > 0
+                  addQuantity *
+                  (data.finalPrice && data.finalPrice > 0
                     ? data.finalPrice
-                    : +data.price,
+                    : +data.price),
               },
             ],
           });

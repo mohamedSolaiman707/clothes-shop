@@ -13,8 +13,8 @@ export async function generateMetadata({
 
   if (!getProducts)
     return {
-      title: "Kemal Store",
-      description: "E-ecommerce, selling products, and new productivity",
+      title: siteConfig.name,
+      description: siteConfig.description,
     };
 
   return {

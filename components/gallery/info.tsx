@@ -1,18 +1,151 @@
 "use client";
-import { ShoppingCart } from "lucide-react";
+import {
+  ShoppingCart,
+  Minus,
+  Plus,
+  Truck,
+  Banknote,
+  RefreshCcw,
+} from "lucide-react";
+import Link from "next/link";
 
 import { Category, Product } from "@/types";
 import { Button } from "../ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../ui/accordion";
 import useCart from "@/hooks/use-cart";
 import { useState } from "react";
 import { DEFAULT_COLOR, effectivePrice, findVariant } from "@/lib/variants";
 import { formatPrice } from "@/lib/format";
+import { colorHex } from "@/lib/color-map";
 
 interface InfoProps {
   data: Product;
   categories: Category[];
   availableSizes: Category[];
 }
+
+/** Design phase: trust badges row (shipping / COD / size exchange). */
+const TrustRow = () => (
+  <div className="mt-8 grid grid-cols-3 gap-3">
+    {[
+      { icon: Truck, label: "شحن سريع لكل المحافظات" },
+      { icon: Banknote, label: "دفع عند الاستلام" },
+      { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
+    ].map(({ icon: Icon, label }) => (
+      <div
+        key={label}
+        className="flex flex-col items-center gap-2 border-2 border-ink bg-white px-2 py-3 text-center"
+      >
+        <Icon size={22} strokeWidth={2.4} />
+        <span className="text-xs font-bold leading-snug">{label}</span>
+      </div>
+    ))}
+  </div>
+);
+
+/** Design phase: description / shipping accordions with bold headers. */
+const ProductAccordion = ({ description }: { description?: string }) => (
+  <Accordion type="single" collapsible className="mt-8 w-full">
+    <AccordionItem value="desc" className="border-2 border-ink px-4 mb-3 bg-white">
+      <AccordionTrigger className="font-black text-base hover:no-underline">
+        الوصف والخامة
+      </AccordionTrigger>
+      <AccordionContent className="text-sm leading-relaxed text-neutral-700">
+        <p>{description}</p>
+        <p className="mt-2">
+          خامة مريحة بجودة عالية مناسبة للبس اليومي — يُغسل بماء بارد ويُفضّل
+          التجفيف في الظل للحفاظ على اللون.
+        </p>
+      </AccordionContent>
+    </AccordionItem>
+    <AccordionItem value="shipping" className="border-2 border-ink px-4 bg-white">
+      <AccordionTrigger className="font-black text-base hover:no-underline">
+        الشحن والاسترجاع
+      </AccordionTrigger>
+      <AccordionContent className="text-sm leading-relaxed text-neutral-700">
+        <p>
+          الشحن متاح لكل المحافظات وتُحسب رسومه حسب المحافظة عند إتمام الطلب.
+          يمكنك استبدال المقاس خلال 14 يوم من الاستلام بشرط بقاء المنتج بحالته
+          الأصلية.
+        </p>
+        <p className="mt-2 flex gap-4 font-bold text-ink">
+          <Link href="/shipping" className="underline decoration-brand decoration-2 underline-offset-4">
+            سياسة الشحن
+          </Link>
+          <Link href="/returns" className="underline decoration-brand decoration-2 underline-offset-4">
+            الاسترجاع والاستبدال
+          </Link>
+        </p>
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>
+);
+
+/** Design phase: sticky add-to-cart bar, mobile only. */
+const StickyBar = ({
+  price,
+  disabled,
+  onClick,
+}: {
+  price: number;
+  disabled: boolean;
+  onClick: () => void;
+}) => (
+  <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3">
+    <div className="font-black text-lg whitespace-nowrap">
+      {formatPrice(price)}
+    </div>
+    <Button
+      disabled={disabled}
+      onClick={onClick}
+      className="flex-1 h-12 bg-ink text-paper font-black text-base border-2 border-ink rounded-none hover:bg-brand hover:text-white disabled:opacity-50"
+    >
+      أضف إلى السلة
+      <ShoppingCart size={20} className="ms-2" />
+    </Button>
+  </div>
+);
+
+/** Design phase: quantity stepper bounded by a max (variant stock). */
+const QuantitySelector = ({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (next: number) => void;
+}) => (
+  <div>
+    <span className="block text-lg font-black py-2">الكمية</span>
+    <div className="inline-flex items-center border-2 border-ink bg-white">
+      <button
+        type="button"
+        aria-label="إنقاص الكمية"
+        className="w-10 h-11 flex items-center justify-center font-black disabled:opacity-30"
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+      >
+        <Minus size={18} />
+      </button>
+      <span className="w-10 text-center font-black">{value}</span>
+      <button
+        type="button"
+        aria-label="زيادة الكمية"
+        className="w-10 h-11 flex items-center justify-center font-black disabled:opacity-30"
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+      >
+        <Plus size={18} />
+      </button>
+    </div>
+  </div>
+);
 
 const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
   const cart = useCart();
@@ -38,6 +171,8 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
     () => colorOptions[0] ?? DEFAULT_COLOR
   );
   const [selectedSizeId, setSelectedSizeId] = useState<string>("");
+  // Design phase: chosen quantity (bounded by stock where applicable).
+  const [quantity, setQuantity] = useState(1);
 
   const variantsForColor = variants.filter((v) => v.color === selectedColor);
   const selectedVariant = findVariant(variants, selectedColor, selectedSizeId);
@@ -49,28 +184,37 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
 
   const onColorChange = (nextColor: string) => {
     setSelectedColor(nextColor);
+    setQuantity(1);
     // Keep the chosen size only if the new color offers it too.
     if (selectedSizeId && !findVariant(variants, nextColor, selectedSizeId)) {
       setSelectedSizeId("");
     }
   };
 
+  const variantMaxQty = selectedVariant ? selectedVariant.stock : 1;
+  const variantQty = Math.min(quantity, Math.max(1, variantMaxQty));
+
   const onAddVariantToCart = () => {
     if (!selectedVariant || selectedVariant.stock <= 0) return;
     const unitPrice = effectivePrice(data, selectedVariant);
-    cart.addItem({
-      ...data,
-      price: String(unitPrice),
-      finalPrice: undefined,
-      size: sizeNameFor(selectedVariant.sizeId, selectedVariant.size?.name),
-      color: selectedVariant.color,
-      variantId: selectedVariant.id,
-      stock: selectedVariant.stock,
-    });
+    cart.addItem(
+      {
+        ...data,
+        price: String(unitPrice),
+        finalPrice: undefined,
+        size: sizeNameFor(selectedVariant.sizeId, selectedVariant.size?.name),
+        color: selectedVariant.color,
+        variantId: selectedVariant.id,
+        stock: selectedVariant.stock,
+      },
+      variantQty
+    );
   };
 
   // ---------- Legacy (pre-Phase 1) products: sizes only, no variants ----------
   const [size, setSize] = useState("");
+  const LEGACY_MAX_QTY = 10;
+  const legacyQty = Math.min(quantity, LEGACY_MAX_QTY);
 
   const isSizeAvailable = (sizeId: string) => {
     return availableSizes.some((size: any) => size.sizeId === sizeId);
@@ -81,85 +225,105 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
       ...data,
       size: size,
     };
-    cart.addItem(productWithSize);
+    cart.addItem(productWithSize, legacyQty);
   };
 
-  const legacyPriceBlock = (
-    <div className="mt-3 flex items-end justify-between">
+  const legacyUnitPrice =
+    data.finalPrice && data.finalPrice > 0
+      ? Number(data.finalPrice)
+      : Number(data.price);
+
+  const priceBlock = (
+    <div className="mt-3">
       {data.finalPrice && data.finalPrice > 0 ? (
-        <div className="font-semibold">
-          <div className="flex items-center gap-2">
-            <span className="text-gray-500 line-through">
+        <div>
+          <div className="flex items-center gap-3">
+            <span className="text-neutral-400 line-through font-bold">
               {formatPrice(data?.price)}
             </span>
-            <div className=" bg-red-600 text-sm text-white  p-1 px-1 font-semibold rounded-sm">
-              -{data?.discount}%
-            </div>
+            <span className="bg-brand text-white text-sm font-black px-2 py-0.5 border-2 border-ink -rotate-3">
+              خصم {data?.discount}%
+            </span>
           </div>
-          <p className="text-2xl text-gray-900 font-semibold mt-1">
+          <p className="text-3xl font-black text-brand mt-1">
             {formatPrice(data.finalPrice)}
           </p>
         </div>
       ) : (
-        <p className="text-2xl text-gray-900 font-semibold">
-          {formatPrice(data?.price)}
-        </p>
+        <p className="text-3xl font-black">{formatPrice(data?.price)}</p>
       )}
     </div>
   );
 
+  const sizeSquareClass = (state: "selected" | "idle" | "disabled") =>
+    `flex min-w-[52px] h-12 items-center justify-center border-2 border-ink px-3 text-sm font-extrabold transition ${
+      state === "selected"
+        ? "bg-ink text-paper shadow-hard"
+        : state === "disabled"
+        ? "bg-neutral-100 text-neutral-400 line-through cursor-not-allowed"
+        : "bg-white hover:bg-paper"
+    }`;
+
   if (!hasVariants) {
-    // Original rendering, unchanged for products created before Phase 1.
+    // Legacy rendering (pre-Phase 1 products), restyled in the new language.
     return (
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">{data.title}</h1>
-        {legacyPriceBlock}
-        <div className="flex items-center gap-x-4 mt-3">
-          <span className="text-sm font-serif text-[#4a4a4a]">
-            {data?.description}
-          </span>
-        </div>
-        <div className="flex mt-2 flex-wrap gap-2 flex-col">
-          <span className="text-xl font-semibold py-2 text-gray-900">المقاس</span>
+        <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+          {data.title}
+        </h1>
+        {priceBlock}
+        <div className="mt-4">
+          <span className="block text-lg font-black py-2">المقاس</span>
           <div className="flex flex-wrap gap-2">
             {categories?.map((category: any) => {
               const isSizeAvailableInCategory = isSizeAvailable(category.id);
               return (
-                <Button
+                <button
                   type="button"
-                  className={`${
-                    isSizeAvailableInCategory
-                      ? ""
-                      : "disabled:pointer-events-auto relative z-10 cursor-not-allowed overflow-hidden bg-neutral-100 text-neutral-500 ring-1 ring-neutral-300 before:absolute before:inset-x-0 before:-z-10 before:h-px before:-rotate-45 before:bg-neutral-300 before:transition-transform hover:bg-transparent"
-                  } flex min-w-[48px] items-center justify-center rounded-full border px-2 py-1 text-sm ${
-                    size === category.name ? "ring-2 ring-neutral-600" : ""
-                  }`}
+                  className={sizeSquareClass(
+                    !isSizeAvailableInCategory
+                      ? "disabled"
+                      : size === category.name
+                      ? "selected"
+                      : "idle"
+                  )}
                   key={category.id}
                   disabled={!isSizeAvailableInCategory}
                   onClick={() => setSize(category.name)}
                 >
                   {category.name}
-                </Button>
+                </button>
               );
             })}
           </div>
         </div>
-        <hr className="my-4" />
-        <div className="flex flex-col gap-y-6"></div>
-        <div className="mt-10 flex items-center gap-x-3">
+
+        <div className="mt-4">
+          <QuantitySelector
+            value={legacyQty}
+            max={LEGACY_MAX_QTY}
+            onChange={setQuantity}
+          />
+        </div>
+
+        <div className="mt-8">
           <Button
             disabled={!size}
             onClick={onAddToCart}
-            className={`flex items-center gap-x-2 ${
-              !size
-                ? "disabled:pointer-events-auto relative z-10 cursor-not-allowed"
-                : ""
-            }`}
+            className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
           >
             أضف إلى السلة
-            <ShoppingCart size={20} />
+            <ShoppingCart size={20} className="ms-2" />
           </Button>
         </div>
+
+        <ProductAccordion description={data?.description} />
+        <TrustRow />
+        <StickyBar
+          price={legacyUnitPrice}
+          disabled={!size}
+          onClick={onAddToCart}
+        />
       </div>
     );
   }
@@ -168,107 +332,130 @@ const Info: React.FC<InfoProps> = ({ data, categories, availableSizes }) => {
   const variantPrice =
     selectedVariant?.price != null ? Number(selectedVariant.price) : null;
 
+  const stickyPrice = selectedVariant
+    ? effectivePrice(data, selectedVariant)
+    : legacyUnitPrice;
+
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900">{data.title}</h1>
+      <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+        {data.title}
+      </h1>
       {variantPrice !== null ? (
-        <div className="mt-3 flex items-end justify-between">
-          <div className="font-semibold">
-            {variantPrice !== Number(data.price) && (
-              <span className="text-gray-500 line-through">
-                {formatPrice(data.price)}
-              </span>
-            )}
-            <p className="text-2xl text-gray-900 font-semibold mt-1">
-              {formatPrice(variantPrice)}
-            </p>
-          </div>
+        <div className="mt-3">
+          {variantPrice !== Number(data.price) && (
+            <span className="text-neutral-400 line-through font-bold">
+              {formatPrice(data.price)}
+            </span>
+          )}
+          <p className="text-3xl font-black mt-1">
+            {formatPrice(variantPrice)}
+          </p>
         </div>
       ) : (
-        legacyPriceBlock
+        priceBlock
       )}
-      <div className="flex items-center gap-x-4 mt-3">
-        <span className="text-sm font-serif text-[#4a4a4a]">
-          {data?.description}
-        </span>
-      </div>
 
       {showColorPicker && (
-        <div className="flex mt-2 flex-wrap gap-2 flex-col">
-          <span className="text-xl font-semibold py-2 text-gray-900">
+        <div className="mt-4">
+          <span className="block text-lg font-black py-2">
             اللون
+            <span className="text-base font-bold text-neutral-500">
+              {" "}
+              — {selectedColor}
+            </span>
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             {colorOptions.map((colorName) => (
-              <Button
+              <button
                 type="button"
                 key={colorName}
+                title={colorName}
+                aria-label={colorName}
                 onClick={() => onColorChange(colorName)}
-                className={`flex min-w-[48px] items-center justify-center rounded-full border px-3 py-1 text-sm ${
-                  selectedColor === colorName ? "ring-2 ring-neutral-600" : ""
+                className={`h-10 w-10 rounded-full border-2 border-ink transition ${
+                  selectedColor === colorName
+                    ? "ring-2 ring-brand ring-offset-2 ring-offset-paper scale-110"
+                    : "hover:scale-110"
                 }`}
-              >
-                {colorName}
-              </Button>
+                style={{ backgroundColor: colorHex(colorName) }}
+              />
             ))}
           </div>
         </div>
       )}
 
-      <div className="flex mt-2 flex-wrap gap-2 flex-col">
-        <span className="text-xl font-semibold py-2 text-gray-900">المقاس</span>
+      <div className="mt-4">
+        <span className="block text-lg font-black py-2">المقاس</span>
         <div className="flex flex-wrap gap-2">
           {variantsForColor.map((variant) => {
             const outOfStock = variant.stock <= 0;
             const label = sizeNameFor(variant.sizeId, variant.size?.name);
             return (
-              <Button
+              <button
                 type="button"
                 key={variant.sizeId}
                 disabled={outOfStock}
-                onClick={() => setSelectedSizeId(variant.sizeId)}
-                className={`${
+                onClick={() => {
+                  setSelectedSizeId(variant.sizeId);
+                  setQuantity(1);
+                }}
+                className={sizeSquareClass(
                   outOfStock
-                    ? "disabled:pointer-events-auto relative z-10 cursor-not-allowed overflow-hidden bg-neutral-100 text-neutral-500 ring-1 ring-neutral-300 before:absolute before:inset-x-0 before:-z-10 before:h-px before:-rotate-45 before:bg-neutral-300 before:transition-transform hover:bg-transparent"
-                    : ""
-                } flex min-w-[48px] items-center justify-center rounded-full border px-2 py-1 text-sm ${
-                  selectedSizeId === variant.sizeId
-                    ? "ring-2 ring-neutral-600"
-                    : ""
-                }`}
+                    ? "disabled"
+                    : selectedSizeId === variant.sizeId
+                    ? "selected"
+                    : "idle"
+                )}
               >
                 {label}
-              </Button>
+              </button>
             );
           })}
         </div>
-        {selectedVariant && (
-          <p
-            className={`text-sm font-medium ${
-              selectedVariant.stock > 0 ? "text-green-600" : "text-red-600"
-            }`}
-          >
-            {selectedVariant.stock > 0
-              ? `متوفر — باقي ${selectedVariant.stock} قطعة`
-              : "نفدت الكمية"}
-          </p>
-        )}
+        {selectedVariant &&
+          (selectedVariant.stock > 2 ? (
+            <p className="mt-3 text-sm font-bold text-green-700">
+              متوفر — باقي {selectedVariant.stock} قطعة
+            </p>
+          ) : selectedVariant.stock > 0 ? (
+            <p className="mt-3 text-base font-black text-brand">
+              بسرعة! باقي {selectedVariant.stock}{" "}
+              {selectedVariant.stock === 1 ? "قطعة" : "قطعتين"} بس
+            </p>
+          ) : (
+            <p className="mt-3 text-sm font-bold text-red-600">نفدت الكمية</p>
+          ))}
       </div>
-      <hr className="my-4" />
-      <div className="mt-10 flex items-center gap-x-3">
+
+      {selectedVariant && selectedVariant.stock > 0 && (
+        <div className="mt-4">
+          <QuantitySelector
+            value={variantQty}
+            max={variantMaxQty}
+            onChange={setQuantity}
+          />
+        </div>
+      )}
+
+      <div className="mt-8">
         <Button
           disabled={!selectedVariant || selectedVariant.stock <= 0}
           onClick={onAddVariantToCart}
-          className={`flex items-center gap-x-2 ${
-            !selectedVariant || selectedVariant.stock <= 0
-              ? "disabled:pointer-events-auto relative z-10 cursor-not-allowed"
-              : ""
-          }`}
+          className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
         >
           أضف إلى السلة
-          <ShoppingCart size={20} />
+          <ShoppingCart size={20} className="ms-2" />
         </Button>
       </div>
+
+      <ProductAccordion description={data?.description} />
+      <TrustRow />
+      <StickyBar
+        price={stickyPrice}
+        disabled={!selectedVariant || selectedVariant.stock <= 0}
+        onClick={onAddVariantToCart}
+      />
     </div>
   );
 };
