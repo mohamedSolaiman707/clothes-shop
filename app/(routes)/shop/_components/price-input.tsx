@@ -3,14 +3,19 @@
 import { getCategoryProducts } from "@/lib/apiCalls";
 import { Product } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Skeleton from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/format";
 
 type PriceInputProps = {
   data: Product[];
 };
 
-const PriceInput = ({ data }: PriceInputProps) => {
+// Suspense-fix phase (Next 15): useSearchParams() must sit inside a
+// <Suspense> boundary or the production build fails while prerendering
+// any page that renders this component (dev mode hides it). The default
+// export below is the boundary; the inner component is unchanged.
+const PriceInputInner = ({ data }: PriceInputProps) => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -94,5 +99,17 @@ const PriceInput = ({ data }: PriceInputProps) => {
     </div>
   );
 };
+
+const PriceInput = ({ data }: PriceInputProps) => (
+  <Suspense
+    fallback={
+      <div className="mt-2" aria-label="جاري تحميل فلتر السعر">
+        <Skeleton className="h-24 w-full rounded-none" />
+      </div>
+    }
+  >
+    <PriceInputInner data={data} />
+  </Suspense>
+);
 
 export default PriceInput;

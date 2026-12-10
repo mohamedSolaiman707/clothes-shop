@@ -1,10 +1,15 @@
 "use client";
 import { SearchIcon } from "lucide-react";
 import { Input } from "./ui/input";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import Skeleton from "./ui/skeleton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-const NavbarSearch = () => {
+// Suspense-fix phase (Next 15): useSearchParams() must sit inside a
+// <Suspense> boundary or the production build fails while prerendering
+// any page that renders this component (dev mode hides it). The default
+// export below is the boundary; the inner component is unchanged.
+const NavbarSearchInner = () => {
   const [search, setSearch] = useState<string>("");
 
   const searchParams = useSearchParams();
@@ -60,5 +65,17 @@ const NavbarSearch = () => {
     </div>
   );
 };
+
+const NavbarSearch = () => (
+  <Suspense
+    fallback={
+      <div className="flex mx-auto relative" aria-label="جاري تحميل البحث">
+        <Skeleton className="h-10 w-full min-w-56 rounded-xl" />
+      </div>
+    }
+  >
+    <NavbarSearchInner />
+  </Suspense>
+);
 
 export default NavbarSearch;

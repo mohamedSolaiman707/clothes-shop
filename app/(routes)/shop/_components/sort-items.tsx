@@ -1,8 +1,13 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Skeleton from "@/components/ui/skeleton";
 
-const SortItems = () => {
+// Suspense-fix phase (Next 15): useSearchParams() must sit inside a
+// <Suspense> boundary or the production build fails while prerendering
+// any page that renders this component (dev mode hides it). The default
+// export below is the boundary; the inner component is unchanged.
+const SortItemsInner = () => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -53,5 +58,18 @@ const SortItems = () => {
     </div>
   );
 };
+
+const SortItems = () => (
+  <Suspense
+    fallback={
+      <div className="flex items-center mb-6" aria-label="جاري تحميل خيارات الترتيب">
+        <div className="flex-grow h-[3px] bg-ink ms-1 me-5"></div>
+        <Skeleton className="h-9 w-52 rounded-none" />
+      </div>
+    }
+  >
+    <SortItemsInner />
+  </Suspense>
+);
 
 export default SortItems;

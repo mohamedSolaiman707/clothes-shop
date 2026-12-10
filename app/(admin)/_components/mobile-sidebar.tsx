@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import Skeleton from "@/components/ui/skeleton";
 
 import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,11 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import Sidebar from "./Sidebar";
 
-const MobileSidebar = ({
+// Suspense-fix phase (Next 15): useSearchParams() must sit inside a
+// <Suspense> boundary or the production build fails while prerendering
+// any page that renders this component (dev mode hides it). The default
+// export below is the boundary; the inner component is unchanged.
+const MobileSidebarInner = ({
   children,
   contentClassName,
 }: {
@@ -66,5 +71,21 @@ const MobileSidebar = ({
     </>
   );
 };
+
+const MobileSidebar = (props: {
+  children: React.ReactNode;
+  contentClassName?: string;
+}) => (
+  <Suspense
+    fallback={
+      <Skeleton
+        className="block h-9 w-10 rounded-none me-2 md:hidden"
+        aria-label="جاري تحميل القائمة"
+      />
+    }
+  >
+    <MobileSidebarInner {...props} />
+  </Suspense>
+);
 
 export default MobileSidebar;

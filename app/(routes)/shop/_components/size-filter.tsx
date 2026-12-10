@@ -1,10 +1,16 @@
 "use client";
 
+import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Skeleton from "@/components/ui/skeleton";
 
 /** Quick-fixes phase: size filter chips for the shop sidebar.
  *  Toggles the ?size= param while preserving sort/price/search. */
-const SizeFilter = ({ sizes }: { sizes: string[] }) => {
+// Suspense-fix phase (Next 15): useSearchParams() must sit inside a
+// <Suspense> boundary or the production build fails while prerendering
+// any page that renders this component (dev mode hides it). The default
+// export below is the boundary; the inner component is unchanged.
+const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -47,6 +53,21 @@ const SizeFilter = ({ sizes }: { sizes: string[] }) => {
         ))}
       </div>
     </div>
+  );
+};
+
+const SizeFilter = ({ sizes }: { sizes: string[] }) => {
+  if (sizes.length === 0) return null;
+  return (
+    <Suspense
+      fallback={
+        <div className="mt-2" aria-label="جاري تحميل فلتر المقاسات">
+          <Skeleton className="h-24 w-full rounded-none" />
+        </div>
+      }
+    >
+      <SizeFilterInner sizes={sizes} />
+    </Suspense>
   );
 };
 
