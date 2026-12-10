@@ -1,13 +1,17 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { siteConfig } from "@/config/site";
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE_DISPLAY,
+  WHATSAPP_NUMBER,
+} from "@/lib/brand";
 
 export const metadata = {
   title: `تواصل معنا | ${siteConfig.name}`,
   description: "طرق التواصل معنا لخدمة العملاء",
 };
 
-// Placeholder contact details — the client replaces them with real ones.
 const ContactPage = () => {
   return (
     <div>
@@ -22,13 +26,25 @@ const ContactPage = () => {
           <div className="mt-8 space-y-4 text-gray-700 leading-8">
             <p>
               <span className="font-semibold">واتساب / هاتف: </span>
-              <span dir="ltr">01x xxxx xxxx</span>
-              <span className="text-gray-500"> (رقم تجريبي — يستبدله العميل)</span>
+              <a
+                href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
+              >
+                {CONTACT_PHONE_DISPLAY}
+              </a>
             </p>
             <p>
               <span className="font-semibold">البريد الإلكتروني: </span>
-              <span dir="ltr">support@example.com</span>
-              <span className="text-gray-500"> (بريد تجريبي — يستبدله العميل)</span>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                dir="ltr"
+                className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
+              >
+                {CONTACT_EMAIL}
+              </a>
             </p>
             <p>
               <span className="font-semibold">مواعيد العمل: </span>

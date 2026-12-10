@@ -28,11 +28,18 @@ export const UPDATES_HEADLINE = "خليك أول من يعرف بالدروبا�
 export const UPDATES_TEXT =
   "قطع جديدة بتنزل كل أسبوع والكميات محدودة — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";
 
-// WhatsApp number for the updates CTA, international format without "+"
-// or spaces (e.g. "2010xxxxxxxx"). Leave empty until the client provides
-// the real number: while empty, the CTA links to /contact instead.
-// NEVER put an invented number here.
-export const WHATSAPP_NUMBER = "";
+// Real customer-service contact details. Every customer-facing surface
+// (contact page, homepage WhatsApp CTA) reads from these constants, so a
+// future change stays a one-line edit here.
+// WhatsApp number in international format without "+" or spaces, used
+// for https://wa.me/<WHATSAPP_NUMBER> links.
+export const WHATSAPP_NUMBER = "201014250577";
+
+// The same number as customers dial/read it locally, for display text.
+export const CONTACT_PHONE_DISPLAY = "01014250577";
+
+// Customer-service email, used for mailto: links and display text.
+export const CONTACT_EMAIL = "zayy@gmail.com";
 
 // Instagram handle shown on the lookbook strip (e.g. "@zayy.eg").
 // Leave empty until the client confirms the real handle — while empty,
