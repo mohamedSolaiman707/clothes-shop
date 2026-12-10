@@ -29,7 +29,7 @@ interface FavoriteRow {
 
 interface FavoriteDelegate {
   findMany: (args: unknown) => Promise<FavoriteRow[]>;
-  createMany: (args: unknown) => Promise<{ count: number }>;
+  upsert: (args: unknown) => Promise<FavoriteRow>;
   deleteMany: (args: unknown) => Promise<{ count: number }>;
 }
 
@@ -155,12 +155,29 @@ export async function POST(req: Request) {
       );
     }
 
-    await favorites.createMany({
-      data: requestedIds
+    // Idempotent save, MongoDB-safe: createMany+skipDuplicates is NOT
+    // supported by Prisma on MongoDB (runtime PrismaClientValidationError,
+    // confirmed live), so upsert each product on the @@unique([userId,
+    // productId]) compound key instead. Re-saving an already-favorited
+    // product is a no-op (update writes the same productId back and
+    // leaves createdAt untouched), which preserves the old semantics for
+    // both the single-save and the guest-merge paths. P2002 is tolerated
+    // for the race where two identical saves land at the same moment.
+    await Promise.all(
+      requestedIds
         .filter((id) => existingIds.has(id))
-        .map((productId) => ({ userId, productId })),
-      skipDuplicates: true,
-    });
+        .map(async (productId) => {
+          try {
+            await favorites.upsert({
+              where: { userId_productId: { userId, productId } },
+              create: { userId, productId },
+              update: { productId },
+            });
+          } catch (error) {
+            if ((error as { code?: string })?.code !== "P2002") throw error;
+          }
+        })
+    );
 
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
