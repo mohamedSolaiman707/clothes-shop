@@ -29,9 +29,9 @@ export default function RootLayout({
   return (
     <ReactQueryProvider>
       <html lang="ar" dir="rtl">
-        {/* Quick-fixes phase: Arabic localization for Clerk's prebuilt
-            sign-in/sign-up UI (@clerk/localizations v2, the line that
-            matches @clerk/nextjs v4; Arabic ships as arSA). */}
+        {/* Arabic localization for Clerk's prebuilt sign-in/sign-up UI
+            (@clerk/localizations v3, the line that matches
+            @clerk/nextjs v6 / Core 3; Arabic ships as arSA). */}
         <ClerkProvider localization={arSA}>
           <body className={cairo.className}>
             <ToastProvider />

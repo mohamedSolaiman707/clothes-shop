@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
@@ -173,7 +173,8 @@ export async function POST(req: Request) {
 
     let userId: string | null = null;
     try {
-      userId = auth()?.userId ?? null;
+      // Clerk v6: auth() is async (Core 3 server helpers).
+      userId = (await auth())?.userId ?? null;
     } catch {
       userId = null;
     }

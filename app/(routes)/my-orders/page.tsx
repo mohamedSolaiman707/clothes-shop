@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { auth } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
 import { PackageOpen, UserRound } from "lucide-react";
 
 import Footer from "@/components/footer";
@@ -22,7 +22,8 @@ export const dynamic = "force-dynamic";
 const MyOrdersPage = async () => {
   let userId: string | null = null;
   try {
-    userId = auth()?.userId ?? null;
+    // Clerk v6: auth() is async (Core 3 server helpers).
+    userId = (await auth())?.userId ?? null;
   } catch {
     userId = null;
   }

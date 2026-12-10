@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clerkClient } from "@clerk/nextjs";
+import { clerkClient } from "@clerk/nextjs/server";
 import { requireAdmin } from "@/lib/admin";
 
 // Phase 4: every method here is admin-only. The role change (PUT) writes
@@ -17,7 +17,9 @@ export async function DELETE(
   if (unauthorized) return unauthorized;
 
   try {
-    const user = await clerkClient.users.deleteUser(id);
+    // Clerk v6: clerkClient() is async (Core 3 server helpers).
+    const client = await clerkClient();
+    const user = await client.users.deleteUser(id);
     return NextResponse.json({ user });
   } catch (error) {
     return NextResponse.json({ error: "Error deleting task", status: 500 });
@@ -38,12 +40,13 @@ export async function PUT(
   const admin = isAdmin === "Admin" ? true : false;
 
   try {
-    const user: any = await clerkClient.users.getUser(id);
+    const client = await clerkClient();
+    const user = await client.users.getUser(id);
 
     if (user) {
       // Grant/revoke admin by writing publicMetadata — only the backend
       // (or the Clerk Dashboard) can do this; the user themselves cannot.
-      await clerkClient.users.updateUserMetadata(id, {
+      await client.users.updateUserMetadata(id, {
         publicMetadata: {
           isAdmin: admin,
         },
@@ -69,7 +72,8 @@ export async function GET(
   if (unauthorized) return unauthorized;
 
   try {
-    const user: any = await clerkClient.users.getUser(id);
+    const client = await clerkClient();
+    const user = await client.users.getUser(id);
 
     return NextResponse.json({ user });
   } catch (error) {

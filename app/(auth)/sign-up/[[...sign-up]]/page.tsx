@@ -8,7 +8,7 @@ export default function Page() {
           variables: {
             colorBackground: "#19191A",
             colorInputBackground: "#19191A",
-            colorAlphaShade: "white",
+            colorNeutral: "white", // Clerk v6: renamed from colorAlphaShade
             colorText: "white",
             colorInputText: "white",
           },
