@@ -38,14 +38,14 @@ const CategoryTile = ({ category }: CategoryTileProps) => {
             alt={name}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
           />
         )}
-        <div className="absolute start-4 bottom-4 flex flex-col items-start gap-2">
-          <p className="bg-paper text-ink font-black text-xl px-3 py-1 border-2 border-ink -rotate-1">
+        <div className="absolute start-2.5 bottom-2.5 flex flex-col items-start gap-1.5 sm:start-4 sm:bottom-4 sm:gap-2">
+          <p className="bg-paper text-ink font-black text-base px-2 py-0.5 border-2 border-ink -rotate-1 sm:text-xl sm:px-3 sm:py-1">
             {name}
           </p>
-          <span className="bg-ink text-paper text-sm font-black px-3 py-1.5 border-2 border-ink transition-colors group-hover:bg-brand group-hover:text-white">
+          <span className="bg-ink text-paper text-xs font-black px-2 py-1 border-2 border-ink sm:text-sm sm:px-3 sm:py-1.5 transition-colors group-hover:bg-brand group-hover:text-white">
             تسوّق الآن
           </span>
         </div>

@@ -66,7 +66,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
           onLoad={(event: React.SyntheticEvent<HTMLImageElement, Event>) =>
             event.currentTarget.classList.remove("opacity-0")
           }
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
         />
         {secondImage && (
           <Image
@@ -74,24 +74,24 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             alt={data.title}
             fill
             className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
           />
         )}
 
         {/* Sticker badges */}
-        <div className="absolute top-3 start-3 flex flex-col items-start gap-2 z-10">
+        <div className="absolute top-2 start-2 flex flex-col items-start gap-1.5 z-10 sm:top-3 sm:start-3 sm:gap-2">
           {hasDiscount && (
-            <span className="bg-brand text-white text-sm font-black px-2.5 py-1 border-2 border-ink -rotate-6 shadow-hard">
+            <span className="bg-brand text-white text-xs font-black px-2 py-0.5 border-2 border-ink -rotate-6 sm:text-sm sm:px-2.5 sm:py-1 shadow-hard">
               خصم {data.discount}%
             </span>
           )}
           {isNew && !soldOut && (
-            <span className="bg-ink text-paper text-xs font-black px-2.5 py-1 border-2 border-ink rotate-2">
+            <span className="bg-ink text-paper text-[11px] font-black px-2 py-0.5 border-2 border-ink rotate-2 sm:text-xs sm:px-2.5 sm:py-1">
               جديد
             </span>
           )}
           {soldOut && (
-            <span className="bg-ink text-paper text-sm font-black px-2.5 py-1 border-2 border-ink -rotate-3">
+            <span className="bg-ink text-paper text-xs font-black px-2 py-0.5 border-2 border-ink -rotate-3 sm:text-sm sm:px-2.5 sm:py-1">
               نفدت الكمية
             </span>
           )}
@@ -99,7 +99,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
 
         {/* Hover CTA bar */}
         <div
-          className={`absolute inset-x-0 bottom-0 z-10 py-2.5 text-center text-sm font-black translate-y-full group-hover:translate-y-0 transition-transform duration-200 ${
+          className={`absolute inset-x-0 bottom-0 z-10 py-2 text-center text-xs font-black sm:py-2.5 sm:text-sm translate-y-full group-hover:translate-y-0 transition-transform duration-200 ${
             soldOut ? "bg-neutral-500 text-white" : "bg-ink text-paper"
           }`}
         >
@@ -108,9 +108,9 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       </div>
 
       {/* Body */}
-      <div className="p-3 space-y-2">
+      <div className="p-2.5 space-y-1.5 sm:p-3 sm:space-y-2">
         <div>
-          <p className="font-extrabold text-base leading-snug">{data.title}</p>
+          <p className="font-extrabold text-sm leading-snug sm:text-base">{data.title}</p>
           <p className="text-xs font-semibold text-neutral-500">
             {data.category
               ? data.category[0].toUpperCase() + data.category.slice(1)
@@ -124,7 +124,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
               <span
                 key={colorName}
                 title={colorName}
-                className="inline-block h-4 w-4 rounded-full border-2 border-ink"
+                className="inline-block h-3.5 w-3.5 rounded-full border-2 border-ink sm:h-4 sm:w-4"
                 style={{ backgroundColor: colorHex(colorName) }}
               />
             ))}
@@ -134,15 +134,15 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         <div className="flex items-baseline gap-2">
           {data.finalPrice && data.finalPrice > 0 ? (
             <>
-              <span className="text-lg font-black text-brand">
+              <span className="text-base font-black text-brand sm:text-lg">
                 {formatPrice(data.finalPrice)}
               </span>
-              <span className="text-sm font-semibold text-neutral-400 line-through">
+              <span className="text-xs font-semibold text-neutral-400 line-through sm:text-sm">
                 {formatPrice(data?.price)}
               </span>
             </>
           ) : (
-            <span className="text-lg font-black">{formatPrice(data?.price)}</span>
+            <span className="text-base font-black sm:text-lg">{formatPrice(data?.price)}</span>
           )}
         </div>
       </div>

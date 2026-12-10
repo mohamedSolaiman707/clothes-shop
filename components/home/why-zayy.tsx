@@ -30,23 +30,23 @@ const VALUES = [
 ];
 
 const WhyZayy = () => (
-  <section className="mx-auto max-w-7xl px-4 py-10 lg:py-14">
+  <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
     <Reveal>
-      <h2 className="text-3xl font-black lg:text-4xl">
+      <h2 className="text-2xl font-black lg:text-4xl">
         ليه {STORE_NAME}؟
-        <span className="mt-2 block h-1.5 w-16 bg-brand" />
+        <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h2>
     </Reveal>
 
-    <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:mt-8 lg:grid-cols-4">
       {VALUES.map(({ icon: Icon, title, text }, i) => (
         <Reveal key={title} delay={i * 80} className="h-full">
-          <div className="flex h-full flex-col items-start gap-3 border-2 border-ink bg-white p-6 shadow-hard transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-brand">
-            <span className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-brand text-white">
+          <div className="flex h-full flex-col items-start gap-2.5 border-2 border-ink bg-white p-4 shadow-hard sm:gap-3 sm:p-6 transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-brand">
+            <span className="flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand text-white sm:h-12 sm:w-12">
               <Icon size={26} strokeWidth={2.2} />
             </span>
-            <p className="text-lg font-black leading-snug">{title}</p>
-            <p className="text-sm font-semibold leading-relaxed text-neutral-500">
+            <p className="text-sm font-black leading-snug sm:text-lg">{title}</p>
+            <p className="text-xs font-semibold leading-relaxed text-neutral-500 sm:text-sm">
               {text}
             </p>
           </div>

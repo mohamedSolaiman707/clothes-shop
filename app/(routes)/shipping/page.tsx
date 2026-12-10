@@ -13,7 +13,7 @@ const ShippingPage = () => {
     <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-3xl font-bold text-gray-900">سياسة الشحن</h1>
+          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">سياسة الشحن</h1>
 
           <h2 className="text-xl font-semibold mt-8 mb-2">مدة الشحن</h2>
           <p className="text-gray-700 leading-8">

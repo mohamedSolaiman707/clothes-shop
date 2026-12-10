@@ -13,7 +13,7 @@ const ReturnsPage = () => {
     <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">
             الاسترجاع والاستبدال
           </h1>
 

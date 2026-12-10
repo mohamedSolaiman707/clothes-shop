@@ -13,7 +13,7 @@ const AboutPage = () => {
     <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-3xl font-bold text-gray-900">من نحن</h1>
+          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">من نحن</h1>
           <p className="text-gray-700 leading-8 mt-6">
             نحن متجر ملابس مصري يعمل أونلاين فقط، هدفنا أن نوصل لك ملابس
             عالية الجودة بأسعار مناسبة أينما كنت في مصر، مع تجربة شراء بسيطة

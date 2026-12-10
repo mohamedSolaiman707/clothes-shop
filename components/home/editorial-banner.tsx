@@ -19,10 +19,10 @@ type EditorialBannerProps = {
 // intentional, never broken.
 const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 lg:py-14">
+    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
       <div className="grid overflow-hidden border-2 border-ink bg-ink text-paper shadow-hard-lg lg:grid-cols-2">
         {imageSrc && (
-          <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-[440px]">
+          <div className="relative aspect-[16/10] overflow-hidden lg:aspect-auto lg:min-h-[440px]">
             <Image
               src={imageSrc}
               alt={EDITORIAL_HEADLINE}
@@ -34,22 +34,22 @@ const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
         )}
 
         <div
-          className={`flex flex-col items-start justify-center gap-5 p-8 lg:p-12 ${
+          className={`flex flex-col items-start justify-center gap-4 p-6 lg:gap-5 lg:p-12 ${
             imageSrc ? "" : "lg:col-span-2 lg:items-center lg:text-center"
           }`}
         >
-          <span className="-rotate-2 border-2 border-ink bg-brand px-3 py-1 text-sm font-black text-white shadow-hard">
+          <span className="-rotate-2 border-2 border-ink bg-brand px-3 py-1 text-xs font-black lg:text-sm text-white shadow-hard">
             {EDITORIAL_BADGE}
           </span>
-          <h2 className="text-4xl font-black leading-tight lg:text-5xl">
+          <h2 className="text-3xl font-black leading-tight lg:text-5xl">
             {EDITORIAL_HEADLINE}
           </h2>
-          <p className="max-w-md text-base font-semibold leading-relaxed text-paper/80 lg:text-lg">
+          <p className="max-w-md text-sm font-semibold leading-relaxed text-paper/80 lg:text-lg">
             {EDITORIAL_TEXT}
           </p>
           <Link
             href="/shop"
-            className="border-2 border-paper bg-brand px-7 py-3 text-base font-black text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
+            className="border-2 border-paper bg-brand px-6 py-2.5 text-sm font-black lg:px-7 lg:py-3 lg:text-base text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
           >
             {EDITORIAL_CTA_LABEL}
           </Link>

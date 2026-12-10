@@ -14,7 +14,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
-    <Tab className="relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none">
+    <Tab className="relative h-16 w-16 shrink-0 lg:h-20 lg:w-20 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none">
       {({ selected }) => (
         <div>
           <span className="absolute h-full w-full inset-0 overflow-hidden">
@@ -23,7 +23,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
               src={`${baseUrl}${image}`}
               alt=""
               className="object-cover object-center"
-              sizes="80px"
+              sizes="(max-width: 1024px) 64px, 80px"
             />
           </span>
           <span

@@ -14,16 +14,16 @@ const MarqueeHalf = () => (
     {Array.from({ length: PHRASES_PER_HALF }).map((_, i) => (
       <span
         key={i}
-        className="mx-5 whitespace-nowrap text-4xl font-black leading-none lg:text-6xl"
+        className="mx-4 whitespace-nowrap text-3xl font-black leading-none lg:mx-5 lg:text-6xl"
       >
         <span className={i % 2 === 0 ? "text-paper" : "text-outline-paper"}>
           {STORE_NAME_LATIN}
         </span>
-        <span className="mx-5 text-brand">—</span>
+        <span className="mx-4 text-brand lg:mx-5">—</span>
         <span className={i % 2 === 0 ? "text-outline-paper" : "text-paper"}>
           {STORE_NAME}
         </span>
-        <span className="mx-5 text-brand">—</span>
+        <span className="mx-4 text-brand lg:mx-5">—</span>
       </span>
     ))}
   </div>
@@ -33,7 +33,7 @@ const BrandMarquee = () => (
   <section
     dir="ltr"
     aria-hidden="true"
-    className="select-none overflow-hidden border-y-2 border-ink bg-ink py-5"
+    className="select-none overflow-hidden border-y-2 border-ink bg-ink py-4 lg:py-5"
   >
     <div className="brand-marquee-track flex w-max">
       <MarqueeHalf />

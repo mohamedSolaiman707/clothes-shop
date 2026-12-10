@@ -19,15 +19,15 @@ const UpdatesCta = () => {
 
   return (
     <section className="border-y-2 border-ink bg-brand text-white">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-12 text-center lg:py-16">
-        <Reveal className="flex flex-col items-center gap-5">
-          <span className="rotate-2 border-2 border-ink bg-ink px-3 py-1 text-sm font-black text-paper shadow-hard">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-10 text-center lg:gap-5 lg:py-16">
+        <Reveal className="flex flex-col items-center gap-4 lg:gap-5">
+          <span className="rotate-2 border-2 border-ink bg-ink px-3 py-1 text-xs font-black lg:text-sm text-paper shadow-hard">
             {UPDATES_BADGE}
           </span>
-          <h2 className="max-w-2xl text-3xl font-black leading-tight lg:text-5xl">
+          <h2 className="max-w-2xl text-2xl font-black leading-tight lg:text-5xl">
             {UPDATES_HEADLINE}
           </h2>
-          <p className="max-w-xl text-base font-semibold leading-relaxed text-white/90 lg:text-lg">
+          <p className="max-w-xl text-sm font-semibold leading-relaxed text-white/90 lg:text-lg">
             {UPDATES_TEXT}
           </p>
           <Link
@@ -35,7 +35,7 @@ const UpdatesCta = () => {
             {...(hasWhatsApp
               ? { target: "_blank", rel: "noopener noreferrer" }
               : {})}
-            className="flex items-center gap-2 border-2 border-ink bg-ink px-7 py-3 text-base font-black text-paper shadow-hard transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
+            className="flex items-center gap-2 border-2 border-ink bg-ink px-6 py-2.5 text-sm font-black text-paper shadow-hard lg:px-7 lg:py-3 lg:text-base transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
           >
             <MessageCircle size={20} strokeWidth={2.4} />
             {hasWhatsApp ? "كلمنا واتساب" : "تواصل معنا"}

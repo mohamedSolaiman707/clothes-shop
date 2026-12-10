@@ -13,7 +13,7 @@ const ContactPage = () => {
     <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-3xl font-bold text-gray-900">تواصل معنا</h1>
+          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">تواصل معنا</h1>
           <p className="text-gray-700 leading-8 mt-6">
             فريق خدمة العملاء جاهز للرد على استفساراتك عن الطلبات والمقاسات
             والاستبدال والاسترجاع، يوميًا من الساعة 10 صباحًا حتى 10 مساءً.

@@ -41,7 +41,7 @@ interface InfoProps {
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
 const TrustRow = () => (
-  <div className="mt-8 grid grid-cols-3 gap-3">
+  <div className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
     {[
       { icon: Truck, label: "شحن سريع لكل المحافظات" },
       { icon: Banknote, label: "دفع عند الاستلام" },
@@ -49,7 +49,7 @@ const TrustRow = () => (
     ].map(({ icon: Icon, label }) => (
       <div
         key={label}
-        className="flex flex-col items-center gap-2 border-2 border-ink bg-white px-2 py-3 text-center"
+        className="flex flex-col items-center gap-2 border-2 border-ink bg-white px-2 py-2.5 text-center lg:py-3"
       >
         <Icon size={22} strokeWidth={2.4} />
         <span className="text-xs font-bold leading-snug">{label}</span>
@@ -60,9 +60,9 @@ const TrustRow = () => (
 
 /** Design phase: description / shipping accordions with bold headers. */
 const ProductAccordion = ({ description }: { description?: string }) => (
-  <Accordion type="single" collapsible className="mt-8 w-full">
+  <Accordion type="single" collapsible className="mt-6 w-full lg:mt-8">
     <AccordionItem value="desc" className="border-2 border-ink px-4 mb-3 bg-white">
-      <AccordionTrigger className="font-black text-base hover:no-underline">
+      <AccordionTrigger className="font-black text-sm hover:no-underline lg:text-base">
         الوصف والخامة
       </AccordionTrigger>
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
@@ -74,7 +74,7 @@ const ProductAccordion = ({ description }: { description?: string }) => (
       </AccordionContent>
     </AccordionItem>
     <AccordionItem value="shipping" className="border-2 border-ink px-4 bg-white">
-      <AccordionTrigger className="font-black text-base hover:no-underline">
+      <AccordionTrigger className="font-black text-sm hover:no-underline lg:text-base">
         الشحن والاسترجاع
       </AccordionTrigger>
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
@@ -106,14 +106,14 @@ const StickyBar = ({
   disabled: boolean;
   onClick: () => void;
 }) => (
-  <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3">
-    <div className="font-black text-lg whitespace-nowrap">
+  <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+    <div className="font-black text-base whitespace-nowrap">
       {formatPrice(price)}
     </div>
     <Button
       disabled={disabled}
       onClick={onClick}
-      className="flex-1 h-12 bg-ink text-paper font-black text-base border-2 border-ink rounded-none hover:bg-brand hover:text-white disabled:opacity-50"
+      className="flex-1 h-12 bg-ink text-paper font-black text-sm border-2 border-ink rounded-none hover:bg-brand hover:text-white disabled:opacity-50"
     >
       أضف إلى السلة
       <ShoppingCart size={20} className="ms-2" />
@@ -132,7 +132,7 @@ const QuantitySelector = ({
   onChange: (next: number) => void;
 }) => (
   <div>
-    <span className="block text-lg font-black py-2">الكمية</span>
+    <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">الكمية</span>
     <div className="inline-flex items-center border-2 border-ink bg-white">
       <button
         type="button"
@@ -246,29 +246,29 @@ const Info: React.FC<InfoProps> = ({
       : Number(data.price);
 
   const priceBlock = (
-    <div className="mt-3">
+    <div className="mt-2 lg:mt-3">
       {data.finalPrice && data.finalPrice > 0 ? (
         <div>
           <div className="flex items-center gap-3">
             <span className="text-neutral-400 line-through font-bold">
               {formatPrice(data?.price)}
             </span>
-            <span className="bg-brand text-white text-sm font-black px-2 py-0.5 border-2 border-ink -rotate-3">
+            <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
               خصم {data?.discount}%
             </span>
           </div>
-          <p className="text-3xl font-black text-brand mt-1">
+          <p className="text-2xl font-black text-brand mt-1 lg:text-3xl">
             {formatPrice(data.finalPrice)}
           </p>
         </div>
       ) : (
-        <p className="text-3xl font-black">{formatPrice(data?.price)}</p>
+        <p className="text-2xl font-black lg:text-3xl">{formatPrice(data?.price)}</p>
       )}
     </div>
   );
 
   const sizeSquareClass = (state: "selected" | "idle" | "disabled") =>
-    `flex min-w-[52px] h-12 items-center justify-center border-2 border-ink px-3 text-sm font-extrabold transition ${
+    `flex min-w-[48px] h-11 items-center lg:min-w-[52px] lg:h-12 justify-center border-2 border-ink px-3 text-sm font-extrabold transition ${
       state === "selected"
         ? "bg-ink text-paper shadow-hard"
         : state === "disabled"
@@ -280,12 +280,12 @@ const Info: React.FC<InfoProps> = ({
     // Legacy rendering (pre-Phase 1 products), restyled in the new language.
     return (
       <div>
-        <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+        <h1 className="text-2xl sm:text-4xl font-black leading-tight">
           {data.title}
         </h1>
         {priceBlock}
-        <div className="mt-4">
-          <span className="block text-lg font-black py-2">المقاس</span>
+        <div className="mt-3 lg:mt-4">
+          <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">المقاس</span>
           <div className="flex flex-wrap gap-2">
             {categories?.map((category: any) => {
               const isSizeAvailableInCategory = isSizeAvailable(category.id);
@@ -310,7 +310,7 @@ const Info: React.FC<InfoProps> = ({
           </div>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-3 lg:mt-4">
           <QuantitySelector
             value={legacyQty}
             max={LEGACY_MAX_QTY}
@@ -318,7 +318,7 @@ const Info: React.FC<InfoProps> = ({
           />
         </div>
 
-        <div className="mt-8">
+        <div className="mt-6 lg:mt-8">
           <Button
             disabled={!size}
             onClick={onAddToCart}
@@ -350,17 +350,17 @@ const Info: React.FC<InfoProps> = ({
 
   return (
     <div>
-      <h1 className="text-3xl sm:text-4xl font-black leading-tight">
+      <h1 className="text-2xl sm:text-4xl font-black leading-tight">
         {data.title}
       </h1>
       {variantPrice !== null ? (
-        <div className="mt-3">
+        <div className="mt-2 lg:mt-3">
           {variantPrice !== Number(data.price) && (
             <span className="text-neutral-400 line-through font-bold">
               {formatPrice(data.price)}
             </span>
           )}
-          <p className="text-3xl font-black mt-1">
+          <p className="text-2xl font-black mt-1 lg:text-3xl">
             {formatPrice(variantPrice)}
           </p>
         </div>
@@ -369,15 +369,15 @@ const Info: React.FC<InfoProps> = ({
       )}
 
       {showColorPicker && (
-        <div className="mt-4">
-          <span className="block text-lg font-black py-2">
+        <div className="mt-3 lg:mt-4">
+          <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">
             اللون
-            <span className="text-base font-bold text-neutral-500">
+            <span className="text-sm font-bold text-neutral-500 lg:text-base">
               {" "}
               — {selectedColor}
             </span>
           </span>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5 lg:gap-3">
             {colorOptions.map((colorName) => (
               <button
                 type="button"
@@ -397,8 +397,8 @@ const Info: React.FC<InfoProps> = ({
         </div>
       )}
 
-      <div className="mt-4">
-        <span className="block text-lg font-black py-2">المقاس</span>
+      <div className="mt-3 lg:mt-4">
+        <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">المقاس</span>
         <div className="flex flex-wrap gap-2">
           {variantsForColor.map((variant) => {
             const outOfStock = variant.stock <= 0;
@@ -427,21 +427,21 @@ const Info: React.FC<InfoProps> = ({
         </div>
         {selectedVariant &&
           (selectedVariant.stock > 2 ? (
-            <p className="mt-3 text-sm font-bold text-green-700">
+            <p className="mt-2 text-sm font-bold text-green-700 lg:mt-3">
               متوفر — باقي {selectedVariant.stock} قطعة
             </p>
           ) : selectedVariant.stock > 0 ? (
-            <p className="mt-3 text-base font-black text-brand">
+            <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
               بسرعة! باقي {selectedVariant.stock}{" "}
               {selectedVariant.stock === 1 ? "قطعة" : "قطعتين"} بس
             </p>
           ) : (
-            <p className="mt-3 text-sm font-bold text-red-600">نفدت الكمية</p>
+            <p className="mt-2 text-sm font-bold text-red-600 lg:mt-3">نفدت الكمية</p>
           ))}
       </div>
 
       {selectedVariant && selectedVariant.stock > 0 && (
-        <div className="mt-4">
+        <div className="mt-3 lg:mt-4">
           <QuantitySelector
             value={variantQty}
             max={variantMaxQty}
@@ -450,7 +450,7 @@ const Info: React.FC<InfoProps> = ({
         </div>
       )}
 
-      <div className="mt-8">
+      <div className="mt-6 lg:mt-8">
         <Button
           disabled={!selectedVariant || selectedVariant.stock <= 0}
           onClick={onAddVariantToCart}

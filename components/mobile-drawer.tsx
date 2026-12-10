@@ -32,9 +32,9 @@ const policyLinks = [
 ];
 
 const sectionTitle = (text: string) => (
-  <p className="font-black text-lg text-paper">
+  <p className="font-black text-sm text-paper">
     {text}
-    <span className="mt-1.5 block h-1 w-10 bg-brand" />
+    <span className="mt-1 block h-[3px] w-8 bg-brand" />
   </p>
 );
 
@@ -75,33 +75,35 @@ const MobileDrawer = () => {
     <div className="flex h-full flex-col bg-ink text-paper">
       {/* Brand header: logo mark + wordmark, own close button (the sheet's
           built-in close is hidden for the storefront via contentClassName). */}
-      <div className="flex items-center justify-between border-b-2 border-paper/15 px-5 py-4">
-        <Link href="/" onClick={onClose} className="flex items-center gap-3">
+      <div className="flex items-center justify-between border-b-2 border-paper/15 px-4 py-3">
+        <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
           <Image
             src="/logo.png"
             alt={STORE_NAME}
-            width={42}
-            height={42}
+            width={34}
+            height={34}
             className="rounded-sm border-2 border-paper/25"
           />
-          <span className="flex items-center gap-2 text-3xl font-black leading-none tracking-tight">
+          <span className="flex items-center gap-1.5 text-2xl font-black leading-none tracking-tight">
             {STORE_NAME}
-            <span className="mt-1 inline-block h-3 w-3 bg-brand" aria-hidden />
+            <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
           </span>
         </Link>
         <button
           type="button"
           onClick={onClose}
           aria-label="إغلاق القائمة"
-          className="flex h-10 w-10 items-center justify-center border-2 border-paper/30 text-paper transition hover:border-brand hover:text-brand"
+          className="flex h-11 w-11 items-center justify-center border-2 border-paper/30 text-paper transition hover:border-brand hover:text-brand"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       {/* Scrollable middle */}
-      <div className="flex flex-1 flex-col gap-7 overflow-y-auto px-5 py-5">
-        <NavbarSearch />
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+        <div className="[&_input]:h-9">
+          <NavbarSearch />
+        </div>
 
         <nav className="flex flex-col">
           {mainRoutes.map((route) => {
@@ -111,12 +113,12 @@ const MobileDrawer = () => {
                 key={route.href}
                 href={route.href}
                 onClick={onClose}
-                className="border-b border-paper/10 py-3.5"
+                className="border-b border-paper/10 py-2.5"
               >
                 <span
-                  className={`text-2xl font-black text-paper transition hover:text-brand ${
+                  className={`text-xl font-black text-paper transition hover:text-brand ${
                     active
-                      ? "underline decoration-brand decoration-4 underline-offset-8"
+                      ? "underline decoration-brand decoration-[3px] underline-offset-4"
                       : ""
                   }`}
                 >
@@ -129,12 +131,12 @@ const MobileDrawer = () => {
             <Link
               href="/admin"
               onClick={onClose}
-              className="border-b border-paper/10 py-3.5"
+              className="border-b border-paper/10 py-2.5"
             >
               <span
-                className={`text-2xl font-black text-paper transition hover:text-brand ${
+                className={`text-xl font-black text-paper transition hover:text-brand ${
                   isRouteActive("/admin")
-                    ? "underline decoration-brand decoration-4 underline-offset-8"
+                    ? "underline decoration-brand decoration-[3px] underline-offset-4"
                     : ""
                 }`}
               >
@@ -147,7 +149,7 @@ const MobileDrawer = () => {
         {categories.length > 0 ? (
           <section className="flex flex-col">
             {sectionTitle("تسوّق حسب القسم")}
-            <div className="mt-2 flex flex-col">
+            <div className="mt-1 flex flex-col">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
@@ -155,7 +157,7 @@ const MobileDrawer = () => {
                   // /shop/<category name> (app/(routes)/shop/[category]).
                   href={`/shop/${cat.category}`}
                   onClick={onClose}
-                  className="flex items-center justify-between border-b border-paper/10 py-3 text-lg font-bold text-paper/85 transition hover:text-brand"
+                  className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
                 >
                   <span>{categoryLabel(cat.category)}</span>
                   <ChevronLeft className="h-4 w-4 text-brand" />
@@ -165,36 +167,36 @@ const MobileDrawer = () => {
           </section>
         ) : null}
 
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-2.5">
           {sectionTitle("الحساب")}
           {!isLoaded ? null : isSignedIn ? (
             // No customer account/orders pages exist in the app, so — like
             // the desktop header — the signed-in state is the Clerk
             // UserButton (account management + sign-out live in its menu).
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex items-center gap-2.5 pt-0.5">
               <UserButton
                 afterSignOutUrl="/"
                 appearance={{
                   elements: {
-                    avatarBox: { height: 38, width: 38 },
+                    avatarBox: { height: 34, width: 34 },
                   },
                 }}
               />
-              <span className="text-lg font-black">حسابي</span>
+              <span className="text-base font-black">حسابي</span>
             </div>
           ) : (
-            <div className="flex flex-col gap-3 pt-1">
+            <div className="flex flex-col gap-2.5 pt-0.5">
               <Link
                 href="/sign-up"
                 onClick={onClose}
-                className="border-2 border-brand bg-brand py-3 text-center text-lg font-black text-white transition hover:opacity-90"
+                className="border-2 border-brand bg-brand py-2.5 text-center text-base font-black text-white transition hover:opacity-90"
               >
                 إنشاء حساب
               </Link>
               <Link
                 href="/sign-in"
                 onClick={onClose}
-                className="border-2 border-paper/40 py-3 text-center text-lg font-black text-paper transition hover:border-brand hover:text-brand"
+                className="border-2 border-paper/40 py-2.5 text-center text-base font-black text-paper transition hover:border-brand hover:text-brand"
               >
                 تسجيل الدخول
               </Link>
@@ -204,19 +206,19 @@ const MobileDrawer = () => {
       </div>
 
       {/* Bottom block, pinned to the bottom of the panel */}
-      <div className="mt-auto border-t-2 border-paper/15 px-5 py-4">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-paper/85">
+      <div className="mt-auto border-t-2 border-paper/15 px-4 py-3">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-paper/85">
           <span>دفع كاش أو أونلاين</span>
           <span className="inline-block h-2 w-2 bg-brand" aria-hidden />
           <span>شحن لكل المحافظات</span>
         </p>
-        <nav className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+        <nav className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {policyLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={onClose}
-              className="text-sm font-bold text-paper/65 transition hover:text-brand"
+              className="py-1.5 text-xs font-bold text-paper/65 transition hover:text-brand"
             >
               {link.label}
             </Link>

@@ -93,11 +93,11 @@ const ProductItem = () => {
   return (
     <div>
       <Container>
-        <div className="px-4 py-10 sm:px-6 lg:px-16">
+        <div className="px-4 py-6 sm:px-6 lg:px-16 lg:py-10">
           {/* Design phase: breadcrumb */}
           <nav
             aria-label="breadcrumb"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-8 text-sm font-bold"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-5 text-xs font-bold sm:text-sm lg:mb-8"
           >
             <Link href="/" className="hover:text-brand">
               الرئيسية
@@ -121,7 +121,7 @@ const ProductItem = () => {
             {/* Remounting on color change resets the gallery to the
                 first image of the newly filtered set. */}
             <Gallery key={effectiveColor} images={galleryImages} />
-            <div className="mt-10 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
+            <div className="mt-6 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
               <Info
                 data={product}
                 categories={categories}
@@ -133,15 +133,15 @@ const ProductItem = () => {
           </div>
 
           {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
-          <div className="h-20 lg:hidden" />
+          <div className="h-16 lg:hidden" />
 
           {related.length > 0 && (
-            <div className="mt-16 space-y-6">
-              <h3 className="font-black text-3xl">
+            <div className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+              <h3 className="font-black text-2xl lg:text-3xl">
                 منتجات مشابهة
-                <span className="mt-2 block h-1.5 w-16 bg-brand" />
+                <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                 {related.map((item: Product) => {
                   return <ProductCard key={item.id} data={item} />;
                 })}

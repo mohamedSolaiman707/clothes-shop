@@ -55,7 +55,7 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
       as="div"
       selectedIndex={index}
       onChange={setSelectedIndex}
-      className="flex flex-col gap-4 lg:flex-row lg:h-[calc(100vh-11rem)] lg:min-h-[460px] lg:max-h-[780px]"
+      className="flex flex-col gap-3 lg:flex-row lg:gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[460px] lg:max-h-[780px]"
     >
       {/* Main image — first in DOM so on mobile it sits above the strip;
           on desktop it takes order-2 (inline-end), leaving order-1 (the
@@ -68,7 +68,7 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
         <Tab.Panels className="h-full w-full">
           {images.map((image, i) => (
             <Tab.Panel key={i} className="lg:h-full">
-              <div className="group relative aspect-[3/4] w-full overflow-hidden border-2 border-ink bg-white lg:aspect-auto lg:h-full">
+              <div className="group relative aspect-[4/5] max-h-[56svh] w-full overflow-hidden border-2 border-ink bg-white lg:aspect-auto lg:h-full lg:max-h-none">
                 <NextImage
                   fill
                   src={`${baseUrl}${image}`}
@@ -108,7 +108,7 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
       </div>
 
       {multiple && (
-        <Tab.List className="flex flex-nowrap gap-3 overflow-x-auto p-1 lg:order-1 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
+        <Tab.List className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
           {images.map((image, i) => (
             <GalleryTab image={image} key={i} />
           ))}

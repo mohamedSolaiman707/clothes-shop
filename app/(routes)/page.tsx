@@ -21,10 +21,10 @@ import { Billboard as BillboardSlide, Category, Product } from "@/types";
 // contained width, consistent side padding and vertical spacing, so no
 // section renders edge-to-edge at poster scale again.
 const sectionClass = "mx-auto max-w-7xl px-4";
-const sectionPadClass = `${sectionClass} py-10 lg:py-14`;
+const sectionPadClass = `${sectionClass} py-8 lg:py-14`;
 
 const ProductGrid = ({ products }: { products: Product[] }) => (
-  <div className="mt-8 grid grid-cols-2 items-start gap-6 md:grid-cols-3 xl:grid-cols-4">
+  <div className="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
     {products.map((product, i) => (
       <Reveal key={product.id} delay={(i % 4) * 80} className="min-w-0">
         <ProductCard data={product} />
@@ -129,7 +129,7 @@ const HomePage = async () => {
           <Reveal>
             <TitleHeader title="أهم التصنيفات" url="/shop" />
           </Reveal>
-          <div className="mt-8 grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 lg:mt-8 lg:grid-cols-3">
             {category.slice(0, 6).map((cat, i) => (
               <Reveal key={cat.id} delay={(i % 3) * 80} className="min-w-0">
                 <CategoryTile category={cat} />

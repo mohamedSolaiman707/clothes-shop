@@ -20,9 +20,9 @@ const notes = [
 const Footer = () => {
   return (
     <footer className="bg-ink text-paper border-t-2 border-ink mt-0">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 flex flex-col gap-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-6 lg:py-12 lg:gap-8">
         <div className="flex flex-col items-start gap-3">
-          <Wordmark light className="text-4xl sm:text-5xl" />
+          <Wordmark light className="text-3xl sm:text-5xl" />
           <p className="font-bold text-paper/70">{STORE_TAGLINE}</p>
         </div>
 
