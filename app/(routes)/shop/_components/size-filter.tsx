@@ -1,0 +1,53 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+/** Quick-fixes phase: size filter chips for the shop sidebar.
+ *  Toggles the ?size= param while preserving sort/price/search. */
+const SizeFilter = ({ sizes }: { sizes: string[] }) => {
+  const pathName = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const selected = searchParams.get("size");
+
+  if (sizes.length === 0) return null;
+
+  const toggle = (size: string) => {
+    const current = new URLSearchParams(Array.from(searchParams.entries()));
+    if (selected === size) {
+      current.delete("size");
+    } else {
+      current.set("size", size);
+    }
+    const search = current.toString();
+    router.replace(`${pathName}${search ? `?${search}` : ""}`);
+  };
+
+  return (
+    <div className="mt-2">
+      <p className="font-black text-lg">
+        المقاس
+        <span className="mt-1 block h-1 w-10 bg-brand" />
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {sizes.map((size) => (
+          <button
+            key={size}
+            type="button"
+            onClick={() => toggle(size)}
+            aria-pressed={selected === size}
+            className={`min-w-[44px] border-2 border-ink px-2.5 py-1.5 text-sm font-extrabold transition ${
+              selected === size
+                ? "bg-ink text-paper shadow-hard"
+                : "bg-white hover:bg-paper"
+            }`}
+          >
+            {size}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default SizeFilter;

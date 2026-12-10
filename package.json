@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.460.0",
+    "@clerk/localizations": "^2.8.1",
     "@clerk/nextjs": "^4.29.3",
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",

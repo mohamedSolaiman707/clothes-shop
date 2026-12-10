@@ -36,6 +36,9 @@ export interface Product {
   colors?: string[];
   /** Phase 1: (color x size) combinations with stock (absent on legacy products). */
   variants?: ProductVariant[];
+  /** Quick-fixes phase: legacy size links (name snapshot) returned by
+   *  the product list APIs for the shop size filter. */
+  productSizes?: { id?: string; sizeId: string; name?: string | null }[];
   /** Set on cart items: the chosen color / variant for this line. */
   color?: string;
   variantId?: string;

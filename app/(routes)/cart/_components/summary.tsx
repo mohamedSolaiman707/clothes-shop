@@ -123,7 +123,7 @@ const Summary = () => {
         </div>
         {freeShippingThreshold > 0 && !isFreeShipping && (
           <p className="text-sm font-semibold text-brand">
-            الشحن مجاني للطلبات بقيمة {formatPrice(freeShippingThreshold)} أو أكثر
+            {`الشحن مجاني للطلبات بقيمة ${formatPrice(freeShippingThreshold)} أو أكثر`}
           </p>
         )}
         <div className="flex items-center justify-between border-t-2 border-ink pt-4">

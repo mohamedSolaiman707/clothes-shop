@@ -4,12 +4,7 @@ import Container from "./ui/container";
 import Wordmark from "./wordmark";
 import { STORE_NAME } from "@/lib/brand";
 import NavbarActions from "./navbar-actions";
-import {
-  SignInButton,
-  SignUpButton,
-  UserButton,
-  currentUser,
-} from "@clerk/nextjs";
+import { UserButton, currentUser } from "@clerk/nextjs";
 import { Button } from "./ui/button";
 import NavbarSearch from "./navbar-search";
 import MobileSidebar from "@/app/(admin)/_components/mobile-sidebar";
@@ -75,12 +70,16 @@ const NavBar = async () => {
                 />
               </div>
             ) : (
+              // Quick-fixes phase: Arabic labels — Clerk's default
+              // SignInButton/SignUpButton render English text. These
+              // link to the same Clerk routes the buttons redirected
+              // to, so behavior is unchanged.
               <div className="flex items-center gap-2 ms-2">
-                <Button className="rounded-sm" asChild>
-                  <SignUpButton />
+                <Button className="rounded-sm font-black" asChild>
+                  <Link href="/sign-up">إنشاء حساب</Link>
                 </Button>
-                <Button className="rounded-sm" asChild>
-                  <SignInButton />
+                <Button className="rounded-sm font-black" asChild>
+                  <Link href="/sign-in">تسجيل الدخول</Link>
                 </Button>
               </div>
             )}

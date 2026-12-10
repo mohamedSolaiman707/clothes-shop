@@ -44,4 +44,4 @@ export const CONTACT_EMAIL = "zayy@gmail.com";
 // Instagram handle shown on the lookbook strip (e.g. "@zayy.eg").
 // Leave empty until the client confirms the real handle — while empty,
 // no handle text is shown anywhere.
-export const INSTAGRAM_HANDLE = "";
+export const INSTAGRAM_HANDLE: string = "";

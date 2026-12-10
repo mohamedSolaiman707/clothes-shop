@@ -163,7 +163,10 @@ export async function GET(req: Request) {
     // only — existing consumers (admin tables) ignore the extra field.
     const tasks = await db.product.findMany({
       include: {
-        variants: true,
+        // Quick-fixes phase: variant size names + legacy productSizes
+        // so the shop size filter can match availability (additive).
+        variants: { include: { size: { select: { name: true } } } },
+        productSizes: true,
       },
     });
     return NextResponse.json(tasks);

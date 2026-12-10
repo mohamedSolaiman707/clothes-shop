@@ -82,7 +82,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         <div className="absolute top-2 start-2 flex flex-col items-start gap-1.5 z-10 sm:top-3 sm:start-3 sm:gap-2">
           {hasDiscount && (
             <span className="bg-brand text-white text-xs font-black px-2 py-0.5 border-2 border-ink -rotate-6 sm:text-sm sm:px-2.5 sm:py-1 shadow-hard">
-              خصم {data.discount}%
+              {`خصم ${data.discount}%`}
             </span>
           )}
           {isNew && !soldOut && (

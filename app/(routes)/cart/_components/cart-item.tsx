@@ -37,22 +37,15 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
           className="object-cover object-center"
         />
       </div>
-      <div className="relative ms-4 flex flex-1 flex-col justify-between sm:ms-6">
-        <div className="absolute z-10 right-0 top-0">
-          <button
-            onClick={onRemoveAll}
-            className="rounded-full flex items-center justify-center bg-white border shadow-md p-2 hover:scale-110 transition"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-        <div className="relative pr-9 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:pr-0">
-          <div className="flex justify-between">
-            <p className=" text-lg font-extrabold">{data.title}</p>
-          </div>
-
-          <div className="mt-1 flex text-sm">
-            <p className="text-gray-500">
+      <div className="ms-4 flex min-w-0 flex-1 flex-col justify-between sm:ms-6">
+        {/* Quick-fixes phase: the remove button used to be absolutely
+            positioned over the title's start (truncating it). It now
+            sits in normal flow beside the title block, so nothing can
+            overlap at any width. */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-lg font-extrabold break-words">{data.title}</p>
+            <p className="mt-1 text-sm text-gray-500">
               {data.category[0].toUpperCase() + data.category.slice(1)} /{" "}
               {data.size}
               {data.color && data.color !== "Default"
@@ -60,6 +53,15 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
                 : ""}
             </p>
           </div>
+          <button
+            onClick={onRemoveAll}
+            aria-label="حذف من السلة"
+            className="flex shrink-0 items-center justify-center rounded-full bg-white border shadow-md p-2 hover:scale-110 transition"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div>
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
             <p className="text-lg font-black">
               {formatPrice(

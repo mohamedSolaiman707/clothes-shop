@@ -1,13 +1,16 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { siteConfig } from "@/config/site";
+import { STORE_NAME } from "@/lib/brand";
 
 export const metadata = {
   title: `من نحن | ${siteConfig.name}`,
   description: "تعرف على قصتنا ومتجرنا",
 };
 
-// Placeholder copy — the client replaces it with the real brand story.
+// Quick-fixes phase: finished brand copy (no invented founding year,
+// numbers, or awards). The client edits the words right here in this
+// file — nothing else needs to change.
 const AboutPage = () => {
   return (
     <div>
@@ -15,18 +18,38 @@ const AboutPage = () => {
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">من نحن</h1>
           <p className="text-gray-700 leading-8 mt-6">
-            نحن متجر ملابس مصري يعمل أونلاين فقط، هدفنا أن نوصل لك ملابس
-            عالية الجودة بأسعار مناسبة أينما كنت في مصر، مع تجربة شراء بسيطة
-            وواضحة من أول ضغطة حتى استلام طلبك على باب البيت.
+            {STORE_NAME} علامة ملابس مصرية أونلاين، وُلدت من الشارع وبتتكلم
+            لغته: قطع ستريت وير بخامات تقيلة وتفاصيل مظبوطة، معمولة تعيش
+            معاك كل يوم مش موسم وخلاص. من أول هودي لآخر بنطلون، بنختار كل
+            قطعة كأننا هنلبسها إحنا.
           </p>
           <p className="text-gray-700 leading-8 mt-4">
-            نختار خامات مريحة وعملية، ونوضح المقاسات والأسعار ورسوم الشحن قبل
-            إتمام الطلب بدون مفاجآت، ونوفر استبدالًا سهلًا للمقاس حتى تتسوق
-            وأنت مطمئن.
+            إحنا متجر أونلاين فقط من غير فروع، وده بيخلينا نركّز على اللي
+            يهمك فعلًا: جودة حقيقية بسعر عادل، مقاسات وأسعار ورسوم شحن
+            واضحة قبل ما تدفع مليم، وتوصيل لحد باب بيتك في أي محافظة في
+            مصر مع الدفع عند الاستلام.
           </p>
           <p className="text-gray-700 leading-8 mt-4">
-            (نص تمهيدي — يستبدله العميل بقصة العلامة التجارية الحقيقية لاحقًا.)
+            ولو المقاس مطلعش مظبوط، عندك استبدال مقاس خلال 14 يوم من غير
+            تعقيد — لأن اللوك الصح بيبدأ من مقاس صح. ده وعدنا البسيط:
+            ستايل الشارع… لحد باب بيتك.
           </p>
+
+          <ul className="mt-8 space-y-3">
+            {[
+              "خامات تقيلة وتفاصيل مظبوطة بأسعار عادلة",
+              "شحن لكل المحافظات والدفع عند الاستلام",
+              "استبدال مقاس خلال 14 يوم من غير تعقيد",
+            ].map((value) => (
+              <li
+                key={value}
+                className="flex items-center gap-3 border-2 border-ink bg-white px-4 py-3 font-bold"
+              >
+                <span className="inline-block h-2.5 w-2.5 shrink-0 bg-brand" aria-hidden />
+                {value}
+              </li>
+            ))}
+          </ul>
         </div>
       </Container>
       <Footer />

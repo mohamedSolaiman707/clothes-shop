@@ -15,7 +15,10 @@ export async function GET(
       // Design phase: variants included for product-card stock badges
       // (additive, same as the main product list endpoint).
       include: {
-        variants: true,
+        // Quick-fixes phase: same additive size data as the main list
+        // endpoint, for the shop size filter.
+        variants: { include: { size: { select: { name: true } } } },
+        productSizes: true,
       },
     });
 

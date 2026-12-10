@@ -1,14 +1,35 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { siteConfig } from "@/config/site";
+import { db } from "@/lib/db";
+import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
+import { formatPrice } from "@/lib/format";
 
 export const metadata = {
   title: `سياسة الشحن | ${siteConfig.name}`,
   description: "سياسة الشحن والتوصيل داخل مصر",
 };
 
-// Placeholder copy — the client edits the final wording later.
-const ShippingPage = () => {
+// Quick-fixes phase: the free-shipping promise must match what the
+// admin actually configured — read the real threshold on every
+// request instead of baking a vague promise into static copy.
+export const dynamic = "force-dynamic";
+
+async function getFreeShippingThreshold(): Promise<number> {
+  try {
+    const setting = await db.storeSetting.findUnique({
+      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
+    });
+    const parsed = setting ? Number(setting.value) : 0;
+    return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+  } catch {
+    return 0;
+  }
+}
+
+const ShippingPage = async () => {
+  const freeShippingThreshold = await getFreeShippingThreshold();
+
   return (
     <div>
       <Container>
@@ -28,12 +49,14 @@ const ShippingPage = () => {
             في صفحة سلة التسوق قبل إتمام الطلب — لا توجد أي رسوم خفية.
           </p>
 
-          <h2 className="text-xl font-semibold mt-8 mb-2">الشحن المجاني</h2>
-          <p className="text-gray-700 leading-8">
-            نوفر شحنًا مجانيًا للطلبات التي تصل قيمتها إلى الحد الأدنى المعلن
-            في المتجر، ويظهر لك تلقائيًا في سلة التسوق متى كان طلبك مؤهلًا
-            للشحن المجاني.
-          </p>
+          {freeShippingThreshold > 0 ? (
+            <>
+              <h2 className="text-xl font-semibold mt-8 mb-2">الشحن المجاني</h2>
+              <p className="text-gray-700 leading-8">
+                {`الشحن مجاني للطلبات بقيمة ${formatPrice(freeShippingThreshold)} أو أكثر، ويظهر لك تلقائيًا في سلة التسوق متى كان طلبك مؤهلًا للشحن المجاني.`}
+              </p>
+            </>
+          ) : null}
 
           <h2 className="text-xl font-semibold mt-8 mb-2">ملاحظات مهمة</h2>
           <ul className="list-disc list-inside text-gray-700 leading-8">

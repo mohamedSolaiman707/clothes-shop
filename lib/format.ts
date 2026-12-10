@@ -12,3 +12,13 @@ export function formatPrice(value: number | string | null | undefined): string {
   }
   return `${numberFormatter.format(num)} ج.م`;
 }
+
+/** Quick-fixes phase: correct Arabic plural for a product count —
+ *  0 لا توجد منتجات، 1 منتج واحد، 2 منتجين، 3–10 منتجات، 11+ منتج. */
+export function formatProductCount(count: number): string {
+  if (count <= 0) return "لا توجد منتجات";
+  if (count === 1) return "منتج واحد";
+  if (count === 2) return "منتجين";
+  if (count <= 10) return `${count} منتجات`;
+  return `${count} منتج`;
+}

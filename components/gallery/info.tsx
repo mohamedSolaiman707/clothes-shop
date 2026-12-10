@@ -294,7 +294,7 @@ const Info: React.FC<InfoProps> = ({
             {formatPrice(data?.price)}
           </span>
           <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
-            خصم {data?.discount}%
+            {`خصم ${data?.discount}%`}
           </span>
         </div>
       ) : (
@@ -363,6 +363,10 @@ const Info: React.FC<InfoProps> = ({
             أضف إلى السلة
             <ShoppingCart size={20} className="ms-2" />
           </Button>
+          {/* Quick-fixes phase: explain the disabled button. */}
+          {!size && (
+            <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>
+          )}
         </div>
 
         <ProductAccordion description={data?.description} />
@@ -465,11 +469,11 @@ const Info: React.FC<InfoProps> = ({
         {selectedVariant &&
           (selectedVariant.stock > 2 ? (
             <p className="mt-2 text-sm font-bold text-green-700 lg:mt-3">
-              متوفر — باقي {stockPhrase(selectedVariant.stock)}
+              {`متوفر — باقي ${stockPhrase(selectedVariant.stock)}`}
             </p>
           ) : selectedVariant.stock > 0 ? (
             <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
-              بسرعة! باقي {stockPhrase(selectedVariant.stock)} بس
+              {`بسرعة! باقي ${stockPhrase(selectedVariant.stock)} بس`}
             </p>
           ) : (
             <p className="mt-2 text-sm font-bold text-red-600 lg:mt-3">نفدت الكمية</p>
@@ -495,6 +499,10 @@ const Info: React.FC<InfoProps> = ({
           أضف إلى السلة
           <ShoppingCart size={20} className="ms-2" />
         </Button>
+        {/* Quick-fixes phase: explain the disabled button. */}
+        {!selectedVariant && (
+          <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>
+        )}
       </div>
 
       <ProductAccordion description={data?.description} />
