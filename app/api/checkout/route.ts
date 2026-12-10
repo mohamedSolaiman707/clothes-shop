@@ -1,108 +1,256 @@
-import Stripe from "stripe";
-
-import { stripe } from "@/lib/stripe";
+import { auth } from "@clerk/nextjs";
 import { NextResponse } from "next/server";
+
 import { db } from "@/lib/db";
-import { CartItem } from "@/hooks/use-cart";
 import {
-  resolveCartLines,
-  tryDecrementStock,
+  generateOrderNumber,
+  normalizeEgyptianMobile,
+  roundMoney,
+  toPlacedOrderSummary,
+  validateCheckoutCustomer,
+} from "@/lib/checkout";
+import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
+import {
   releaseStock,
+  resolveCartLines,
   stockConflictMessage,
+  tryDecrementStock,
+  type CheckoutItemInput,
 } from "@/lib/stock";
 
-const base_URL = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
+// Checkout COD phase (3A): real guest checkout with cash on delivery.
+// This replaces the old dummy Stripe session flow entirely — no customer
+// path reaches Stripe anymore (Paymob online payment is phase 3B).
+//
+// Security contract (AGENTS.md rules 2-3):
+// - The browser sends ONLY item identifiers (product id + color + size +
+//   quantity), customer fields, governorate, paymentMethod and an
+//   idempotency key. Any price/total it sends is ignored.
+// - Unit prices, subtotal, shipping and total are recomputed here from
+//   the database (variant override / product discount, ShippingRate,
+//   free-shipping StoreSetting).
+// - Stock is reserved through lib/stock.ts' atomic conditional
+//   decrements, all-or-nothing with compensation on any failure.
+// - Replaying the same idempotencyKey returns the original order
+//   instead of creating a duplicate (double-click / retry safe).
+
+const MAX_ITEMS = 50;
+const MAX_QUANTITY_PER_LINE = 99;
+
+function badRequest(error: string, fieldErrors?: Record<string, string>) {
+  return NextResponse.json({ error, fieldErrors }, { status: 400 });
+}
+
+async function findOrderByIdempotencyKey(idempotencyKey: string) {
+  return db.order.findUnique({
+    where: { idempotencyKey },
+    include: { orderItems: true },
+  });
+}
 
 export async function POST(req: Request) {
-  const { items } = await req.json();
-
-  if (!items || items.length === 0) {
-    return NextResponse.json("Product its are required", { status: 400 });
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return badRequest("بيانات الطلب غير صالحة. حاول مرة أخرى.");
   }
 
-  // Stock-guard phase: reserve variant stock BEFORE creating the order.
-  // Variants are resolved on the server from (product id + color + size);
-  // each decrement is a conditional atomic update (see lib/stock.ts), so
-  // two simultaneous checkouts cannot both take the last piece. If any
-  // line cannot be fully reserved, nothing is decremented, no order is
-  // created, and the customer gets a clear Arabic 409.
-  const resolved = await resolveCartLines(items as CartItem[]);
-  if (!resolved.ok) {
-    return NextResponse.json(
-      { error: stockConflictMessage(resolved.productTitle) },
-      { status: 409 }
+  const idempotencyKey =
+    typeof body?.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) {
+    return badRequest("بيانات الطلب غير صالحة. حدّث الصفحة وحاول مرة أخرى.");
+  }
+
+  if (body?.paymentMethod !== "cod") {
+    return badRequest(
+      body?.paymentMethod === "online"
+        ? "الدفع أونلاين غير متاح حاليًا — اختر الدفع عند الاستلام."
+        : "اختر طريقة دفع صالحة."
     );
   }
 
-  const decremented = await tryDecrementStock(resolved.wanted);
-  if (!decremented.ok) {
-    return NextResponse.json(
-      { error: stockConflictMessage(decremented.productTitle) },
-      { status: 409 }
-    );
+  const customer = {
+    customerName:
+      typeof body?.customerName === "string" ? body.customerName.trim() : "",
+    customerPhone: normalizeEgyptianMobile(
+      typeof body?.customerPhone === "string" ? body.customerPhone : ""
+    ),
+    governorate:
+      typeof body?.governorate === "string" ? body.governorate.trim() : "",
+    address: typeof body?.address === "string" ? body.address.trim() : "",
+    notes: typeof body?.notes === "string" ? body.notes.trim() : "",
+  };
+
+  const fieldErrors = validateCheckoutCustomer(customer);
+  if (
+    customer.governorate &&
+    !(GOVERNORATES as readonly string[]).includes(customer.governorate)
+  ) {
+    fieldErrors.governorate = "اختر محافظة من القائمة.";
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return badRequest("راجع البيانات المظللة وحاول مرة أخرى.", fieldErrors);
   }
 
-  const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
+  if (!Array.isArray(body?.items) || body.items.length === 0) {
+    return badRequest("سلتك فارغة. أضف منتجًا أولًا.");
+  }
+  if (body.items.length > MAX_ITEMS) {
+    return badRequest("عدد بنود السلة كبير جدًا. قلّل البنود وحاول مرة أخرى.");
+  }
 
-  items.forEach((product: CartItem) => {
-    line_items.push({
-      quantity: product.quantity,
-      price_data: {
-        currency: "USD",
-        product_data: {
-          name: product.title,
-          images: [`${base_URL}${product.imageURLs[0]}`],
-        },
-        unit_amount: +product.price * 100,
-      },
+  const items: CheckoutItemInput[] = [];
+  for (const raw of body.items) {
+    const productId =
+      typeof raw?.productId === "string"
+        ? raw.productId
+        : typeof raw?.id === "string"
+        ? raw.id
+        : "";
+    const quantity = raw?.quantity;
+    if (
+      !productId ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_QUANTITY_PER_LINE
+    ) {
+      return badRequest("فيه بند غير صالح في سلتك. راجع السلة وحاول مرة أخرى.");
+    }
+    items.push({
+      productId,
+      color: typeof raw?.color === "string" ? raw.color.slice(0, 80) : null,
+      size: typeof raw?.size === "string" ? raw.size.slice(0, 40) : null,
+      quantity,
     });
-  });
+  }
 
   try {
-    const order = await db.order.create({
-      data: {
-        isPaid: false,
-        orderItems: {
-          // Stock-guard phase: record quantity/color/size and the
-          // server-resolved variant id per line, so cancelling this
-          // order can return exactly what was reserved.
-          create: resolved.lines.map(({ item, quantity, variantId }) => ({
-            productName: item.title,
-            quantity,
-            color: item.color ?? null,
-            size: item.size ?? null,
-            variantId,
-            product: {
-              connect: {
-                id: item.id,
-              },
-            },
-          })),
-        },
-      },
-    });
+    const existing = await findOrderByIdempotencyKey(idempotencyKey);
+    if (existing) {
+      return NextResponse.json({
+        order: toPlacedOrderSummary(existing),
+        duplicate: true,
+      });
+    }
 
-    const session = await stripe.checkout.sessions.create({
-      line_items,
-      mode: "payment",
-      billing_address_collection: "required",
-      phone_number_collection: {
-        enabled: true,
-      },
-      success_url: `${process.env.FRONTEND_STORE_URL}/cart?success=1`,
-      cancel_url: `${process.env.FRONTEND_STORE_URL}/cart?canceled=1`,
-      metadata: {
-        orderdId: order.id,
-      },
-    });
-    return NextResponse.json({ url: session.url });
-  } catch (error) {
-    // Anything failing after the reservation (order create, Stripe
-    // session) must not leak the decremented stock.
+    const resolved = await resolveCartLines(items);
+    if (!resolved.ok) {
+      return NextResponse.json(
+        { error: resolved.error },
+        { status: resolved.status }
+      );
+    }
+
+    const subtotal = roundMoney(
+      resolved.lines.reduce(
+        (sum, line) => sum + line.unitPrice * line.quantity,
+        0
+      )
+    );
+
+    const [rate, thresholdSetting] = await Promise.all([
+      db.shippingRate.findUnique({
+        where: { governorate: customer.governorate },
+      }),
+      db.storeSetting.findUnique({
+        where: { key: FREE_SHIPPING_THRESHOLD_KEY },
+      }),
+    ]);
+    const parsedThreshold = thresholdSetting
+      ? Number(thresholdSetting.value)
+      : 0;
+    const freeShippingThreshold =
+      Number.isNaN(parsedThreshold) || parsedThreshold < 0
+        ? 0
+        : parsedThreshold;
+    const isFreeShipping =
+      freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
+    const shippingCost = isFreeShipping
+      ? 0
+      : roundMoney(Number(rate?.price ?? 0));
+    const total = roundMoney(subtotal + shippingCost);
+
+    let userId: string | null = null;
+    try {
+      userId = auth()?.userId ?? null;
+    } catch {
+      userId = null;
+    }
+
+    const decremented = await tryDecrementStock(resolved.wanted);
+    if (!decremented.ok) {
+      return NextResponse.json(
+        { error: stockConflictMessage(decremented.productTitle) },
+        { status: 409 }
+      );
+    }
+
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const order = await db.order.create({
+          data: {
+            isPaid: false,
+            status: "pending_confirmation",
+            customerName: customer.customerName,
+            customerPhone: customer.customerPhone,
+            governorate: customer.governorate,
+            address: customer.address,
+            notes: customer.notes || null,
+            phone: customer.customerPhone,
+            subtotal,
+            shippingCost,
+            total,
+            paymentMethod: "cod",
+            userId,
+            orderNumber: generateOrderNumber(),
+            idempotencyKey,
+            orderItems: {
+              create: resolved.lines.map((line) => ({
+                productName: line.productTitle,
+                quantity: line.quantity,
+                color: line.color,
+                size: line.size,
+                variantId: line.variantId,
+                unitPrice: roundMoney(line.unitPrice),
+                product: { connect: { id: line.productId } },
+              })),
+            },
+          },
+          include: { orderItems: true },
+        });
+        return NextResponse.json(
+          { order: toPlacedOrderSummary(order) },
+          { status: 201 }
+        );
+      } catch (error: any) {
+        lastError = error;
+        if (error?.code === "P2002") {
+          const winner = await findOrderByIdempotencyKey(idempotencyKey);
+          if (winner) {
+            await releaseStock(resolved.wanted);
+            return NextResponse.json({
+              order: toPlacedOrderSummary(winner),
+              duplicate: true,
+            });
+          }
+          continue;
+        }
+        break;
+      }
+    }
+
     await releaseStock(resolved.wanted);
-    console.error("Checkout failed after stock reservation:", error);
+    console.error("Checkout order creation failed:", lastError);
     return NextResponse.json(
-      { error: "حدث خطأ أثناء إتمام الشراء. حاول مرة أخرى." },
+      { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },
+      { status: 500 }
+    );
+  } catch (error) {
+    console.error("Checkout failed:", error);
+    return NextResponse.json(
+      { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },
       { status: 500 }
     );
   }

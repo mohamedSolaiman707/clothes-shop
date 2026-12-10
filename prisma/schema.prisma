@@ -140,6 +140,10 @@ model OrderItem {
   color       String?
   size        String?
   variantId   String?
+  // Checkout COD phase (additive): server-computed unit price at purchase
+  // time, so admin/customer order history never changes when a product
+  // price is edited later. Legacy rows read as 0.
+  unitPrice   Float   @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -163,10 +167,40 @@ enum OrderStatus {
   returned
 }
 
+// Checkout COD phase: payment method chosen at checkout. Only "cod" is
+// accepted today; "online" is reserved for the Paymob phase (3B), where
+// paid status may only come from the verified webhook (AGENTS.md rule 4).
+enum PaymentMethod {
+  cod
+  online
+}
+
 model Order {
   id         String      @id @default(cuid()) @map("_id")
   orderItems OrderItem[]
   isPaid     Boolean     @default(false)
+  // Checkout COD phase (additive): full checkout capture. Defaults keep
+  // pre-existing orders readable; new orders always write real values.
+  // `phone`/`address` below remain as legacy mirrors of customerPhone/
+  // address for older admin/reporting code.
+  customerName   String        @default("")
+  customerPhone  String        @default("")
+  governorate    String        @default("")
+  notes          String?
+  subtotal       Float         @default(0)
+  shippingCost   Float         @default(0)
+  total          Float         @default(0)
+  paymentMethod  PaymentMethod @default(cod)
+  // Clerk user id when the buyer was signed in; null for guest checkout.
+  userId         String?
+  // Human-readable public order number (e.g. ZAYY-7K4P9Q), generated on
+  // the server. The cuid() default is only a safety net for rows created
+  // outside checkout / legacy backfill — checkout always writes ZAYY-*.
+  orderNumber    String        @unique @default(cuid())
+  // Client-generated key for one checkout attempt. Replaying the same key
+  // returns the original order instead of creating (and stock-reserving)
+  // a duplicate. Default is a safety net only; checkout requires a key.
+  idempotencyKey String        @unique @default(cuid())
   // Optional so orders created before Phase 1 (without this field in
   // MongoDB) keep loading; new code sets it explicitly.
   status     OrderStatus? @default(pending_payment)
@@ -178,6 +212,8 @@ model Order {
   address    String      @default("")
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
+
+  @@index([userId, createdAt])
 }
 
 // Phase 2: shipping price per Egyptian governorate (Arabic name, unique).

@@ -11,10 +11,20 @@ export interface CartItem extends Product {
 
 interface CartStore {
   items: CartItem[];
+  // Checkout COD phase: chosen shipping governorate, persisted with the
+  // cart so it survives navigation and is carried into /checkout.
+  governorate: string;
+  setGovernorate: (governorate: string) => void;
   // Design phase: optional quantity (defaults to 1 = the original
   // behavior for every existing caller, e.g. the cart page +/- buttons).
-  addItem: (data: Product, quantity?: number) => void;
-  removeItem: (data: Product) => void;
+  // Checkout COD phase: showToast=false for in-cart quantity changes —
+  // bumping quantity there must not claim «تمت الإضافة إلى السلة».
+  addItem: (
+    data: Product,
+    quantity?: number,
+    options?: { showToast?: boolean }
+  ) => void;
+  removeItem: (data: Product, options?: { showToast?: boolean }) => void;
   removeAll: (data: Product) => void;
   removeAllCart: () => void;
 }
@@ -23,7 +33,13 @@ const useCart = create(
   persist<CartStore>(
     (set, get) => ({
       items: [],
-      addItem: (data: Product, quantity: number = 1) => {
+      governorate: "",
+      setGovernorate: (governorate: string) => set({ governorate }),
+      addItem: (
+        data: Product,
+        quantity: number = 1,
+        options?: { showToast?: boolean }
+      ) => {
         const currentItems = get().items;
         const wanted = Math.max(1, Math.floor(quantity) || 1);
 
@@ -61,7 +77,9 @@ const useCart = create(
               : +data.price);
 
           set({ items: updatedItems });
-          toast.success("تمت الإضافة إلى السلة.");
+          if (options?.showToast !== false) {
+            toast.success("تمت الإضافة إلى السلة.");
+          }
         } else {
           set({
             items: [
@@ -77,10 +95,12 @@ const useCart = create(
               },
             ],
           });
-          toast.success("تمت الإضافة إلى السلة.");
+          if (options?.showToast !== false) {
+            toast.success("تمت الإضافة إلى السلة.");
+          }
         }
       },
-      removeItem: (data: Product) => {
+      removeItem: (data: Product, options?: { showToast?: boolean }) => {
         const currentItems = get().items;
         const existingItemIndex = currentItems.findIndex(
           (item) =>
@@ -102,7 +122,9 @@ const useCart = create(
             updatedItems.splice(existingItemIndex, 1);
           }
           set({ items: updatedItems });
-          toast.success("تمت الإزالة من السلة.");
+          if (options?.showToast !== false) {
+            toast.success("تمت الإزالة من السلة.");
+          }
         }
       },
       removeAll: (data: Product) => {

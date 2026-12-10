@@ -170,19 +170,29 @@ const MobileDrawer = () => {
         <section className="flex flex-col gap-2.5">
           {sectionTitle("الحساب")}
           {!isLoaded ? null : isSignedIn ? (
-            // No customer account/orders pages exist in the app, so — like
-            // the desktop header — the signed-in state is the Clerk
-            // UserButton (account management + sign-out live in its menu).
-            <div className="flex items-center gap-2.5 pt-0.5">
-              <UserButton
-                afterSignOutUrl="/"
-                appearance={{
-                  elements: {
-                    avatarBox: { height: 34, width: 34 },
-                  },
-                }}
-              />
-              <span className="text-base font-black">حسابي</span>
+            // Checkout COD phase: «طلباتي» now exists, so the signed-in
+            // state links to it next to the Clerk UserButton (account
+            // management + sign-out live in its menu).
+            <div className="flex flex-col gap-1 pt-0.5">
+              <div className="flex items-center gap-2.5">
+                <UserButton
+                  afterSignOutUrl="/"
+                  appearance={{
+                    elements: {
+                      avatarBox: { height: 34, width: 34 },
+                    },
+                  }}
+                />
+                <span className="text-base font-black">حسابي</span>
+              </div>
+              <Link
+                href="/my-orders"
+                onClick={onClose}
+                className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+              >
+                <span>طلباتي</span>
+                <ChevronLeft className="h-4 w-4 text-brand" />
+              </Link>
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 pt-0.5">

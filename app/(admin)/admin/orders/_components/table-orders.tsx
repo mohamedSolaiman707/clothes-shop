@@ -17,28 +17,32 @@ import TitleHeader from "@/app/(admin)/_components/title-header";
 import { formatPrice } from "@/lib/format";
 import {
   ORDER_STATUSES,
+  ORDER_STATUS_BADGE_CLASSES,
   ORDER_STATUS_LABELS,
   effectiveOrderStatus,
   type OrderStatus,
 } from "@/lib/order-status";
+import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 
 // Phase 4: a real orders-management screen — status filter chips, an
 // expandable detail panel (customer, items, totals as stored), a status
 // change control backed by PATCH /api/orders/[id], and a print-friendly
 // shipping slip.
 //
-// Data reality (existing Order model): an order stores phone + address +
-// one OrderItem row per purchased product (productName + product link).
-// It does NOT store quantities, per-item variant color/size, a customer
-// name, a governorate, or order totals — the totals shown here are the
-// sum of the linked products' current prices, and the gaps are noted in
-// PHASE4_REPORT.md (checkout data completion belongs to the payments
-// phase).
+// Checkout COD phase: orders now capture the full checkout data —
+// customer name/phone, governorate, address, notes, subtotal/shipping/
+// total, payment method, public order number, and per-line quantity /
+// color / size / unit-price snapshot. Legacy orders (before this phase)
+// fall back to phone/address and current product prices where needed.
 
 type OrderItem = {
   id: string;
   orderId: string;
   productName: string;
+  quantity?: number;
+  color?: string | null;
+  size?: string | null;
+  unitPrice?: number;
   product?: {
     id: string;
     title: string;
@@ -54,21 +58,44 @@ type Order = {
   status: string | null;
   createdAt: string;
   orderItems: OrderItem[];
+  customerName?: string;
+  customerPhone?: string;
+  governorate?: string;
+  notes?: string | null;
+  subtotal?: number;
+  shippingCost?: number;
+  total?: number;
+  paymentMethod?: string;
+  orderNumber?: string;
+  userId?: string | null;
 };
 
-const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  pending_confirmation: "bg-amber-100 text-amber-800 border-amber-300",
-  pending_payment: "bg-gray-100 text-gray-700 border-gray-300",
-  paid: "bg-green-100 text-green-800 border-green-300",
-  preparing: "bg-blue-100 text-blue-800 border-blue-300",
-  shipped: "bg-violet-100 text-violet-800 border-violet-300",
-  delivered: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  cancelled: "bg-red-100 text-red-800 border-red-300",
-  returned: "bg-orange-100 text-orange-800 border-orange-300",
-};
+const itemUnitPrice = (item: OrderItem) =>
+  item.unitPrice && item.unitPrice > 0
+    ? item.unitPrice
+    : item.product?.price ?? 0;
+
+const itemLineTotal = (item: OrderItem) =>
+  itemUnitPrice(item) * (item.quantity ?? 1);
 
 const orderTotal = (order: Order) =>
-  order.orderItems.reduce((sum, item) => sum + (item.product?.price ?? 0), 0);
+  order.total && order.total > 0
+    ? order.total
+    : order.orderItems.reduce((sum, item) => sum + itemLineTotal(item), 0);
+
+const customerPhoneOf = (order: Order) =>
+  order.customerPhone || order.phone || "";
+
+const whatsAppHref = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  const international = digits.startsWith("0") ? `20${digits.slice(1)}` : digits;
+  return `https://wa.me/${international}`;
+};
+
+const paymentLabel = (order: Order) =>
+  `${PAYMENT_METHOD_LABELS[order.paymentMethod ?? "cod"] ?? order.paymentMethod}${
+    order.isPaid ? " — مدفوع" : ""
+  }`;
 
 const TableOrders = () => {
   const [currentPage, setCurrentPage] = useState(0);
@@ -209,7 +236,7 @@ const TableOrders = () => {
                 <p className="text-gray-700">التاريخ</p>
               </TableCell>
               <TableCell>
-                <p className="text-gray-700">العميل (الهاتف)</p>
+                <p className="text-gray-700">الطلب / العميل</p>
               </TableCell>
               <TableCell>
                 <p className="text-gray-700">المنتجات</p>
@@ -238,8 +265,23 @@ const TableOrders = () => {
                   sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
                 >
                   <TableCell>{formatDate(order.createdAt)}</TableCell>
-                  <TableCell align="left">
-                    <span dir="ltr">{order.phone || "—"}</span>
+                  <TableCell>
+                    <p dir="ltr" className="text-start font-bold">
+                      {order.orderNumber || order.id}
+                    </p>
+                    <p className="text-sm text-gray-700">
+                      {order.customerName || "—"}
+                      {order.governorate ? ` — ${order.governorate}` : ""}
+                    </p>
+                    {customerPhoneOf(order) ? (
+                      <a
+                        dir="ltr"
+                        href={`tel:${customerPhoneOf(order)}`}
+                        className="text-sm font-semibold text-blue-700 hover:underline"
+                      >
+                        {customerPhoneOf(order)}
+                      </a>
+                    ) : null}
                   </TableCell>
                   <TableCell>
                     {order.orderItems.length > 0
@@ -255,13 +297,13 @@ const TableOrders = () => {
                   </TableCell>
                   <TableCell align="center">
                     <span
-                      className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${STATUS_BADGE_CLASSES[status]}`}
+                      className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${ORDER_STATUS_BADGE_CLASSES[status]}`}
                     >
                       {ORDER_STATUS_LABELS[status]}
                     </span>
                   </TableCell>
                   <TableCell align="center">
-                    {order.isPaid ? "مدفوع" : "غير مدفوع"}
+                    {paymentLabel(order)}
                   </TableCell>
                   <TableCell align="center">
                     <button
@@ -281,13 +323,51 @@ const TableOrders = () => {
                             <h3 className="font-bold mb-2">بيانات العميل</h3>
                             <p className="text-sm text-gray-700">
                               رقم الطلب:{" "}
-                              <span dir="ltr">{order.id}</span>
+                              <span dir="ltr" className="font-bold">
+                                {order.orderNumber || order.id}
+                              </span>
                             </p>
                             <p className="text-sm text-gray-700">
-                              الهاتف: <span dir="ltr">{order.phone || "—"}</span>
+                              الاسم: {order.customerName || "—"}
+                            </p>
+                            <p className="text-sm text-gray-700">
+                              الهاتف:{" "}
+                              {customerPhoneOf(order) ? (
+                                <>
+                                  <a
+                                    dir="ltr"
+                                    href={`tel:${customerPhoneOf(order)}`}
+                                    className="font-semibold text-blue-700 hover:underline"
+                                  >
+                                    {customerPhoneOf(order)}
+                                  </a>{" "}
+                                  <a
+                                    href={whatsAppHref(customerPhoneOf(order))}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-semibold text-green-700 hover:underline"
+                                  >
+                                    (واتساب)
+                                  </a>
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </p>
+                            <p className="text-sm text-gray-700">
+                              المحافظة: {order.governorate || "—"}
                             </p>
                             <p className="text-sm text-gray-700">
                               العنوان: {order.address || "—"}
+                            </p>
+                            {order.notes ? (
+                              <p className="text-sm text-gray-700">
+                                ملاحظات العميل: {order.notes}
+                              </p>
+                            ) : null}
+                            <p className="text-sm text-gray-700">
+                              الدفع: {paymentLabel(order)}
+                              {order.userId ? " — طلب من حساب مسجل" : " — طلب كزائر"}
                             </p>
                             <p className="text-sm text-gray-700">
                               التاريخ: {formatDate(order.createdAt)}
@@ -347,16 +427,44 @@ const TableOrders = () => {
                                   <tr key={item.id} className="border-b">
                                     <td className="py-1.5">
                                       {item.productName}
+                                      <span className="block text-xs text-gray-500">
+                                        {[
+                                          item.color,
+                                          item.size
+                                            ? `مقاس ${item.size}`
+                                            : null,
+                                          `الكمية ${item.quantity ?? 1}`,
+                                          `سعر القطعة ${formatPrice(itemUnitPrice(item))}`,
+                                        ]
+                                          .filter(Boolean)
+                                          .join(" / ")}
+                                      </span>
                                     </td>
                                     <td className="py-1.5 text-end">
-                                      {item.product
-                                        ? formatPrice(item.product.price)
-                                        : "—"}
+                                      {formatPrice(itemLineTotal(item))}
                                     </td>
                                   </tr>
                                 ))}
                               </tbody>
                               <tfoot>
+                                {order.subtotal ? (
+                                  <tr>
+                                    <td className="py-1">المجموع الفرعي</td>
+                                    <td className="py-1 text-end">
+                                      {formatPrice(order.subtotal)}
+                                    </td>
+                                  </tr>
+                                ) : null}
+                                {order.total ? (
+                                  <tr>
+                                    <td className="py-1">الشحن</td>
+                                    <td className="py-1 text-end">
+                                      {order.shippingCost
+                                        ? formatPrice(order.shippingCost)
+                                        : "مجاني"}
+                                    </td>
+                                  </tr>
+                                ) : null}
                                 <tr className="font-bold">
                                   <td className="py-2">الإجمالي</td>
                                   <td className="py-2 text-end">
@@ -365,11 +473,12 @@ const TableOrders = () => {
                                 </tr>
                               </tfoot>
                             </table>
-                            <p className="text-xs text-gray-500 mt-2">
-                              ملحوظة: الطلبات الحالية لا تُخزّن الشحن أو
-                              كميات/ألوان/مقاسات البنود — ستكتمل هذه البيانات
-                              مع مرحلة الدفع.
-                            </p>
+                            {!order.total ? (
+                              <p className="text-xs text-gray-500 mt-2">
+                                طلب قديم قبل مرحلة الـcheckout — الإجمالي
+                                محسوب من أسعار المنتجات الحالية.
+                              </p>
+                            ) : null}
                           </div>
                         </div>
 
@@ -379,14 +488,30 @@ const TableOrders = () => {
                             بوليصة شحن
                           </h1>
                           <p className="text-sm mb-4">
-                            رقم الطلب: {order.id} — التاريخ:{" "}
+                            رقم الطلب: {order.orderNumber || order.id} — التاريخ:{" "}
                             {formatDate(order.createdAt)} — الحالة:{" "}
                             {ORDER_STATUS_LABELS[status]}
                           </p>
                           <h2 className="font-bold mb-1">بيانات العميل</h2>
-                          <p className="text-sm">الهاتف: {order.phone || "—"}</p>
-                          <p className="text-sm mb-4">
+                          <p className="text-sm">
+                            الاسم: {order.customerName || "—"}
+                          </p>
+                          <p className="text-sm">
+                            الهاتف: {customerPhoneOf(order) || "—"}
+                          </p>
+                          <p className="text-sm">
+                            المحافظة: {order.governorate || "—"}
+                          </p>
+                          <p className="text-sm">
                             العنوان: {order.address || "—"}
+                          </p>
+                          {order.notes ? (
+                            <p className="text-sm">
+                              ملاحظات: {order.notes}
+                            </p>
+                          ) : null}
+                          <p className="text-sm mb-4">
+                            الدفع: {paymentLabel(order)}
                           </p>
                           <h2 className="font-bold mb-1">محتويات الشحنة</h2>
                           <table className="w-full text-sm border-collapse">
@@ -402,11 +527,20 @@ const TableOrders = () => {
                                   key={item.id}
                                   className="border-b border-gray-400"
                                 >
-                                  <td className="py-1">{item.productName}</td>
+                                  <td className="py-1">
+                                    {item.productName}
+                                    <span className="block text-xs">
+                                      {[
+                                        item.color,
+                                        item.size ? `مقاس ${item.size}` : null,
+                                        `الكمية ${item.quantity ?? 1}`,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(" / ")}
+                                    </span>
+                                  </td>
                                   <td className="py-1 text-end">
-                                    {item.product
-                                      ? formatPrice(item.product.price)
-                                      : "—"}
+                                    {formatPrice(itemLineTotal(item))}
                                   </td>
                                 </tr>
                               ))}

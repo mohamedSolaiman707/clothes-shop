@@ -1,0 +1,410 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+import toast from "react-hot-toast";
+import { Banknote, CreditCard, ShoppingBag } from "lucide-react";
+
+import Footer from "@/components/footer";
+import { Button } from "@/components/ui/button";
+import useCart from "@/hooks/use-cart";
+import {
+  LAST_ORDER_STORAGE_KEY,
+  validateCheckoutCustomer,
+  type CheckoutFieldErrors,
+} from "@/lib/checkout";
+import { formatPrice } from "@/lib/format";
+import { GOVERNORATES } from "@/lib/governorates";
+
+type ShippingRateItem = { governorate: string; price: number };
+
+function newIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `checkout-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+}
+
+const inputClass = (hasError?: string) =>
+  `flex h-12 w-full border-2 bg-white px-3 py-2 text-base font-semibold outline-none transition focus:shadow-hard ${
+    hasError ? "border-red-600" : "border-ink"
+  }`;
+
+const CheckoutPage = () => {
+  const router = useRouter();
+  const items = useCart((state) => state.items);
+  const governorate = useCart((state) => state.governorate);
+  const setGovernorate = useCart((state) => state.setGovernorate);
+  const removeAllCart = useCart((state) => state.removeAllCart);
+
+  const [isMounted, setIsMounted] = useState(false);
+  const [rates, setRates] = useState<ShippingRateItem[]>([]);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(0);
+  const [form, setForm] = useState({
+    customerName: "",
+    customerPhone: "",
+    address: "",
+    notes: "",
+  });
+  const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  // One key per checkout attempt: kept across retries of this page so a
+  // lost response / double submit can never create a duplicate order.
+  const idempotencyKeyRef = useRef<string>("");
+  if (!idempotencyKeyRef.current) {
+    idempotencyKeyRef.current = newIdempotencyKey();
+  }
+
+  useEffect(() => setIsMounted(true), []);
+
+  useEffect(() => {
+    axios
+      .get("/api/shipping")
+      .then(({ data }) => {
+        setRates(data.rates ?? []);
+        setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
+      })
+      .catch((error) => console.error("Error getting shipping rates", error));
+  }, []);
+
+  const subtotal = useMemo(
+    () =>
+      items.reduce((total, item) => total + Number(item.totalPrice ?? 0), 0),
+    [items]
+  );
+  const selectedRate = rates.find((rate) => rate.governorate === governorate);
+  const isFreeShipping =
+    freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
+  const shippingCost = !selectedRate
+    ? 0
+    : isFreeShipping
+    ? 0
+    : selectedRate.price;
+  const grandTotal = subtotal + shippingCost;
+
+  const updateField = (field: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting || items.length === 0) return;
+
+    const errors = validateCheckoutCustomer({ ...form, governorate });
+    if (
+      governorate &&
+      !(GOVERNORATES as readonly string[]).includes(governorate)
+    ) {
+      errors.governorate = "اختر محافظة من القائمة.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      toast.error("راجع البيانات المظللة وحاول مرة أخرى.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Identifiers only — the server recomputes every price and total.
+      const { data } = await axios.post("/api/checkout", {
+        customerName: form.customerName.trim(),
+        customerPhone: form.customerPhone.trim(),
+        governorate,
+        address: form.address.trim(),
+        notes: form.notes.trim(),
+        paymentMethod: "cod",
+        idempotencyKey: idempotencyKeyRef.current,
+        items: items.map((item) => ({
+          productId: item.id,
+          color: item.color ?? null,
+          size: item.size ?? null,
+          quantity: item.quantity,
+        })),
+      });
+
+      try {
+        sessionStorage.setItem(
+          LAST_ORDER_STORAGE_KEY,
+          JSON.stringify(data.order)
+        );
+      } catch {
+        // Confirmation page falls back to a neutral state without it.
+      }
+      removeAllCart();
+      router.push("/checkout/confirmation");
+    } catch (error: any) {
+      const serverFieldErrors = error?.response?.data?.fieldErrors;
+      if (serverFieldErrors && typeof serverFieldErrors === "object") {
+        setFieldErrors(serverFieldErrors);
+      }
+      toast.error(
+        error?.response?.data?.error ??
+          "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى."
+      );
+      setSubmitting(false);
+    }
+  };
+
+  if (!isMounted) return null;
+
+  return (
+    <div>
+      <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <h1 className="text-3xl font-black lg:text-4xl">
+          إتمام الطلب
+          <span className="mt-2 block h-1.5 w-16 bg-brand" />
+        </h1>
+        <p className="mt-3 font-semibold text-neutral-600">
+          املأ بياناتك وهنتصل بيك لتأكيد الطلب — الدفع عند الاستلام، ومن غير
+          ما تحتاج تعمل حساب.
+        </p>
+
+        {items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
+            <ShoppingBag className="h-16 w-16" />
+            <p className="text-lg font-bold">سلتك فارغة.</p>
+            <Button
+              asChild
+              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+            >
+              <Link href="/shop">كمّل تسوق</Link>
+            </Button>
+          </div>
+        ) : (
+          <form
+            onSubmit={onSubmit}
+            noValidate
+            className="mt-8 grid items-start gap-10 lg:grid-cols-12"
+          >
+            <section className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-7">
+              <h2 className="text-xl font-black">بيانات التوصيل</h2>
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="customerName" className="font-bold">
+                    الاسم بالكامل
+                  </label>
+                  <input
+                    id="customerName"
+                    autoComplete="name"
+                    className={inputClass(fieldErrors.customerName)}
+                    value={form.customerName}
+                    onChange={(e) => updateField("customerName", e.target.value)}
+                    aria-invalid={!!fieldErrors.customerName}
+                  />
+                  {fieldErrors.customerName ? (
+                    <p role="alert" className="text-sm font-bold text-red-600">
+                      {fieldErrors.customerName}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="customerPhone" className="font-bold">
+                    رقم الموبايل
+                  </label>
+                  <input
+                    id="customerPhone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    placeholder="01xxxxxxxxx"
+                    className={`${inputClass(fieldErrors.customerPhone)} text-left`}
+                    value={form.customerPhone}
+                    onChange={(e) => updateField("customerPhone", e.target.value)}
+                    aria-invalid={!!fieldErrors.customerPhone}
+                  />
+                  {fieldErrors.customerPhone ? (
+                    <p role="alert" className="text-sm font-bold text-red-600">
+                      {fieldErrors.customerPhone}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="checkoutGovernorate" className="font-bold">
+                    المحافظة
+                  </label>
+                  <select
+                    id="checkoutGovernorate"
+                    className={inputClass(fieldErrors.governorate)}
+                    value={governorate}
+                    onChange={(e) => {
+                      setGovernorate(e.target.value);
+                      setFieldErrors((current) => ({
+                        ...current,
+                        governorate: undefined,
+                      }));
+                    }}
+                    aria-invalid={!!fieldErrors.governorate}
+                  >
+                    <option value="">اختر المحافظة</option>
+                    {GOVERNORATES.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.governorate ? (
+                    <p role="alert" className="text-sm font-bold text-red-600">
+                      {fieldErrors.governorate}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <label htmlFor="address" className="font-bold">
+                    العنوان بالتفصيل
+                  </label>
+                  <textarea
+                    id="address"
+                    autoComplete="street-address"
+                    rows={3}
+                    placeholder="المنطقة، الشارع، رقم العمارة والدور، وأقرب علامة مميزة"
+                    className={`${inputClass(fieldErrors.address)} h-auto`}
+                    value={form.address}
+                    onChange={(e) => updateField("address", e.target.value)}
+                    aria-invalid={!!fieldErrors.address}
+                  />
+                  {fieldErrors.address ? (
+                    <p role="alert" className="text-sm font-bold text-red-600">
+                      {fieldErrors.address}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <label htmlFor="notes" className="font-bold">
+                    ملاحظات <span className="text-neutral-500">(اختياري)</span>
+                  </label>
+                  <textarea
+                    id="notes"
+                    rows={2}
+                    className={`${inputClass(fieldErrors.notes)} h-auto`}
+                    value={form.notes}
+                    onChange={(e) => updateField("notes", e.target.value)}
+                    aria-invalid={!!fieldErrors.notes}
+                  />
+                  {fieldErrors.notes ? (
+                    <p role="alert" className="text-sm font-bold text-red-600">
+                      {fieldErrors.notes}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <h2 className="mt-8 text-xl font-black">طريقة الدفع</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-3 border-2 border-ink bg-paper p-4 font-black shadow-hard">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="cod"
+                    checked
+                    readOnly
+                    className="h-5 w-5 accent-[#FF4D00]"
+                  />
+                  <Banknote className="h-6 w-6 text-brand" />
+                  الدفع عند الاستلام
+                </label>
+                <label
+                  aria-disabled="true"
+                  className="flex cursor-not-allowed items-center gap-3 border-2 border-ink/25 bg-neutral-100 p-4 font-black text-neutral-400"
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="online"
+                    disabled
+                    className="h-5 w-5"
+                  />
+                  <CreditCard className="h-6 w-6" />
+                  دفع أونلاين
+                  <span className="ms-auto bg-neutral-300 px-2 py-0.5 text-xs font-black text-neutral-600">
+                    قريبًا
+                  </span>
+                </label>
+              </div>
+            </section>
+
+            <aside className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-5">
+              <h2 className="text-xl font-black">ملخص الطلب</h2>
+              <ul className="mt-5 space-y-4">
+                {items.map((item, index) => (
+                  <li
+                    key={`${item.id}-${item.color ?? ""}-${item.size ?? ""}-${index}`}
+                    className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3"
+                  >
+                    <div>
+                      <p className="font-extrabold">{item.title}</p>
+                      <p className="mt-1 text-sm font-semibold text-neutral-500">
+                        {[
+                          item.color && item.color !== "Default"
+                            ? item.color
+                            : null,
+                          item.size ? `مقاس ${item.size}` : null,
+                          `الكمية ${item.quantity}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ")}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-black">
+                      {formatPrice(item.totalPrice ?? 0)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-5 space-y-3">
+                <div className="flex items-center justify-between font-bold">
+                  <span>المجموع الفرعي</span>
+                  <span>{formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between font-bold">
+                  <span>الشحن{governorate ? ` — ${governorate}` : ""}</span>
+                  {!selectedRate ? (
+                    <span className="text-sm text-neutral-500">
+                      اختر المحافظة
+                    </span>
+                  ) : isFreeShipping ? (
+                    <span className="font-black text-green-700">شحن مجاني</span>
+                  ) : (
+                    <span>{formatPrice(shippingCost)}</span>
+                  )}
+                </div>
+                {freeShippingThreshold > 0 && !isFreeShipping ? (
+                  <p className="text-sm font-semibold text-brand">
+                    الشحن مجاني للطلبات بقيمة{" "}
+                    {formatPrice(freeShippingThreshold)} أو أكثر
+                  </p>
+                ) : null}
+                <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">
+                  <span>الإجمالي عند الاستلام</span>
+                  <span className="text-brand">{formatPrice(grandTotal)}</span>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+              >
+                {submitting ? "جاري تأكيد الطلب…" : "تأكيد الطلب"}
+              </Button>
+              <p className="mt-3 text-center text-sm font-semibold text-neutral-500">
+                بالضغط على تأكيد الطلب هنتصل بيك لتأكيد الطلب قبل الشحن.
+              </p>
+            </aside>
+          </form>
+        )}
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+export default CheckoutPage;

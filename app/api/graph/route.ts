@@ -27,10 +27,18 @@ export async function GET(req: Request) {
 
     for (const order of orders) {
       const month = order.createdAt.getMonth();
-      let revenueForOrder = 0;
-
-      for (const item of order.orderItems) {
-        revenueForOrder += +item.product.price;
+      // Checkout COD phase: revenue is the stored merchandise subtotal
+      // (shipping excluded). Legacy orders fall back to line snapshots /
+      // current product prices times quantity.
+      let revenueForOrder = Number(order.subtotal ?? 0);
+      if (!revenueForOrder) {
+        for (const item of order.orderItems) {
+          const unitPrice =
+            item.unitPrice && item.unitPrice > 0
+              ? item.unitPrice
+              : +item.product.price;
+          revenueForOrder += unitPrice * (item.quantity ?? 1);
+        }
       }
 
       monthlyRevenue[month] = (monthlyRevenue[month] || 0) + revenueForOrder;

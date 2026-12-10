@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { CartItem } from "@/hooks/use-cart";
+import { DEFAULT_COLOR, effectivePrice } from "@/lib/variants";
 
 // Stock-guard phase: server-side variant stock reservation.
 //
@@ -15,9 +15,10 @@ import { CartItem } from "@/hooks/use-cart";
 // the other matches nothing (count === 0) and is rejected. No locks, no
 // read-then-write window.
 //
-// Variants are always resolved HERE from (product id + color + size name)
-// against the database — a variant id or stock figure sent by the browser
-// is never trusted.
+// Checkout COD phase: resolution now starts from identifiers only
+// (product id + color + size + quantity). Product title, variant and
+// unit price all come from the database here — nothing price- or
+// title-shaped sent by the browser is ever trusted (AGENTS.md rule 3).
 
 export interface StockReservation {
   variantId: string;
@@ -25,11 +26,24 @@ export interface StockReservation {
   productTitle: string;
 }
 
-export interface ResolvedCartLine {
-  item: CartItem;
+/** The only per-item data checkout accepts from the browser. */
+export interface CheckoutItemInput {
+  productId: string;
+  color?: string | null;
+  size?: string | null;
   quantity: number;
+}
+
+export interface ResolvedCartLine {
+  productId: string;
+  productTitle: string;
+  quantity: number;
+  color: string | null;
+  size: string | null;
   /** Server-resolved variant id, or null for legacy products (no variants). */
   variantId: string | null;
+  /** Server-computed unit price (variant override / discount / base). */
+  unitPrice: number;
 }
 
 type ResolveResult =
@@ -39,24 +53,32 @@ type ResolveResult =
       /** One entry per distinct variant, quantities aggregated. */
       wanted: StockReservation[];
     }
-  | { ok: false; productTitle: string };
+  | { ok: false; status: number; error: string; productTitle?: string };
 
 /**
- * Resolve every cart line to its database variant (when the product has
- * variants) and aggregate the wanted quantity per variant. A line whose
- * product HAS variants but whose (color, size) no longer resolves fails
- * the whole resolution — selling an untracked variant silently would
- * defeat the guard. Legacy products (no variants at all) carry no stock
- * figure anywhere in the schema, so they resolve to variantId = null and
- * stay outside the guard, exactly as before this phase.
+ * Resolve every checkout line against the database and aggregate the
+ * wanted quantity per variant.
+ *
+ * - Unknown product -> 400 (the cart is stale/tampered).
+ * - Product WITH variants: color+size must resolve to a real variant.
+ *   A missing color is only forgiven when the product has exactly one
+ *   variant color (the implicit size-only "Default" case). An
+ *   unresolvable combination -> 409 naming the product, because selling
+ *   an untracked variant silently would defeat the guard.
+ * - Legacy product (no variants at all): no stock figure exists anywhere
+ *   in the schema, so it stays outside the guard exactly as before, but
+ *   its size is still validated against the product's declared sizes.
  */
 export async function resolveCartLines(
-  items: CartItem[]
+  items: CheckoutItemInput[]
 ): Promise<ResolveResult> {
-  const productIds = Array.from(new Set(items.map((item) => item.id)));
+  const productIds = Array.from(new Set(items.map((item) => item.productId)));
   const products = await db.product.findMany({
     where: { id: { in: productIds } },
-    include: { variants: { include: { size: true } } },
+    include: {
+      variants: { include: { size: true } },
+      productSizes: { include: { size: true } },
+    },
   });
   const productById = new Map<string, any>(
     products.map((product: any) => [product.id, product])
@@ -66,33 +88,85 @@ export async function resolveCartLines(
   const wantedByVariant = new Map<string, StockReservation>();
 
   for (const item of items) {
-    const quantity = Math.max(1, Math.floor(item.quantity) || 1);
-    const product = productById.get(item.id);
-    const variants: any[] = product?.variants ?? [];
+    const product = productById.get(item.productId);
+    if (!product) {
+      return {
+        ok: false,
+        status: 400,
+        error:
+          "فيه منتج في سلتك لم يعد متاحًا. راجع السلة وحاول مرة أخرى.",
+      };
+    }
 
-    let variantId: string | null = null;
-    if (variants.length > 0 && item.color) {
-      const variant = variants.find(
-        (v: any) => v.color === item.color && v.size?.name === item.size
+    const quantity = item.quantity;
+    const variants: any[] = product.variants ?? [];
+    let variant: any = null;
+    let color: string | null = item.color?.trim() || null;
+    let size: string | null = item.size?.trim() || null;
+
+    if (variants.length > 0) {
+      const variantColors = Array.from(
+        new Set(variants.map((v: any) => v.color as string))
+      );
+      if (!color && variantColors.length === 1) {
+        color = variantColors[0];
+      }
+      if (!color || !size) {
+        return {
+          ok: false,
+          status: 400,
+          error: `اختر ${!color ? "اللون" : "المقاس"} لمنتج «${product.title}» قبل إتمام الطلب.`,
+          productTitle: product.title,
+        };
+      }
+      variant = variants.find(
+        (v: any) => v.color === color && v.size?.name === size
       );
       if (!variant) {
-        return { ok: false, productTitle: item.title };
+        return {
+          ok: false,
+          status: 409,
+          error: stockConflictMessage(product.title),
+          productTitle: product.title,
+        };
       }
-      const resolvedVariantId: string = variant.id;
-      variantId = resolvedVariantId;
-      const entry = wantedByVariant.get(resolvedVariantId);
+      const entry = wantedByVariant.get(variant.id);
       if (entry) {
         entry.quantity += quantity;
       } else {
-        wantedByVariant.set(resolvedVariantId, {
-          variantId: resolvedVariantId,
+        wantedByVariant.set(variant.id, {
+          variantId: variant.id,
           quantity,
-          productTitle: item.title,
+          productTitle: product.title,
         });
       }
+    } else {
+      const declaredSizes: string[] = (product.productSizes ?? [])
+        .map((ps: any) => ps.size?.name ?? ps.name)
+        .filter(Boolean);
+      if (declaredSizes.length > 0 && (!size || !declaredSizes.includes(size))) {
+        return {
+          ok: false,
+          status: 400,
+          error: `اختر مقاسًا متاحًا لمنتج «${product.title}» قبل إتمام الطلب.`,
+          productTitle: product.title,
+        };
+      }
+      // Legacy products carry no variant color; never store a color the
+      // product does not declare.
+      const declaredColors: string[] = product.colors ?? [];
+      if (!color || !declaredColors.includes(color)) color = null;
     }
 
-    lines.push({ item, quantity, variantId });
+    lines.push({
+      productId: product.id,
+      productTitle: product.title,
+      quantity,
+      color: color === DEFAULT_COLOR ? null : color,
+      size,
+      variantId: variant?.id ?? null,
+      unitPrice: effectivePrice(product, variant),
+    });
   }
 
   return { ok: true, lines, wanted: Array.from(wantedByVariant.values()) };

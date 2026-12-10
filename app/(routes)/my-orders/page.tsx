@@ -1,0 +1,168 @@
+import Link from "next/link";
+import { auth } from "@clerk/nextjs";
+import { PackageOpen, UserRound } from "lucide-react";
+
+import Footer from "@/components/footer";
+import { Button } from "@/components/ui/button";
+import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
+import { db } from "@/lib/db";
+import { formatPrice } from "@/lib/format";
+import {
+  ORDER_STATUS_BADGE_CLASSES,
+  ORDER_STATUS_LABELS,
+  effectiveOrderStatus,
+} from "@/lib/order-status";
+
+export const dynamic = "force-dynamic";
+
+// Checkout COD phase: «طلباتي» — signed-in customers see the orders that
+// were attached to their Clerk account at checkout (userId), newest
+// first. Guests get a friendly Arabic sign-in prompt; guest orders are
+// not shown here (they were placed without an account).
+const MyOrdersPage = async () => {
+  let userId: string | null = null;
+  try {
+    userId = auth()?.userId ?? null;
+  } catch {
+    userId = null;
+  }
+
+  const orders = userId
+    ? await db.order.findMany({
+        where: { userId },
+        include: { orderItems: true },
+        orderBy: { createdAt: "desc" },
+      })
+    : [];
+
+  return (
+    <div>
+      <div className="mx-auto min-h-screen max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <h1 className="text-3xl font-black lg:text-4xl">
+          طلباتي
+          <span className="mt-2 block h-1.5 w-16 bg-brand" />
+        </h1>
+
+        {!userId ? (
+          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
+            <UserRound className="h-14 w-14" />
+            <h2 className="text-2xl font-black">سجّل دخولك عشان تشوف طلباتك</h2>
+            <p className="max-w-md font-semibold text-neutral-600">
+              طلباتك اللي عملتها وانت مسجل دخول هتظهر هنا بحالتها. ولو طلبت
+              كزائر، كلمنا واتساب برقم الطلب وهنساعدك.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button
+                asChild
+                className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+              >
+                <Link href="/sign-in">تسجيل الدخول</Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-12 border-2 border-ink px-8 font-black shadow-hard"
+              >
+                <Link href="/sign-up">إنشاء حساب</Link>
+              </Button>
+            </div>
+          </div>
+        ) : orders.length === 0 ? (
+          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
+            <PackageOpen className="h-14 w-14" />
+            <h2 className="text-2xl font-black">لسه معملتش أي طلب</h2>
+            <p className="font-semibold text-neutral-600">
+              أول طلب تعمله هيظهر هنا وتقدر تتابع حالته.
+            </p>
+            <Button
+              asChild
+              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+            >
+              <Link href="/shop">ابدأ التسوق</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul className="mt-8 space-y-5">
+            {orders.map((order: any) => {
+              const status = effectiveOrderStatus(order.status);
+              const date = new Intl.DateTimeFormat("ar-EG", {
+                dateStyle: "medium",
+              }).format(new Date(order.createdAt));
+              return (
+                <li
+                  key={order.id}
+                  className="border-2 border-ink bg-white p-5 shadow-hard sm:p-6"
+                >
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <p dir="ltr" className="text-lg font-black">
+                      {order.orderNumber}
+                    </p>
+                    <span
+                      className={`inline-block rounded-full border px-2.5 py-1 text-xs font-black ${ORDER_STATUS_BADGE_CLASSES[status]}`}
+                    >
+                      {ORDER_STATUS_LABELS[status]}
+                    </span>
+                    <span className="text-sm font-semibold text-neutral-500">
+                      {date}
+                    </span>
+                    <span className="ms-auto text-lg font-black text-brand">
+                      {formatPrice(order.total)}
+                    </span>
+                  </div>
+
+                  <ul className="mt-4 space-y-2 border-t border-ink/10 pt-4">
+                    {(order.orderItems ?? []).map((item: any) => (
+                      <li
+                        key={item.id}
+                        className="flex items-start justify-between gap-4 text-sm"
+                      >
+                        <span className="font-bold">
+                          {item.productName}
+                          <span className="font-semibold text-neutral-500">
+                            {" "}
+                            —{" "}
+                            {[
+                              item.color,
+                              item.size ? `مقاس ${item.size}` : null,
+                              `× ${item.quantity ?? 1}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" / ")}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-black">
+                          {formatPrice(
+                            Number(item.unitPrice ?? 0) *
+                              (item.quantity ?? 1)
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-ink/10 pt-3 text-sm font-semibold text-neutral-600">
+                    <span>
+                      الشحن:{" "}
+                      {Number(order.shippingCost ?? 0) === 0
+                        ? "مجاني"
+                        : formatPrice(order.shippingCost)}
+                      {order.governorate ? ` — ${order.governorate}` : ""}
+                    </span>
+                    <span>
+                      الدفع:{" "}
+                      {PAYMENT_METHOD_LABELS[order.paymentMethod] ??
+                        order.paymentMethod}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+export default MyOrdersPage;

@@ -1,0 +1,133 @@
+// Checkout COD phase: shared checkout shapes + validation.
+// Used by the checkout page (inline errors) and the order API (the real
+// gate — the server re-validates everything and never trusts the client).
+
+export const EGYPTIAN_MOBILE_PATTERN = /^01\d{9}$/;
+
+export function normalizeEgyptianMobile(value: string): string {
+  return value.replace(/[\s-]/g, "");
+}
+
+export interface CheckoutCustomerInput {
+  customerName: string;
+  customerPhone: string;
+  governorate: string;
+  address: string;
+  notes?: string;
+}
+
+export type CheckoutFieldErrors = Partial<
+  Record<keyof CheckoutCustomerInput, string>
+>;
+
+/**
+ * Field-level Arabic validation shared by client and server.
+ * Governorate membership in the fixed list is checked by the caller
+ * (it needs lib/governorates); here we only require a value.
+ */
+export function validateCheckoutCustomer(
+  input: CheckoutCustomerInput
+): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+
+  const name = input.customerName?.trim() ?? "";
+  if (name.length < 2) {
+    errors.customerName = "اكتب الاسم بالكامل.";
+  } else if (name.length > 80) {
+    errors.customerName = "الاسم طويل جدًا.";
+  }
+
+  const phone = normalizeEgyptianMobile(input.customerPhone ?? "");
+  if (!EGYPTIAN_MOBILE_PATTERN.test(phone)) {
+    errors.customerPhone =
+      "اكتب رقم موبايل مصري صحيح من 11 رقم ويبدأ بـ 01.";
+  }
+
+  if (!input.governorate?.trim()) {
+    errors.governorate = "اختر المحافظة.";
+  }
+
+  const address = input.address?.trim() ?? "";
+  if (address.length < 5) {
+    errors.address = "اكتب العنوان بالتفصيل (المنطقة والشارع ورقم العمارة).";
+  } else if (address.length > 300) {
+    errors.address = "العنوان طويل جدًا.";
+  }
+
+  if ((input.notes?.trim().length ?? 0) > 500) {
+    errors.notes = "الملاحظات طويلة جدًا.";
+  }
+
+  return errors;
+}
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cod: "الدفع عند الاستلام",
+  online: "دفع أونلاين",
+};
+
+/** Round money to piasters so stored totals never carry float dust. */
+export function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+// Unambiguous alphabet (no 0/O, 1/I) for human-readable order numbers.
+const ORDER_NUMBER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** e.g. ZAYY-7K4P9Q — generated on the server only. */
+export function generateOrderNumber(): string {
+  let suffix = "";
+  const bytes = new Uint8Array(6);
+  globalThis.crypto.getRandomValues(bytes);
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += ORDER_NUMBER_ALPHABET[bytes[i] % ORDER_NUMBER_ALPHABET.length];
+  }
+  return `ZAYY-${suffix}`;
+}
+
+export interface PlacedOrderSummary {
+  orderNumber: string;
+  status: string;
+  paymentMethod: string;
+  governorate: string;
+  subtotal: number;
+  shippingCost: number;
+  total: number;
+  items: Array<{
+    productName: string;
+    color: string | null;
+    size: string | null;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+}
+
+/**
+ * The only order shape ever returned to the browser after checkout:
+ * enough for the confirmation page, no customer PII echoed back.
+ */
+export function toPlacedOrderSummary(order: any): PlacedOrderSummary {
+  return {
+    orderNumber: order.orderNumber,
+    status: order.status ?? "pending_confirmation",
+    paymentMethod: order.paymentMethod ?? "cod",
+    governorate: order.governorate ?? "",
+    subtotal: Number(order.subtotal ?? 0),
+    shippingCost: Number(order.shippingCost ?? 0),
+    total: Number(order.total ?? 0),
+    items: (order.orderItems ?? []).map((item: any) => ({
+      productName: item.productName,
+      color: item.color ?? null,
+      size: item.size ?? null,
+      quantity: item.quantity ?? 1,
+      unitPrice: Number(item.unitPrice ?? 0),
+      lineTotal: roundMoney(
+        Number(item.unitPrice ?? 0) * (item.quantity ?? 1)
+      ),
+    })),
+  };
+}
+
+/** sessionStorage key holding the just-placed order for /checkout/confirmation. */
+export const LAST_ORDER_STORAGE_KEY = "zayy-last-order";

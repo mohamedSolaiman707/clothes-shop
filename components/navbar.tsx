@@ -55,7 +55,13 @@ const NavBar = async () => {
           <div className="flex items-center">
             <NavbarActions />
             {user ? (
-              <div className="ms-2">
+              <div className="ms-2 flex items-center gap-3">
+                <Link
+                  href="/my-orders"
+                  className="hidden font-black transition hover:text-brand md:block"
+                >
+                  طلباتي
+                </Link>
                 <UserButton
                   afterSignOutUrl="/"
                   appearance={{

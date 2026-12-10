@@ -4,11 +4,7 @@ import useCart from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import axios from "axios";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
-import LoadingDots from "./loading-dots";
-import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 
 type ShippingRateItem = {
@@ -16,32 +12,20 @@ type ShippingRateItem = {
   price: number;
 };
 
+// Checkout COD phase: the cart no longer calls any payment endpoint and
+// never bounces guests to sign-in. «إتمام الطلب» validates the governorate
+// inline, persists it with the cart, and carries it into /checkout where
+// the order is placed (guest or signed-in) with cash on delivery. Prices
+// shown here are display-only — the server recomputes everything.
 const Summary = () => {
-  const [loading, setLoading] = useState<boolean>(false);
-
-  const { userId } = useAuth();
   const router = useRouter();
-
-  const searchParams = useSearchParams();
   const items = useCart((state) => state.items);
-  const removeAllCart = useCart((state) => state.removeAllCart);
+  const selectedGovernorate = useCart((state) => state.governorate);
+  const setGovernorate = useCart((state) => state.setGovernorate);
 
-  // Phase 2: shipping by governorate (display only — the final shipping
-  // cost is recalculated on the server when ordering is built in Phase 3).
   const [rates, setRates] = useState<ShippingRateItem[]>([]);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(0);
-  const [selectedGovernorate, setSelectedGovernorate] = useState("");
-
-  useEffect(() => {
-    if (searchParams.get("success")) {
-      toast.success("تم الدفع بنجاح.");
-      removeAllCart();
-    }
-
-    if (searchParams.get("canceled")) {
-      toast.error("حدث خطأ ما.");
-    }
-  }, [searchParams, removeAllCart]);
+  const [governorateError, setGovernorateError] = useState("");
 
   useEffect(() => {
     const fetchShipping = async () => {
@@ -58,7 +42,7 @@ const Summary = () => {
   }, []);
 
   const totalPrice = items.reduce((total, item) => {
-    return total + Number(item.totalPrice);
+    return total + Number(item.totalPrice ?? 0);
   }, 0);
 
   const selectedRate = rates.find(
@@ -73,33 +57,16 @@ const Summary = () => {
     : selectedRate.price;
   const grandTotal = totalPrice + shippingPrice;
 
-  const onCheckout = async () => {
-    setLoading(true);
-    if (!userId) {
-      setLoading(false);
-      return router.push("/sign-in");
+  const onCheckout = () => {
+    if (!selectedGovernorate) {
+      setGovernorateError("اختر محافظة الشحن الأول عشان نكمل الطلب.");
+      document
+        .getElementById("governorate")
+        ?.focus({ preventScroll: false });
+      return;
     }
-    try {
-      const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/checkout`,
-        {
-          items,
-        }
-      );
-      window.location = response.data.url;
-    } catch (error: any) {
-      // Stock-guard phase: a 409 means a cart line sold out between
-      // adding it and checking out — show the server's Arabic message
-      // (it names the product) instead of failing silently.
-      const serverMessage = error?.response?.data?.error;
-      if (error?.response?.status === 409 && serverMessage) {
-        toast.error(serverMessage);
-      } else {
-        toast.error("حدث خطأ أثناء إتمام الشراء. حاول مرة أخرى.");
-      }
-    } finally {
-      setLoading(false);
-    }
+    setGovernorateError("");
+    router.push("/checkout");
   };
 
   return (
@@ -113,9 +80,15 @@ const Summary = () => {
           <select
             id="governorate"
             name="governorate"
-            className="flex h-11 w-full border-2 border-ink bg-white px-3 py-2 text-sm font-bold"
+            aria-invalid={!!governorateError}
+            className={`flex h-11 w-full border-2 bg-white px-3 py-2 text-sm font-bold ${
+              governorateError ? "border-red-600" : "border-ink"
+            }`}
             value={selectedGovernorate}
-            onChange={(e) => setSelectedGovernorate(e.target.value)}
+            onChange={(e) => {
+              setGovernorate(e.target.value);
+              if (e.target.value) setGovernorateError("");
+            }}
           >
             <option value="">اختر المحافظة</option>
             {rates.map((rate) => (
@@ -124,6 +97,11 @@ const Summary = () => {
               </option>
             ))}
           </select>
+          {governorateError ? (
+            <p role="alert" className="text-sm font-bold text-red-600">
+              {governorateError}
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center justify-between">
           <div className="text-base font-bold">المجموع الفرعي</div>
@@ -154,13 +132,15 @@ const Summary = () => {
             {formatPrice(grandTotal)}
           </p>
         </div>
+        <p className="text-sm font-semibold text-neutral-500">
+          الدفع عند الاستلام — الإجمالي النهائي بيتأكد وقت تأكيد الطلب.
+        </p>
       </div>
       <Button
-        disabled={loading}
         onClick={onCheckout}
         className="w-full mt-6 h-12 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white"
       >
-        {loading ? <LoadingDots /> : "إتمام الشراء"}
+        إتمام الطلب
       </Button>
     </div>
   );

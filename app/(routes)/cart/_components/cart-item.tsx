@@ -20,11 +20,11 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
   };
 
   const onRemove = () => {
-    cart.removeItem(data);
+    cart.removeItem(data, { showToast: false });
   };
 
   const onAdd = () => {
-    cart.addItem(data);
+    cart.addItem(data, 1, { showToast: false });
   };
 
   return (
