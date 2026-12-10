@@ -5,11 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { useUser } from "@clerk/nextjs";
 import { Banknote, CreditCard, ShoppingBag } from "lucide-react";
 
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
+import useDeliveryDetails from "@/hooks/use-delivery-details";
+import {
+  isValidDeliveryDetails,
+  normalizeDeliveryDetails,
+} from "@/lib/delivery-details";
 import {
   LAST_ORDER_STORAGE_KEY,
   validateCheckoutCustomer,
@@ -50,6 +56,14 @@ const CheckoutPage = () => {
   });
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
+  // Saved-address phase: saved delivery details (account mirror or
+  // guest localStorage) prefill the form. Fields the customer has
+  // already touched in this session are never overwritten, even if
+  // the account copy arrives after they started typing.
+  const { isSignedIn, user } = useUser();
+  const savedDetails = useDeliveryDetails((state) => state.details);
+  const touchedFieldsRef = useRef<Set<string>>(new Set());
   // One key per checkout attempt: kept across retries of this page so a
   // lost response / double submit can never create a duplicate order.
   const idempotencyKeyRef = useRef<string>("");
@@ -58,6 +72,31 @@ const CheckoutPage = () => {
   }
 
   useEffect(() => setIsMounted(true), []);
+
+  // Prefill from saved details whenever they become available (local
+  // guest copy instantly, account copy after profile-sync fetches).
+  // Untouched fields follow the saved copy; touched fields are the
+  // customer's own typing and always win. The prefilled governorate
+  // goes through setGovernorate exactly like a manual selection, so
+  // the shipping calculation below reacts identically.
+  useEffect(() => {
+    if (!savedDetails || !isValidDeliveryDetails(savedDetails)) return;
+    const touched = touchedFieldsRef.current;
+
+    setForm((current) => {
+      const next = { ...current };
+      if (!touched.has("customerName")) next.customerName = savedDetails.name;
+      if (!touched.has("customerPhone"))
+        next.customerPhone = savedDetails.phone;
+      if (!touched.has("address")) next.address = savedDetails.address;
+      return next;
+    });
+    if (!touched.has("governorate")) {
+      setGovernorate(savedDetails.governorate);
+    }
+    setPrefilled(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedDetails]);
 
   useEffect(() => {
     axios
@@ -85,6 +124,7 @@ const CheckoutPage = () => {
   const grandTotal = subtotal + shippingCost;
 
   const updateField = (field: keyof typeof form, value: string) => {
+    touchedFieldsRef.current.add(field);
     setForm((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   };
@@ -124,6 +164,27 @@ const CheckoutPage = () => {
           quantity: item.quantity,
         })),
       });
+
+      // Saved-address phase: remember these delivery details for the
+      // next order (account when signed in, this device when guest).
+      // Fire-and-forget — a failed save must never fail or block an
+      // order that already succeeded.
+      const submittedDetails = normalizeDeliveryDetails({
+        name: form.customerName,
+        phone: form.customerPhone,
+        governorate,
+        address: form.address,
+      });
+      if (isValidDeliveryDetails(submittedDetails)) {
+        if (isSignedIn && user?.id) {
+          useDeliveryDetails
+            .getState()
+            .setAccountDetails(user.id, submittedDetails);
+          axios.put("/api/profile", submittedDetails).catch(() => {});
+        } else {
+          useDeliveryDetails.getState().setGuestDetails(submittedDetails);
+        }
+      }
 
       try {
         sessionStorage.setItem(
@@ -181,6 +242,11 @@ const CheckoutPage = () => {
           >
             <section className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-7">
               <h2 className="text-xl font-black">بيانات التوصيل</h2>
+              {prefilled ? (
+                <p className="mt-2 text-sm font-bold text-brand">
+                  بياناتك المحفوظة جاهزة — راجعها وعدّل أي حاجة قبل التأكيد.
+                </p>
+              ) : null}
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <label htmlFor="customerName" className="font-bold">
@@ -233,6 +299,7 @@ const CheckoutPage = () => {
                     className={inputClass(fieldErrors.governorate)}
                     value={governorate}
                     onChange={(e) => {
+                      touchedFieldsRef.current.add("governorate");
                       setGovernorate(e.target.value);
                       setFieldErrors((current) => ({
                         ...current,

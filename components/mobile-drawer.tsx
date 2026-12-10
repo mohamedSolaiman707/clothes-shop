@@ -216,6 +216,15 @@ const MobileDrawer = () => {
                 <span>طلباتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
               </Link>
+              {/* Saved-address phase: saved delivery details. */}
+              <Link
+                href="/profile"
+                onClick={onClose}
+                className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+              >
+                <span>بياناتي</span>
+                <ChevronLeft className="h-4 w-4 text-brand" />
+              </Link>
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 pt-0.5">

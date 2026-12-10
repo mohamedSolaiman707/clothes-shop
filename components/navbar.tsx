@@ -58,6 +58,13 @@ const NavBar = async () => {
                 >
                   طلباتي
                 </Link>
+                {/* Saved-address phase: saved delivery details. */}
+                <Link
+                  href="/profile"
+                  className="hidden font-black transition hover:text-brand md:block"
+                >
+                  بياناتي
+                </Link>
                 <UserButton
                   appearance={{
                     elements: {

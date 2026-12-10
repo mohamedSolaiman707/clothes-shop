@@ -64,6 +64,23 @@ model Favorite {
   @@index([productId])
 }
 
+// Saved-address phase: one primary delivery address per signed-in
+// customer («بياناتي»), so returning customers don't retype
+// name/phone/governorate/address every order. Guests keep the same
+// details in browser localStorage instead (hooks/use-delivery-details)
+// and they migrate here on sign-in if the account has none saved.
+model CustomerProfile {
+  id          String   @id @default(cuid()) @map("_id")
+  // Clerk user id of the account these delivery details belong to.
+  userId      String   @unique
+  name        String
+  phone       String
+  governorate String
+  address     String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+}
+
 // Phase 1: one row per (color x size) combination of a product.
 // Each variant carries its own SKU, an optional price override
 // (null = inherit the product base price) and an independent stock quantity.
