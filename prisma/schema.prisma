@@ -42,6 +42,26 @@ model Product {
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
   OrderItem OrderItem[]
+  favorites Favorite[]
+}
+
+// Wishlist phase: one saved product on a signed-in customer's account.
+// Guests keep favorites in browser localStorage instead (see
+// hooks/use-favorites.tsx) and they merge into rows here on sign-in.
+// Product-level only (no variant) — size/color are chosen at purchase.
+// Cascade: deleting a product removes it from every wishlist, so a
+// deleted product can never break the favorites page/API.
+model Favorite {
+  id        String   @id @default(cuid()) @map("_id")
+  // Clerk user id of the account that saved the product.
+  userId    String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+  @@index([productId])
 }
 
 // Phase 1: one row per (color x size) combination of a product.

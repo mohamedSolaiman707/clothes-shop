@@ -18,6 +18,7 @@ import {
   AccordionTrigger,
 } from "../ui/accordion";
 import useCart from "@/hooks/use-cart";
+import FavoriteButton from "@/components/favorite-button";
 import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_COLOR,
@@ -355,14 +356,18 @@ const Info: React.FC<InfoProps> = ({
         </div>
 
         <div ref={ctaRef} className="mt-6 lg:mt-8">
-          <Button
-            disabled={!size}
-            onClick={onAddToCart}
-            className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
-          >
-            أضف إلى السلة
-            <ShoppingCart size={20} className="ms-2" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              disabled={!size}
+              onClick={onAddToCart}
+              className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+            >
+              أضف إلى السلة
+              <ShoppingCart size={20} className="ms-2" />
+            </Button>
+            {/* Wishlist phase: save for later, beside the CTA. */}
+            <FavoriteButton productId={data.id} variant="page" />
+          </div>
           {/* Quick-fixes phase: explain the disabled button. */}
           {!size && (
             <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>
@@ -491,14 +496,18 @@ const Info: React.FC<InfoProps> = ({
       )}
 
       <div ref={ctaRef} className="mt-6 lg:mt-8">
-        <Button
-          disabled={!selectedVariant || selectedVariant.stock <= 0}
-          onClick={onAddVariantToCart}
-          className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
-        >
-          أضف إلى السلة
-          <ShoppingCart size={20} className="ms-2" />
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            disabled={!selectedVariant || selectedVariant.stock <= 0}
+            onClick={onAddVariantToCart}
+            className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+          >
+            أضف إلى السلة
+            <ShoppingCart size={20} className="ms-2" />
+          </Button>
+          {/* Wishlist phase: save for later, beside the CTA. */}
+          <FavoriteButton productId={data.id} variant="page" />
+        </div>
         {/* Quick-fixes phase: explain the disabled button. */}
         {!selectedVariant && (
           <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>

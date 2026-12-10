@@ -6,6 +6,7 @@ import { Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
 import { DEFAULT_COLOR } from "@/lib/variants";
+import FavoriteButton from "@/components/favorite-button";
 
 interface ProductCard {
   data: Product;
@@ -96,6 +97,13 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             </span>
           )}
         </div>
+
+        {/* Wishlist phase: heart toggle, opposite corner from the
+            sticker badges; tapping it never opens the product. */}
+        <FavoriteButton
+          productId={data.id}
+          className="absolute top-2 end-2 z-20 sm:top-3 sm:end-3"
+        />
 
         {/* Hover CTA bar */}
         <div

@@ -1,0 +1,209 @@
+import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+
+import { db } from "@/lib/db";
+
+// Wishlist phase: account favorites («المفضلة») for signed-in customers.
+// Guests keep favorites in browser localStorage (hooks/use-favorites.tsx)
+// and merge them here on sign-in via POST { productIds: [...] }.
+//
+// Security contract (AGENTS.md rules 2-3): every handler requires a
+// Clerk session (401 JSON for guests), the browser sends product IDs
+// only, and product details/prices always come from the database —
+// nothing price-like from the client is ever trusted or stored.
+
+const MAX_MERGE_IDS = 200;
+
+// NOTE: the generated Prisma client in this environment predates the
+// Favorite model (prisma generate runs on Mo's machine as part of the
+// merge steps), so the delegate is accessed through this minimal typed
+// view instead of `db.favorite` directly. Runtime behavior is identical
+// once the client is regenerated; the shapes below mirror schema.prisma.
+interface FavoriteRow {
+  id: string;
+  userId: string;
+  productId: string;
+  createdAt: Date;
+  product: unknown;
+}
+
+interface FavoriteDelegate {
+  findMany: (args: unknown) => Promise<FavoriteRow[]>;
+  createMany: (args: unknown) => Promise<{ count: number }>;
+  deleteMany: (args: unknown) => Promise<{ count: number }>;
+}
+
+const favorites = (db as unknown as { favorite: FavoriteDelegate }).favorite;
+
+// Same product shape the storefront cards already consume
+// (GET /api/product): variants with size names + legacy productSizes,
+// so price/discount/stock shown on /favorites are always current.
+const productInclude = {
+  variants: { include: { size: { select: { name: true } } } },
+  productSizes: true,
+};
+
+async function requireUserId(): Promise<string | null> {
+  try {
+    return (await auth())?.userId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function unauthorized() {
+  return NextResponse.json(
+    { error: "سجّل دخولك عشان توصل لمفضلتك." },
+    { status: 401 }
+  );
+}
+
+/** Full account list, newest first, with fresh product details.
+ *  Rows whose product was deleted are pruned instead of erroring
+ *  (the schema cascades on delete; this also covers legacy orphans). */
+async function listFavorites(userId: string) {
+  const rows = await favorites.findMany({
+    where: { userId },
+    include: { product: { include: productInclude } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const alive = rows.filter((row) => row.product);
+  const orphanIds = rows
+    .filter((row) => !row.product)
+    .map((row) => row.productId);
+  if (orphanIds.length > 0) {
+    await favorites.deleteMany({
+      where: { userId, productId: { in: orphanIds } },
+    });
+  }
+
+  return {
+    productIds: alive.map((row) => row.productId),
+    products: alive.map((row) => row.product),
+  };
+}
+
+export async function GET() {
+  const userId = await requireUserId();
+  if (!userId) return unauthorized();
+
+  try {
+    return NextResponse.json(await listFavorites(userId));
+  } catch (error) {
+    console.log("[FAVORITES_GET]", error);
+    return NextResponse.json(
+      { error: "حصلت مشكلة واحنا بنجيب المفضلة. حاول مرة أخرى." },
+      { status: 500 }
+    );
+  }
+}
+
+// POST { productId }          → save one product (idempotent)
+// POST { productIds: [...] }  → merge guest favorites on sign-in (dedupe)
+export async function POST(req: Request) {
+  const userId = await requireUserId();
+  if (!userId) return unauthorized();
+
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { error: "بيانات غير صالحة. حدّث الصفحة وحاول مرة أخرى." },
+      { status: 400 }
+    );
+  }
+
+  const rawIds: unknown[] = Array.isArray(body?.productIds)
+    ? body.productIds
+    : typeof body?.productId === "string"
+      ? [body.productId]
+      : [];
+
+  const requestedIds = Array.from(
+    new Set(
+      rawIds
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    )
+  ).slice(0, MAX_MERGE_IDS);
+
+  if (requestedIds.length === 0) {
+    return NextResponse.json(
+      { error: "اختر منتجًا صالحًا." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    // Only products that actually exist can be favorited — stale guest
+    // IDs (deleted products) are silently dropped during merge.
+    const existing = await db.product.findMany({
+      where: { id: { in: requestedIds } },
+      select: { id: true },
+    });
+    const existingIds = new Set(
+      existing.map((p: { id: string }) => p.id)
+    );
+
+    if (existingIds.size === 0) {
+      return NextResponse.json(
+        { error: "المنتج ده مش موجود." },
+        { status: 404 }
+      );
+    }
+
+    await favorites.createMany({
+      data: requestedIds
+        .filter((id) => existingIds.has(id))
+        .map((productId) => ({ userId, productId })),
+      skipDuplicates: true,
+    });
+
+    return NextResponse.json(await listFavorites(userId));
+  } catch (error) {
+    console.log("[FAVORITES_POST]", error);
+    return NextResponse.json(
+      { error: "حصلت مشكلة واحنا بنحفظ في المفضلة. حاول مرة أخرى." },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE /api/favorites?productId=... (body { productId } also accepted)
+export async function DELETE(req: Request) {
+  const userId = await requireUserId();
+  if (!userId) return unauthorized();
+
+  let productId = new URL(req.url).searchParams.get("productId")?.trim() ?? "";
+  if (!productId) {
+    try {
+      const body = await req.json();
+      if (typeof body?.productId === "string") {
+        productId = body.productId.trim();
+      }
+    } catch {
+      // No/invalid body — handled by the check below.
+    }
+  }
+
+  if (!productId) {
+    return NextResponse.json(
+      { error: "اختر منتجًا صالحًا." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await favorites.deleteMany({ where: { userId, productId } });
+    return NextResponse.json(await listFavorites(userId));
+  } catch (error) {
+    console.log("[FAVORITES_DELETE]", error);
+    return NextResponse.json(
+      { error: "حصلت مشكلة واحنا بنشيل من المفضلة. حاول مرة أخرى." },
+      { status: 500 }
+    );
+  }
+}

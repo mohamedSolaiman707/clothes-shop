@@ -5,13 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton, useUser } from "@clerk/nextjs";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, Heart, X } from "lucide-react";
 
 import { STORE_NAME } from "@/lib/brand";
 import { getCategories } from "@/lib/apiCalls";
 import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Category } from "@/types";
 import NavbarSearch from "./navbar-search";
+import useFavorites from "@/hooks/use-favorites";
 
 // Phase (mobile drawer): rebuilt storefront drawer content. The old drawer
 // was a near-empty black panel (search + 3 links); this fills it with the
@@ -47,6 +48,7 @@ const MobileDrawer = () => {
   const pathname = usePathname();
   const onClose = useMobileSidebar((state) => state.onClose);
   const { isLoaded, isSignedIn, user } = useUser();
+  const favoritesCount = useFavorites((state) => state.ids.length);
 
   const [categories, setCategories] = useState<Category[]>([]);
 
@@ -127,6 +129,28 @@ const MobileDrawer = () => {
               </Link>
             );
           })}
+          {/* Wishlist phase: favorites with live count. */}
+          <Link
+            href="/favorites"
+            onClick={onClose}
+            className="flex items-center justify-between border-b border-paper/10 py-2.5"
+          >
+            <span
+              className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
+                isRouteActive("/favorites")
+                  ? "underline decoration-brand decoration-[3px] underline-offset-4"
+                  : ""
+              }`}
+            >
+              <Heart className="h-5 w-5 text-brand" strokeWidth={2.4} />
+              المفضلة
+            </span>
+            {favoritesCount > 0 ? (
+              <span className="flex h-6 min-w-6 items-center justify-center bg-brand px-1.5 text-xs font-black text-white">
+                {favoritesCount}
+              </span>
+            ) : null}
+          </Link>
           {isAdmin ? (
             <Link
               href="/admin"

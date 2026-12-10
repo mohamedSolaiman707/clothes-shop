@@ -1,5 +1,6 @@
 import NavBar from "@/components/navbar";
 import Marquee from "@/components/marquee";
+import FavoritesSync from "@/components/favorites-sync";
 
 const layout = ({ children }: { children: React.ReactNode }) => {
   return (
@@ -10,6 +11,8 @@ const layout = ({ children }: { children: React.ReactNode }) => {
       <div className="min-h-screen w-full bg-paper text-ink">
         <Marquee />
         <NavBar />
+        {/* Wishlist phase: guest→account favorites merge on sign-in. */}
+        <FavoritesSync />
         {children}
       </div>
     </>
