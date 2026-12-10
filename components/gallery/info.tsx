@@ -18,7 +18,7 @@ import {
   AccordionTrigger,
 } from "../ui/accordion";
 import useCart from "@/hooks/use-cart";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_COLOR,
   colorOptionsFor,
@@ -96,17 +96,39 @@ const ProductAccordion = ({ description }: { description?: string }) => (
   </Accordion>
 );
 
-/** Design phase: sticky add-to-cart bar, mobile only. */
+/** Correct Arabic plural for a remaining-stock count:
+ *  1 قطعة واحدة، 2 قطعتين، 3–10 قطع، 11+ قطعة. */
+const stockPhrase = (count: number): string =>
+  count === 1
+    ? "قطعة واحدة"
+    : count === 2
+    ? "قطعتين"
+    : count <= 10
+    ? `${count} قطع`
+    : `${count} قطعة`;
+
+/** Design phase: sticky add-to-cart bar, mobile only. Hidden while the
+ *  main in-flow CTA is on screen so the button never appears twice;
+ *  slides in once the shopper scrolls past it. */
 const StickyBar = ({
   price,
   disabled,
   onClick,
+  visible = true,
 }: {
   price: number;
   disabled: boolean;
   onClick: () => void;
+  visible?: boolean;
 }) => (
-  <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+  <div
+    aria-hidden={!visible}
+    className={`fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 transition-[transform,visibility] duration-300 ${
+      visible
+        ? "visible translate-y-0"
+        : "invisible translate-y-full pointer-events-none"
+    }`}
+  >
     <div className="font-black text-base whitespace-nowrap">
       {formatPrice(price)}
     </div>
@@ -133,21 +155,21 @@ const QuantitySelector = ({
 }) => (
   <div>
     <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">الكمية</span>
-    <div className="inline-flex items-center border-2 border-ink bg-white">
+    <div className="flex w-[140px] items-center justify-between border-2 border-ink bg-white">
       <button
         type="button"
         aria-label="إنقاص الكمية"
-        className="w-10 h-11 flex items-center justify-center font-black disabled:opacity-30"
+        className="w-11 h-11 shrink-0 flex items-center justify-center font-black disabled:opacity-30"
         disabled={value <= 1}
         onClick={() => onChange(value - 1)}
       >
         <Minus size={18} />
       </button>
-      <span className="w-10 text-center font-black">{value}</span>
+      <span className="flex-1 text-center font-black">{value}</span>
       <button
         type="button"
         aria-label="زيادة الكمية"
-        className="w-10 h-11 flex items-center justify-center font-black disabled:opacity-30"
+        className="w-11 h-11 shrink-0 flex items-center justify-center font-black disabled:opacity-30"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
@@ -184,6 +206,22 @@ const Info: React.FC<InfoProps> = ({
   const [selectedSizeId, setSelectedSizeId] = useState<string>("");
   // Design phase: chosen quantity (bounded by stock where applicable).
   const [quantity, setQuantity] = useState(1);
+
+  // Sticky bar vs main CTA: hide the bar while the in-flow button is in
+  // the viewport (no duplicate «أضف إلى السلة»). Defaults to bar-visible;
+  // the observer corrects it on mount. No JS/observer = current behavior.
+  const ctaRef = useRef<HTMLDivElement>(null);
+  const [ctaInView, setCtaInView] = useState(false);
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setCtaInView(entry.isIntersecting),
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const variantsForColor = variants.filter((v) => v.color === selectedColor);
   const selectedVariant = findVariant(variants, selectedColor, selectedSizeId);
@@ -248,18 +286,16 @@ const Info: React.FC<InfoProps> = ({
   const priceBlock = (
     <div className="mt-2 lg:mt-3">
       {data.finalPrice && data.finalPrice > 0 ? (
-        <div>
-          <div className="flex items-center gap-3">
-            <span className="text-neutral-400 line-through font-bold">
-              {formatPrice(data?.price)}
-            </span>
-            <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
-              خصم {data?.discount}%
-            </span>
-          </div>
-          <p className="text-2xl font-black text-brand mt-1 lg:text-3xl">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p className="text-2xl font-black text-brand leading-none lg:text-3xl">
             {formatPrice(data.finalPrice)}
           </p>
+          <span className="text-base text-neutral-400 line-through font-bold lg:text-lg">
+            {formatPrice(data?.price)}
+          </span>
+          <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
+            خصم {data?.discount}%
+          </span>
         </div>
       ) : (
         <p className="text-2xl font-black lg:text-3xl">{formatPrice(data?.price)}</p>
@@ -318,7 +354,7 @@ const Info: React.FC<InfoProps> = ({
           />
         </div>
 
-        <div className="mt-6 lg:mt-8">
+        <div ref={ctaRef} className="mt-6 lg:mt-8">
           <Button
             disabled={!size}
             onClick={onAddToCart}
@@ -335,6 +371,7 @@ const Info: React.FC<InfoProps> = ({
           price={legacyUnitPrice}
           disabled={!size}
           onClick={onAddToCart}
+          visible={!ctaInView}
         />
       </div>
     );
@@ -354,15 +391,15 @@ const Info: React.FC<InfoProps> = ({
         {data.title}
       </h1>
       {variantPrice !== null ? (
-        <div className="mt-2 lg:mt-3">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:mt-3">
+          <p className="text-2xl font-black leading-none lg:text-3xl">
+            {formatPrice(variantPrice)}
+          </p>
           {variantPrice !== Number(data.price) && (
-            <span className="text-neutral-400 line-through font-bold">
+            <span className="text-base text-neutral-400 line-through font-bold lg:text-lg">
               {formatPrice(data.price)}
             </span>
           )}
-          <p className="text-2xl font-black mt-1 lg:text-3xl">
-            {formatPrice(variantPrice)}
-          </p>
         </div>
       ) : (
         priceBlock
@@ -428,12 +465,11 @@ const Info: React.FC<InfoProps> = ({
         {selectedVariant &&
           (selectedVariant.stock > 2 ? (
             <p className="mt-2 text-sm font-bold text-green-700 lg:mt-3">
-              متوفر — باقي {selectedVariant.stock} قطعة
+              متوفر — باقي {stockPhrase(selectedVariant.stock)}
             </p>
           ) : selectedVariant.stock > 0 ? (
             <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
-              بسرعة! باقي {selectedVariant.stock}{" "}
-              {selectedVariant.stock === 1 ? "قطعة" : "قطعتين"} بس
+              بسرعة! باقي {stockPhrase(selectedVariant.stock)} بس
             </p>
           ) : (
             <p className="mt-2 text-sm font-bold text-red-600 lg:mt-3">نفدت الكمية</p>
@@ -450,7 +486,7 @@ const Info: React.FC<InfoProps> = ({
         </div>
       )}
 
-      <div className="mt-6 lg:mt-8">
+      <div ref={ctaRef} className="mt-6 lg:mt-8">
         <Button
           disabled={!selectedVariant || selectedVariant.stock <= 0}
           onClick={onAddVariantToCart}
@@ -467,6 +503,7 @@ const Info: React.FC<InfoProps> = ({
         price={stickyPrice}
         disabled={!selectedVariant || selectedVariant.stock <= 0}
         onClick={onAddVariantToCart}
+        visible={!ctaInView}
       />
     </div>
   );

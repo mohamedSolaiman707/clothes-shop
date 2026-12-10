@@ -4,7 +4,10 @@ import Marquee from "@/components/marquee";
 const layout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
-      <div className="min-h-full h-full w-full bg-paper text-ink">
+      {/* min-h-screen (not h-full): the paper background must grow with
+          the content — h-full capped it at viewport height and anything
+          below the fold sat on the white body background (visible seam). */}
+      <div className="min-h-screen w-full bg-paper text-ink">
         <Marquee />
         <NavBar />
         {children}

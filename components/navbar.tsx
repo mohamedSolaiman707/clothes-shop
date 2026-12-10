@@ -1,5 +1,8 @@
+import Image from "next/image";
+import Link from "next/link";
 import Container from "./ui/container";
 import Wordmark from "./wordmark";
+import { STORE_NAME } from "@/lib/brand";
 import NavbarActions from "./navbar-actions";
 import {
   SignInButton,
@@ -23,6 +26,25 @@ const NavBar = async () => {
           <MobileSidebar contentClassName="bg-ink text-paper p-0 pt-0 [&>button]:hidden">
             <MobileDrawer />
           </MobileSidebar>
+          {/* Mobile brand: compact Z mark + wordmark (desktop uses the
+              Wordmark + nav block below, unchanged). */}
+          <Link
+            href="/"
+            aria-label={STORE_NAME}
+            className="flex shrink-0 items-center gap-2 md:hidden"
+          >
+            <Image
+              src="/logo.png"
+              alt={STORE_NAME}
+              width={32}
+              height={32}
+              className="rounded-sm border-2 border-ink"
+            />
+            <span className="flex items-center gap-1.5 text-xl font-black leading-none tracking-tight">
+              {STORE_NAME}
+              <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
+            </span>
+          </Link>
           <div className="flex items-center gap-4 max-md:hidden">
             <Wordmark />
             <NavItem />
