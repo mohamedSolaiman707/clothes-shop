@@ -134,15 +134,23 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
         </div>
       ))}
 
-      {/* Readability scrim over any image, kept in the streetwear palette. */}
-      <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-ink/85 via-ink/30 to-ink/20" />
+      {/* Readability scrim over any image, kept in the streetwear palette.
+          Header-categories phase: the bottom of the frame is now much
+          darker because the text block lives there (see below), so copy
+          reads cleanly over any banner — person or flat-lay — while the
+          top of the frame stays almost clear for the subject's face. */}
+      <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-ink/95 via-ink/55 via-45% to-ink/5" />
 
       {/* Per-slide overlay: billboard label (or the store name), the brand
           tagline and the shop CTA. Keyed by index so it re-animates on
-          every slide change. */}
+          every slide change. Anchored to the BOTTOM of the frame (above
+          the dots) instead of the centre: banner subjects occupy the
+          upper/side area, so centred copy landed on the model's face.
+          Bottom-anchored copy + the stronger bottom scrim keeps the
+          headline off the subject and readable on every banner type. */}
       <div
         key={index}
-        className="absolute inset-0 z-30 flex flex-col justify-center items-center text-center gap-y-3 sm:gap-y-6 px-4 animate-hero-text"
+        className="absolute inset-0 z-30 flex flex-col justify-end items-center text-center gap-y-2.5 sm:gap-y-5 px-4 pb-14 sm:pb-16 lg:pb-20 animate-hero-text"
       >
         <span className="bg-brand text-white text-xs sm:text-sm font-black px-3 py-1 border-2 border-ink -rotate-2">
           تشكيلة جديدة
@@ -150,7 +158,7 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
         <h1 className="font-black text-paper text-3xl sm:text-6xl lg:text-7xl leading-tight drop-shadow-[4px_4px_0_rgba(10,10,10,0.9)]">
           {headline}
         </h1>
-        <p className="text-paper font-bold text-sm sm:text-xl">
+        <p className="text-paper font-bold text-sm sm:text-xl drop-shadow-[2px_2px_0_rgba(10,10,10,0.9)]">
           {STORE_TAGLINE}
         </p>
         <Link

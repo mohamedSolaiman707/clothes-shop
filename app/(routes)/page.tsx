@@ -1,4 +1,4 @@
-import CategoryTile from "@/components/category-tile";
+import CategoryTile, { AllProductsTile } from "@/components/category-tile";
 import Footer from "@/components/footer";
 import HeroSlider from "@/components/hero-slider";
 import Reveal from "@/components/reveal";
@@ -125,17 +125,52 @@ const HomePage = async () => {
       )}
 
       {category.length > 0 && (
-        <section className={sectionPadClass}>
+        // Header-categories phase: no bottom padding on mobile — the
+        // next section's top padding provides the rhythm, so no void
+        // opens up before «وصل حديثًا». Desktop keeps the full rhythm.
+        <section className={`${sectionClass} pt-8 pb-0 lg:py-14`}>
           <Reveal>
             <TitleHeader title="أهم التصنيفات" url="/shop" />
           </Reveal>
-          <div className="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 lg:mt-8 lg:grid-cols-3">
-            {category.slice(0, 6).map((cat, i) => (
-              <Reveal key={cat.id} delay={(i % 3) * 80} className="min-w-0">
-                <CategoryTile category={cat} />
-              </Reveal>
-            ))}
-          </div>
+          {(() => {
+            // Balance the grid for any category count: an odd count
+            // orphans a cell in the mobile 2-column grid, so append a
+            // «كل المنتجات» brand tile. With exactly 3 categories the
+            // desktop 3-column row is already perfect, so the extra
+            // tile is mobile-only there; desktop columns adapt for
+            // counts of 2 and 4 instead of leaving a gap.
+            const shown = category.slice(0, 6);
+            const needsAllTile = shown.length % 2 === 1;
+            const desktopTiles =
+              shown.length + (needsAllTile && shown.length !== 3 ? 1 : 0);
+            const lgColsClass =
+              desktopTiles === 4
+                ? "lg:grid-cols-4"
+                : desktopTiles === 2
+                  ? "lg:grid-cols-2"
+                  : "lg:grid-cols-3";
+            return (
+              <div
+                className={`mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 lg:mt-8 ${lgColsClass}`}
+              >
+                {shown.map((cat, i) => (
+                  <Reveal key={cat.id} delay={(i % 3) * 80} className="min-w-0">
+                    <CategoryTile category={cat} />
+                  </Reveal>
+                ))}
+                {needsAllTile && (
+                  <Reveal
+                    delay={(shown.length % 3) * 80}
+                    className={
+                      shown.length === 3 ? "min-w-0 lg:hidden" : "min-w-0"
+                    }
+                  >
+                    <AllProductsTile />
+                  </Reveal>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 

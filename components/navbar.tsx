@@ -74,11 +74,27 @@ const NavBar = async () => {
               // SignInButton/SignUpButton render English text. These
               // link to the same Clerk routes the buttons redirected
               // to, so behavior is unchanged.
+              // Header-categories phase: on mobile the two big buttons
+              // crowded out the logo/cart/hamburger, so phones get ONE
+              // compact «دخول» button (sign-up stays reachable from the
+              // sign-in page and the drawer); md+ keeps both buttons.
               <div className="flex items-center gap-2 ms-2">
-                <Button className="rounded-sm font-black" asChild>
+                <Button
+                  className="h-11 rounded-sm px-4 font-black md:hidden"
+                  asChild
+                >
+                  <Link href="/sign-in">دخول</Link>
+                </Button>
+                <Button
+                  className="hidden rounded-sm font-black md:inline-flex"
+                  asChild
+                >
                   <Link href="/sign-up">إنشاء حساب</Link>
                 </Button>
-                <Button className="rounded-sm font-black" asChild>
+                <Button
+                  className="hidden rounded-sm font-black md:inline-flex"
+                  asChild
+                >
                   <Link href="/sign-in">تسجيل الدخول</Link>
                 </Button>
               </div>
