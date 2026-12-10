@@ -1,7 +1,7 @@
 import Image from "next/image";
 
-import useCart, { CartItem } from "@/hooks/use-cart";
-import { Product } from "@/types";
+import useCart, { type CartItem } from "@/hooks/use-cart";
+import { type Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";

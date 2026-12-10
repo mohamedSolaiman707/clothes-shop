@@ -6,9 +6,9 @@ import { requireAdmin } from "@/lib/admin";
 // The public storefront reads categories via GET /api/categories.
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -28,9 +28,9 @@ export async function GET(
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -57,9 +57,9 @@ export async function PUT(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;

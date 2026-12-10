@@ -11,13 +11,12 @@ export const metadata = {
   description: `منتجات مميزة مختارة من متجرنا`,
 };
 
-const FeaturedPage = async ({
-  searchParams,
-}: {
-  searchParams: {
+const FeaturedPage = async (props: {
+  searchParams: Promise<{
     [key: string]: string | string[] | undefined;
-  };
+  }>;
 }) => {
+  const searchParams = await props.searchParams;
   const data = await getFeaturedProducts();
 
   const hasFilters = Boolean(

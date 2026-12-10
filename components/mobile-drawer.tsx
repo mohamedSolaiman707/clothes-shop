@@ -176,7 +176,6 @@ const MobileDrawer = () => {
             <div className="flex flex-col gap-1 pt-0.5">
               <div className="flex items-center gap-2.5">
                 <UserButton
-                  afterSignOutUrl="/"
                   appearance={{
                     elements: {
                       avatarBox: { height: 34, width: 34 },

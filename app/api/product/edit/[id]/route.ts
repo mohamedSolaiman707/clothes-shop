@@ -27,9 +27,9 @@ async function uploadFileToS3(file: any, fileName: any) {
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   // Phase 4: the edit-form data endpoint is admin-only (the public
   // storefront read is /api/product/[id]).
@@ -61,9 +61,9 @@ export async function GET(
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   // Phase 4: editing products is admin-only (publicMetadata check).
   const unauthorized = await requireAdmin();

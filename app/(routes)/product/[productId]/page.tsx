@@ -7,9 +7,10 @@ import { siteConfig } from "@/config/site";
 export async function generateMetadata({
   params,
 }: {
-  params: { productId: string };
+  params: Promise<{ productId: string }>;
 }): Promise<Metadata> {
-  const getProducts = await getProduct(params.productId);
+  const { productId } = await params;
+  const getProducts = await getProduct(productId);
 
   if (!getProducts)
     return {
@@ -23,7 +24,11 @@ export async function generateMetadata({
   };
 }
 
-const ProductPage = ({ params }: { params: { productId: string } }) => {
+const ProductPage = ({
+  params,
+}: {
+  params: Promise<{ productId: string }>;
+}) => {
   return (
     <div>
       <ProductItem />

@@ -9,9 +9,10 @@ import { type Metadata } from "next";
 export async function generateMetadata({
   params,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }): Promise<Metadata> {
-  const data = await getCategoryProducts(params.category);
+  const { category } = await params;
+  const data = await getCategoryProducts(category);
   if (!data || data.length <= 0)
     return {
       title: siteConfig.name,
@@ -26,13 +27,12 @@ export async function generateMetadata({
   };
 }
 
-const SearchPage = async ({
-  params,
-  searchParams,
-}: {
-  params: { category: string };
-  searchParams: { [key: string]: string | string[] | undefined };
+const SearchPage = async (props: {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) => {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
   const data = await getCategoryProducts(params.category);
 
   const hasFilters = Boolean(

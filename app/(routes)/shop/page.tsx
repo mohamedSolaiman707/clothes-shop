@@ -9,13 +9,12 @@ export const metadata = {
   description: `تسوّق أحدث الملابس من متجرنا`,
 };
 
-const ShopPage = async ({
-  searchParams,
-}: {
-  searchParams: {
+const ShopPage = async (props: {
+  searchParams: Promise<{
     [key: string]: string | string[] | undefined;
-  };
+  }>;
 }) => {
+  const searchParams = await props.searchParams;
   const data = await getAllProducts();
 
   const hasFilters = Boolean(

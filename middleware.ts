@@ -1,6 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Clerk upgrade phase (Core 2 -> Core 3, @clerk/nextjs v4 -> v6):
+// Clerk phases: v4 -> v6 (clerkMiddleware replaces authMiddleware),
+// then Next 15 + Clerk Core 3 phase (@clerk/nextjs v7):
 // clerkMiddleware replaces the removed authMiddleware. No route
 // protection is configured here on purpose — every route stays public,
 // exactly as the old `publicRoutes: ["/:path*"]` did. Authorization is

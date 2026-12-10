@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import NextImage from "next/image";
-import { Tab } from "@headlessui/react";
+import { TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import GalleryTab from "./gallery-tab";
@@ -12,7 +12,7 @@ interface GalleryProps {
 }
 
 // Gallery thumbs phase: the thumbnails used to sit under the tall main
-// image, so switching photos meant scrolling first. Now the Tab.Group is
+// image, so switching photos meant scrolling first. Now the TabGroup is
 // controlled (selectedIndex state) and laid out as:
 //  - Desktop (lg+): a vertical thumbnail rail on the inline-start side
 //    (right in this RTL page) beside the main image, the whole gallery
@@ -51,7 +51,7 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
   };
 
   return (
-    <Tab.Group
+    <TabGroup
       as="div"
       selectedIndex={index}
       onChange={setSelectedIndex}
@@ -65,9 +65,9 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
-        <Tab.Panels className="h-full w-full">
+        <TabPanels className="h-full w-full">
           {images.map((image, i) => (
-            <Tab.Panel key={i} className="lg:h-full">
+            <TabPanel key={i} className="lg:h-full">
               <div className="group relative aspect-[4/5] max-h-[56svh] w-full overflow-hidden border-2 border-ink bg-white lg:aspect-auto lg:h-full lg:max-h-none">
                 <NextImage
                   fill
@@ -79,9 +79,9 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
                   ) => event.currentTarget.classList.remove("opacity-0")}
                 />
               </div>
-            </Tab.Panel>
+            </TabPanel>
           ))}
-        </Tab.Panels>
+        </TabPanels>
 
         {multiple && (
           <>
@@ -108,13 +108,13 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
       </div>
 
       {multiple && (
-        <Tab.List className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
+        <TabList className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
           {images.map((image, i) => (
             <GalleryTab image={image} key={i} />
           ))}
-        </Tab.List>
+        </TabList>
       )}
-    </Tab.Group>
+    </TabGroup>
   );
 };
 

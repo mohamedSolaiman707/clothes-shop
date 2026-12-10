@@ -27,18 +27,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ReactQueryProvider>
-      <html lang="ar" dir="rtl">
-        {/* Arabic localization for Clerk's prebuilt sign-in/sign-up UI
-            (@clerk/localizations v3, the line that matches
-            @clerk/nextjs v6 / Core 3; Arabic ships as arSA). */}
-        <ClerkProvider localization={arSA}>
-          <body className={cairo.className}>
+    <html lang="ar" dir="rtl">
+      <body className={cairo.className}>
+        {/* Next 15 + Clerk Core 3 phase: ClerkProvider now lives inside
+            <body> (Core 3 requirement) instead of wrapping it, and
+            afterSignOutUrl moved here from the individual UserButtons
+            (removed from UserButton props in @clerk/nextjs v7) — same
+            behavior: signing out lands on the homepage. Arabic
+            localization for Clerk's prebuilt sign-in/sign-up UI
+            (@clerk/localizations v4, the line that matches
+            @clerk/nextjs v7 / Core 3; Arabic ships as arSA). */}
+        <ClerkProvider localization={arSA} afterSignOutUrl="/">
+          <ReactQueryProvider>
             <ToastProvider />
             {children}
-          </body>
+          </ReactQueryProvider>
         </ClerkProvider>
-      </html>
-    </ReactQueryProvider>
+      </body>
+    </html>
   );
 }

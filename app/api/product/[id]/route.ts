@@ -6,9 +6,9 @@ import { requireAdmin } from "@/lib/admin";
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
   // Phase 4: deleting products is admin-only (publicMetadata check).
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -88,9 +88,9 @@ export async function DELETE(
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   try {
     const product = await db.product.findUnique({

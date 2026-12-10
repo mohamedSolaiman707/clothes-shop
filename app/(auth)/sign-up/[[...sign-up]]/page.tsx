@@ -7,10 +7,10 @@ export default function Page() {
         appearance={{
           variables: {
             colorBackground: "#19191A",
-            colorInputBackground: "#19191A",
+            colorInput: "#19191A",
             colorNeutral: "white", // Clerk v6: renamed from colorAlphaShade
-            colorText: "white",
-            colorInputText: "white",
+            colorForeground: "white",
+            colorInputForeground: "white",
           },
           elements: {
             logoImage: {},

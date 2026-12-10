@@ -59,7 +59,6 @@ const NavBar = async () => {
                   طلباتي
                 </Link>
                 <UserButton
-                  afterSignOutUrl="/"
                   appearance={{
                     elements: {
                       avatarBox: {

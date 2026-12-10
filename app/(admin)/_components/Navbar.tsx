@@ -18,7 +18,6 @@ const Navbar = () => {
       <div className="flex items-center gap-x-4">
         <CreateButton />
         <UserButton
-          afterSignOutUrl="/"
           appearance={{
             elements: {
               avatarBox: {

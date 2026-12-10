@@ -25,9 +25,9 @@ async function uploadFileToS3(file: any, fileName: any) {
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
   // NOTE (Phase 4): this GET intentionally stays public — the storefront
   // gallery (components/gallery/card-item.tsx) reads a billboard through
   // it. Only the mutating methods below are admin-guarded.
@@ -48,9 +48,9 @@ export async function GET(
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   // Phase 4: editing billboards is admin-only (publicMetadata check).
   const unauthorized = await requireAdmin();
@@ -107,9 +107,9 @@ export async function PUT(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params;
+  const { id } = await params;
 
   // Phase 4: deleting billboards is admin-only (publicMetadata check).
   const unauthorized = await requireAdmin();
