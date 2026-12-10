@@ -15,6 +15,22 @@ type ProductImagesSource = {
   images?: ProductImage[] | null;
 };
 
+/** Public S3 bucket that hosts every store image (products + billboards). */
+export const S3_BASE_URL =
+  "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
+
+/**
+ * Resolve a stored image path to a full URL. Stored paths have
+ * inconsistent leading slashes in the existing data — normalize so both
+ * forms resolve against the bucket exactly once. Full URLs pass through;
+ * empty input returns null so callers can hide the image gracefully.
+ */
+export function resolveImageUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("http")) return raw;
+  return `${S3_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+}
+
 /** The product's gallery as { url, color } entries, in display order. */
 export function normalizeProductImages(
   product: ProductImagesSource

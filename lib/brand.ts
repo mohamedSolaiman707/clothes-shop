@@ -12,3 +12,29 @@ export const STORE_TAGLINE = "ستايل الشارع… لحد باب بيتك"
 // One-line description used for metadata / footer notes.
 export const STORE_DESCRIPTION =
   "زيّ — متجر ملابس شبابي أونلاين، أحدث صيحات الستريت وير مع شحن لكل المحافظات ودفع عند الاستلام.";
+
+// Homepage-wow phase: editorial campaign banner copy (homepage split
+// section). Edit the words here — the section reads them from this file,
+// so a campaign change never needs a component edit.
+export const EDITORIAL_BADGE = "تشكيلة الموسم";
+export const EDITORIAL_HEADLINE = "لبس الشارع… معمول يعيش";
+export const EDITORIAL_TEXT =
+  "قطع أساسية بخامات تقيلة وتفاصيل مظبوطة، من أول هودي لآخر بنطلون. اختار اللوك اللي يشبهك وخليه يعبّر عنك كل يوم.";
+export const EDITORIAL_CTA_LABEL = "تسوّق التشكيلة";
+
+// Homepage-wow phase: "new drops" updates strip copy.
+export const UPDATES_BADGE = "دروبات أسبوعية";
+export const UPDATES_HEADLINE = "خليك أول من يعرف بالدروبات الجديدة";
+export const UPDATES_TEXT =
+  "قطع جديدة بتنزل كل أسبوع والكميات محدودة — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";
+
+// WhatsApp number for the updates CTA, international format without "+"
+// or spaces (e.g. "2010xxxxxxxx"). Leave empty until the client provides
+// the real number: while empty, the CTA links to /contact instead.
+// NEVER put an invented number here.
+export const WHATSAPP_NUMBER = "";
+
+// Instagram handle shown on the lookbook strip (e.g. "@zayy.eg").
+// Leave empty until the client confirms the real handle — while empty,
+// no handle text is shown anywhere.
+export const INSTAGRAM_HANDLE = "";

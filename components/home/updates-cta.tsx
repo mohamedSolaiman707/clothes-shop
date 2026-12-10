@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import {
+  UPDATES_BADGE,
+  UPDATES_HEADLINE,
+  UPDATES_TEXT,
+  WHATSAPP_NUMBER,
+} from "@/lib/brand";
+import Reveal from "@/components/reveal";
+
+// Homepage-wow phase: closing "new drops" CTA band. Links to WhatsApp
+// only when the client has set a real number in lib/brand.ts; until then
+// it links to /contact — never an invented number.
+const UpdatesCta = () => {
+  const hasWhatsApp = WHATSAPP_NUMBER.trim().length > 0;
+  const href = hasWhatsApp
+    ? `https://wa.me/${WHATSAPP_NUMBER.replace(/[^\d]/g, "")}`
+    : "/contact";
+
+  return (
+    <section className="border-y-2 border-ink bg-brand text-white">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 py-12 text-center lg:py-16">
+        <Reveal className="flex flex-col items-center gap-5">
+          <span className="rotate-2 border-2 border-ink bg-ink px-3 py-1 text-sm font-black text-paper shadow-hard">
+            {UPDATES_BADGE}
+          </span>
+          <h2 className="max-w-2xl text-3xl font-black leading-tight lg:text-5xl">
+            {UPDATES_HEADLINE}
+          </h2>
+          <p className="max-w-xl text-base font-semibold leading-relaxed text-white/90 lg:text-lg">
+            {UPDATES_TEXT}
+          </p>
+          <Link
+            href={href}
+            {...(hasWhatsApp
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
+            className="flex items-center gap-2 border-2 border-ink bg-ink px-7 py-3 text-base font-black text-paper shadow-hard transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
+          >
+            <MessageCircle size={20} strokeWidth={2.4} />
+            {hasWhatsApp ? "كلمنا واتساب" : "تواصل معنا"}
+          </Link>
+        </Reveal>
+      </div>
+    </section>
+  );
+};
+
+export default UpdatesCta;

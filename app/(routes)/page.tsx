@@ -1,20 +1,21 @@
 import CategoryTile from "@/components/category-tile";
 import Footer from "@/components/footer";
 import HeroSlider from "@/components/hero-slider";
+import Reveal from "@/components/reveal";
 import TitleHeader from "@/components/title-header";
+import BrandMarquee from "@/components/home/brand-marquee";
+import EditorialBanner from "@/components/home/editorial-banner";
+import LookbookStrip, {
+  type LookbookItem,
+} from "@/components/home/lookbook-strip";
+import UpdatesCta from "@/components/home/updates-cta";
+import WhyZayy from "@/components/home/why-zayy";
 import Billboard from "@/components/ui/billboard";
 import ProductCard from "@/components/ui/product-card";
-import {
-  getAllProducts,
-  getBillboards,
-  getCategories,
-} from "@/lib/apiCalls";
-import {
-  Billboard as BillboardSlide,
-  Category,
-  Product,
-} from "@/types";
-import { Truck, Banknote, RefreshCcw } from "lucide-react";
+import { getAllProducts, getBillboards, getCategories } from "@/lib/apiCalls";
+import { getBestSellerProductIds } from "@/lib/home-data";
+import { resolveImageUrl } from "@/lib/images";
+import { Billboard as BillboardSlide, Category, Product } from "@/types";
 
 // Design-fix: one shared section rhythm for the whole homepage —
 // contained width, consistent side padding and vertical spacing, so no
@@ -22,39 +23,25 @@ import { Truck, Banknote, RefreshCcw } from "lucide-react";
 const sectionClass = "mx-auto max-w-7xl px-4";
 const sectionPadClass = `${sectionClass} py-10 lg:py-14`;
 
-// Design phase: bold features strip under the hero.
-const FEATURES = [
-  { icon: Truck, title: "شحن سريع", text: "توصيل لكل المحافظات لحد باب البيت" },
-  {
-    icon: Banknote,
-    title: "دفع كاش أو أونلاين",
-    text: "عند الاستلام أو بالبطاقة والمحافظ الإلكترونية",
-  },
-  { icon: RefreshCcw, title: "استبدال مقاس", text: "بدّل المقاس خلال 14 يوم بسهولة" },
-];
-
-const FeaturesStrip = () => (
-  <div className={`${sectionClass} mt-8`}>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      {FEATURES.map(({ icon: Icon, title, text }) => (
-        <div
-          key={title}
-          className="flex items-center gap-4 bg-ink text-paper border-2 border-ink px-5 py-4 shadow-hard-brand"
-        >
-          <Icon size={34} strokeWidth={2.2} className="text-brand shrink-0" />
-          <div>
-            <p className="font-black text-lg leading-tight">{title}</p>
-            <p className="text-sm font-semibold text-paper/80">{text}</p>
-          </div>
-        </div>
-      ))}
-    </div>
+const ProductGrid = ({ products }: { products: Product[] }) => (
+  <div className="mt-8 grid grid-cols-2 items-start gap-6 md:grid-cols-3 xl:grid-cols-4">
+    {products.map((product, i) => (
+      <Reveal key={product.id} delay={(i % 4) * 80} className="min-w-0">
+        <ProductCard data={product} />
+      </Reveal>
+    ))}
   </div>
 );
 
+// Homepage-wow phase: the homepage is now a full fashion-store front
+// page — hero, categories, new arrivals, editorial campaign, brand
+// marquee, best sellers (real order data, honest fallback), trust
+// values, lookbook, updates CTA. Every section degrades gracefully on
+// the store's current small catalog: empty sections hide, nothing is
+// faked (no invented sales, reviews, or countdowns).
 const HomePage = async () => {
-  const category = await getCategories();
-  const products = await getAllProducts();
+  const category: Category[] = await getCategories();
+  const products: Product[] = await getAllProducts();
 
   // Hero slider phase: slides come from the admin-managed billboards.
   // If the billboards API is unreachable or empty, the homepage falls
@@ -66,9 +53,66 @@ const HomePage = async () => {
     imageURL: row.imageURL,
   }));
 
-  const featuredProducts = products
-    .filter((product: Product) => product.featured)
+  // «وصل حديثًا»: newest first by creation date.
+  const newArrivals = [...products]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime()
+    )
     .slice(0, 8);
+
+  const featuredProducts = products
+    .filter((product) => product.featured)
+    .slice(0, 8);
+
+  // «الأكثر مبيعًا»: ranked by real order-item quantities. With fewer
+  // than 4 distinct sold products the section is honestly labelled
+  // «مختارات زيّ» and shows featured products instead — never faked.
+  const bestSellerIds = await getBestSellerProductIds(8);
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const bestSellers = bestSellerIds
+    .map((id) => productById.get(id))
+    .filter((p): p is Product => !!p);
+  const hasRealBestSellers = bestSellers.length >= 4;
+
+  // Avoid showing the same products in two adjacent grids when the
+  // catalog is big enough to dedupe without shrinking the section
+  // below a full row; with a tiny catalog, overlap beats emptiness.
+  const newArrivalIds = new Set(newArrivals.map((p) => p.id));
+  const picksSource = hasRealBestSellers ? bestSellers : featuredProducts;
+  const dedupedPicks = picksSource.filter((p) => !newArrivalIds.has(p.id));
+  const picks = (dedupedPicks.length >= 4 ? dedupedPicks : picksSource).slice(
+    0,
+    8
+  );
+
+  // Editorial campaign image: the store's own imagery only — a billboard
+  // (preferring one that is not the hero's first slide), else a product.
+  const editorialImage = resolveImageUrl(
+    billboardRows[1]?.imageURL ??
+      billboardRows[0]?.imageURL ??
+      featuredProducts[0]?.imageURLs?.[0] ??
+      products[0]?.imageURLs?.[0]
+  );
+
+  // Lookbook: product photos first (linking to the product), billboards
+  // filling the strip (linking to the shop). Deduped by image URL.
+  const lookbookItems: LookbookItem[] = [];
+  const seenSrc = new Set<string>();
+  const pushLookbook = (raw: string | undefined, href: string, alt: string) => {
+    const src = resolveImageUrl(raw);
+    if (!src || seenSrc.has(src) || lookbookItems.length >= 10) return;
+    seenSrc.add(src);
+    lookbookItems.push({ src, href, alt });
+  };
+  for (const product of products) {
+    pushLookbook(product.imageURLs?.[0], `/product/${product.id}`, product.title);
+    pushLookbook(product.imageURLs?.[1], `/product/${product.id}`, product.title);
+  }
+  for (const row of billboardRows) {
+    pushLookbook(row.imageURL, "/shop", row.billboard);
+  }
 
   return (
     <>
@@ -79,27 +123,56 @@ const HomePage = async () => {
           <Billboard />
         </div>
       )}
-      <FeaturesStrip />
 
-      <section className={sectionPadClass}>
-        <TitleHeader title="أهم التصنيفات" url="/shop" />
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-          {category.slice(0, 6).map((cat: Category) => (
-            <CategoryTile key={cat.id} category={cat} />
-          ))}
-        </div>
-      </section>
-
-      {featuredProducts.length > 0 && (
+      {category.length > 0 && (
         <section className={sectionPadClass}>
-          <TitleHeader title="منتجات مميزة" url="/featured" />
-          <div className="mt-8 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6 items-start">
-            {featuredProducts.map((product: Product) => (
-              <ProductCard key={product.id} data={product} />
+          <Reveal>
+            <TitleHeader title="أهم التصنيفات" url="/shop" />
+          </Reveal>
+          <div className="mt-8 grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {category.slice(0, 6).map((cat, i) => (
+              <Reveal key={cat.id} delay={(i % 3) * 80} className="min-w-0">
+                <CategoryTile category={cat} />
+              </Reveal>
             ))}
           </div>
         </section>
       )}
+
+      {newArrivals.length > 0 && (
+        <section className={sectionPadClass}>
+          <Reveal>
+            <TitleHeader title="وصل حديثًا" url="/shop" linkLabel="شوف الكل" />
+          </Reveal>
+          <ProductGrid products={newArrivals} />
+        </section>
+      )}
+
+      <Reveal>
+        <EditorialBanner imageSrc={editorialImage} />
+      </Reveal>
+
+      <BrandMarquee />
+
+      {picks.length > 0 && (
+        <section className={sectionPadClass}>
+          <Reveal>
+            <TitleHeader
+              title={hasRealBestSellers ? "الأكثر مبيعًا" : "مختارات زيّ"}
+              url={hasRealBestSellers ? "/shop" : "/featured"}
+              linkLabel="شوف الكل"
+            />
+          </Reveal>
+          <ProductGrid products={picks} />
+        </section>
+      )}
+
+      <WhyZayy />
+
+      <LookbookStrip items={lookbookItems} />
+
+      <UpdatesCta />
+
       <Footer />
     </>
   );

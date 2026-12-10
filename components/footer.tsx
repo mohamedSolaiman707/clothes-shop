@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Wordmark from "./wordmark";
-import { STORE_NAME, STORE_TAGLINE } from "@/lib/brand";
+import { STORE_NAME, STORE_NAME_LATIN, STORE_TAGLINE } from "@/lib/brand";
 import { Truck, Banknote, RefreshCcw } from "lucide-react";
 
 const policyLinks = [
@@ -12,7 +12,7 @@ const policyLinks = [
 
 const notes = [
   { icon: Truck, label: "شحن لكل المحافظات" },
-  { icon: Banknote, label: "دفع عند الاستلام" },
+  { icon: Banknote, label: "دفع كاش أو أونلاين" },
   { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
 ];
 
@@ -50,6 +50,17 @@ const Footer = () => {
         <p className="text-sm text-paper/60 font-semibold">
           © {new Date().getFullYear()} {STORE_NAME}، جميع الحقوق محفوظة.
         </p>
+      </div>
+
+      {/* Homepage-wow phase: giant outlined wordmark closing the page. */}
+      <div
+        dir="ltr"
+        aria-hidden="true"
+        className="select-none overflow-hidden px-4 pb-2 text-center"
+      >
+        <span className="text-outline-paper block text-[20vw] font-black leading-[0.85] tracking-tight opacity-40 lg:text-[15rem]">
+          {STORE_NAME_LATIN}
+        </span>
       </div>
     </footer>
   );

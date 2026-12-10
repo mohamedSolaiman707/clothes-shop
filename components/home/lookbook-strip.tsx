@@ -1,0 +1,70 @@
+import Image from "next/image";
+import Link from "next/link";
+import { INSTAGRAM_HANDLE } from "@/lib/brand";
+import Reveal from "@/components/reveal";
+
+export type LookbookItem = {
+  src: string;
+  href: string;
+  alt: string;
+};
+
+type LookbookStripProps = {
+  items: LookbookItem[];
+};
+
+// Homepage-wow phase: «من الشارع» lookbook — a horizontal image strip
+// built only from the store's own product/billboard photos (no external
+// imagery). The Instagram handle line renders only when the client has
+// set a real handle in lib/brand.ts.
+const LookbookStrip = ({ items }: LookbookStripProps) => {
+  if (items.length < 3) return null;
+
+  return (
+    <section className="py-10 lg:py-14">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-3 px-4">
+        <Reveal>
+          <h2 className="text-3xl font-black lg:text-4xl">
+            من الشارع
+            <span className="mt-2 block h-1.5 w-16 bg-brand" />
+          </h2>
+        </Reveal>
+        {INSTAGRAM_HANDLE && (
+          <p className="text-base font-black text-neutral-500" dir="ltr">
+            {INSTAGRAM_HANDLE}
+          </p>
+        )}
+      </div>
+
+      <Reveal className="mt-8">
+        <div
+          className={`no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 ${
+            // Centering an overflowing flex row clips its start beyond
+            // scroll reach — only center when the strip actually fits.
+            items.length <= 5 ? "lg:justify-center" : ""
+          }`}
+        >
+          {items.map((item, i) => (
+            <Link
+              key={`${item.src}-${i}`}
+              href={item.href}
+              className={`group relative aspect-[3/4] w-52 shrink-0 snap-start overflow-hidden border-2 border-ink bg-paper transition-all duration-200 hover:shadow-hard lg:w-64 ${
+                i % 2 === 1 ? "lg:translate-y-6" : ""
+              }`}
+            >
+              <Image
+                src={item.src}
+                alt={item.alt}
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                sizes="(max-width: 1024px) 208px, 256px"
+              />
+            </Link>
+          ))}
+        </div>
+      </Reveal>
+    </section>
+  );
+};
+
+export default LookbookStrip;
