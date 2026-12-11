@@ -11,10 +11,13 @@ import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Spinner from "@/components/Spinner";
 import ReactPaginate from "react-paginate";
-import { useMemo, useState } from "react";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import toast from "react-hot-toast";
+import Link from "next/link";
+import { Fragment, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { countDuplicateSizes, normalizeSizeName } from "@/lib/sizes";
 
@@ -23,6 +26,14 @@ import { countDuplicateSizes, normalizeSizeName } from "@/lib/sizes";
 // itself, shows where each size is used, orders sizes logically
 // (server-side), flags duplicates with a one-click merge tool, and
 // wires edit/delete to real guarded endpoints.
+//
+// Sizes-usage phase: clicking a usage count expands the row to list the
+// actual product/category names behind it (products link to their edit
+// page — how the admin finds the one product behind a typo size like
+// «XLL»), and renaming a size to an existing name offers merging into
+// that size instead of a dead-end rejection.
+
+type NamedRef = { id: string; name: string };
 
 type SizeRow = {
   id: string;
@@ -31,12 +42,19 @@ type SizeRow = {
   productCount: number;
   categoryCount: number;
   referenceCount: number;
+  products: NamedRef[];
+  categories: NamedRef[];
 };
 
 type Dialog =
   | { kind: "merge" }
   | { kind: "delete"; size: SizeRow }
   | { kind: "edit"; size: SizeRow }
+  | {
+      kind: "rename-merge";
+      size: SizeRow;
+      target: { id: string; name: string };
+    }
   | null;
 
 function serverError(error: unknown, fallback: string): string {
@@ -53,6 +71,7 @@ const TableSizes = () => {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [editName, setEditName] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const sizesPerPage = 10;
 
   const { error, data, isLoading } = useQuery({
@@ -138,9 +157,69 @@ const TableSizes = () => {
       setDialog(null);
       refresh();
     },
-    onError: (err) =>
-      toast.error(serverError(err, "حدث خطأ أثناء تعديل المقاس")),
+    onError: (err, size) => {
+      // Rename collided with an existing size (race with the client-side
+      // pre-check, or the list was stale): offer the merge instead of a
+      // dead-end error toast.
+      if (axios.isAxiosError(err)) {
+        const conflict = err.response?.data?.conflict as
+          | { id: string; name: string }
+          | undefined;
+        if (err.response?.status === 409 && conflict?.id) {
+          setDialog({ kind: "rename-merge", size, target: conflict });
+          return;
+        }
+      }
+      toast.error(serverError(err, "حدث خطأ أثناء تعديل المقاس"));
+    },
   });
+
+  const renameMergeMutation = useMutation({
+    mutationFn: async ({
+      size,
+      target,
+    }: {
+      size: SizeRow;
+      target: { id: string; name: string };
+    }) => {
+      const { data } = await axios.post(
+        `/api/sizes/manage/${size.id}/merge`,
+        { targetId: target.id }
+      );
+      return data as { message: string };
+    },
+    onSuccess: (result) => {
+      toast.success(result.message);
+      setDialog(null);
+      setExpandedId(null);
+      refresh();
+    },
+    onError: (err) =>
+      toast.error(serverError(err, "حدث خطأ أثناء دمج المقاس")),
+  });
+
+  // Saving a rename: if the new name already belongs to another size
+  // (normalized, 2XL = XXL), skip the doomed PATCH and offer the merge
+  // directly. The server enforces the same rule and returns the
+  // conflict as a fallback (handled in editMutation.onError).
+  const submitEdit = (size: SizeRow) => {
+    const key = normalizeSizeName(editName);
+    if (key && key !== normalizeSizeName(size.name)) {
+      const target = (data ?? []).find(
+        (other) =>
+          other.id !== size.id && normalizeSizeName(other.name) === key
+      );
+      if (target) {
+        setDialog({
+          kind: "rename-merge",
+          size,
+          target: { id: target.id, name: target.name },
+        });
+        return;
+      }
+    }
+    editMutation.mutate(size);
+  };
 
   if (isLoading) {
     return <Spinner />;
@@ -155,7 +234,7 @@ const TableSizes = () => {
       <TitleHeader
         title="المقاسات"
         count={data?.length}
-        description="دي المقاسات اللي بتختار منها وانت بتضيف منتج، وكل مقاس مربوط بالتصنيفات اللي بيظهر فيها. المقاس المستخدم في منتجات مينفعش يتحذف."
+        description="دي المقاسات اللي بتختار منها وانت بتضيف منتج، وكل مقاس مربوط بالتصنيفات اللي بيظهر فيها. المقاس المستخدم في منتجات مينفعش يتحذف. دوس على عدد المنتجات أو التصنيفات عشان تشوف أسماءها."
         url="/admin/sizes/new"
       />
 
@@ -212,10 +291,39 @@ const TableSizes = () => {
               const isDuplicate = duplicateKeys.has(
                 normalizeSizeName(size.name)
               );
+              const isExpanded = expandedId === size.id;
+              const hasUsage =
+                size.productCount > 0 || size.categoryCount > 0;
+              const toggleExpanded = () =>
+                setExpandedId(isExpanded ? null : size.id);
+              const countButton = (label: string) => (
+                <button
+                  type="button"
+                  onClick={toggleExpanded}
+                  aria-expanded={isExpanded}
+                  title={
+                    isExpanded
+                      ? "إخفاء التفاصيل"
+                      : "عرض أسماء المنتجات والتصنيفات"
+                  }
+                  className="inline-flex items-center gap-0.5 font-semibold text-blue-700 hover:underline"
+                >
+                  {label}
+                  {isExpanded ? (
+                    <ExpandLessIcon fontSize="small" />
+                  ) : (
+                    <ExpandMoreIcon fontSize="small" />
+                  )}
+                </button>
+              );
               return (
+                <Fragment key={size.id}>
                 <TableRow
-                  key={size.id}
-                  sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
+                  sx={
+                    isExpanded
+                      ? undefined
+                      : { "&:last-child td, &:last-child th": { border: 0 } }
+                  }
                 >
                   <TableCell component="th" scope="row" align="left">
                     <span className="font-semibold">{size.name}</span>
@@ -227,12 +335,12 @@ const TableSizes = () => {
                   </TableCell>
                   <TableCell align="center">
                     {size.productCount > 0
-                      ? `${size.productCount} منتج`
+                      ? countButton(`${size.productCount} منتج`)
                       : "غير مستخدم"}
                   </TableCell>
                   <TableCell align="center">
                     {size.categoryCount > 0
-                      ? `${size.categoryCount} تصنيف`
+                      ? countButton(`${size.categoryCount} تصنيف`)
                       : "—"}
                   </TableCell>
                   <TableCell align="right">
@@ -267,6 +375,61 @@ const TableSizes = () => {
                     </button>
                   </TableCell>
                 </TableRow>
+                {isExpanded && hasUsage && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="bg-gray-50">
+                      <div className="flex flex-wrap gap-x-10 gap-y-3 py-1 text-sm">
+                        <div>
+                          <p className="mb-1 font-semibold text-gray-700">
+                            المنتجات اللي بتستخدم مقاس «{size.name}»
+                          </p>
+                          {size.products.length > 0 ? (
+                            <ul className="space-y-1">
+                              {size.products.map((product) => (
+                                <li key={product.id}>
+                                  <Link
+                                    href={`/admin/products/${product.id}`}
+                                    className="text-blue-700 hover:underline"
+                                  >
+                                    {product.name}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-gray-500">
+                              مش مستخدم في أي منتج.
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="mb-1 font-semibold text-gray-700">
+                            التصنيفات المرتبطة
+                          </p>
+                          {size.categories.length > 0 ? (
+                            <ul className="space-y-1">
+                              {size.categories.map((category) => (
+                                <li key={category.id}>
+                                  <Link
+                                    href={`/admin/categories/edit/${category.id}`}
+                                    className="text-blue-700 hover:underline"
+                                  >
+                                    {category.name}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-gray-500">
+                              مش مربوط بأي تصنيف.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+                </Fragment>
               );
             })}
             {currentSizes.length === 0 && (
@@ -406,10 +569,47 @@ const TableSizes = () => {
                   </Button>
                   <Button
                     className="bg-green-600 hover:bg-green-700"
-                    onClick={() => editMutation.mutate(dialog.size)}
+                    onClick={() => submitEdit(dialog.size)}
                     disabled={editMutation.isPending || !editName.trim()}
                   >
                     {editMutation.isPending ? "جاري الحفظ…" : "احفظ"}
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {dialog.kind === "rename-merge" && (
+              <>
+                <h2 className="mb-2 text-lg font-bold">
+                  دمج «{dialog.size.name}» في «{dialog.target.name}»؟
+                </h2>
+                <p className="mb-4 text-sm text-gray-700">
+                  المقاس «{dialog.target.name}» موجود أصلًا. تدمج «
+                  {dialog.size.name}» فيه؟ المنتجات والمخزون هيتنقلوا لـ «
+                  {dialog.target.name}» و«{dialog.size.name}» هيتمسح.
+                  الطلبات القديمة مش هتتأثر.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setDialog(null)}
+                    disabled={renameMergeMutation.isPending}
+                  >
+                    إلغاء
+                  </Button>
+                  <Button
+                    className="bg-amber-600 hover:bg-amber-700"
+                    onClick={() =>
+                      renameMergeMutation.mutate({
+                        size: dialog.size,
+                        target: dialog.target,
+                      })
+                    }
+                    disabled={renameMergeMutation.isPending}
+                  >
+                    {renameMergeMutation.isPending
+                      ? "جاري الدمج…"
+                      : "ادمج دلوقتي"}
                   </Button>
                 </div>
               </>

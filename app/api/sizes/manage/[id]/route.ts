@@ -34,7 +34,13 @@ async function sizeUsage(sizeId: string) {
   return { productCount: productIds.size, categoryCount: categorySizes.length };
 }
 
-/** Rename a size, rejecting a name another size already has. */
+/**
+ * Rename a size. Renaming to a name another size already has is NOT a
+ * dead end anymore (sizes-usage phase): the 409 carries the conflicting
+ * size so the UI can offer merging this size into it instead — the
+ * typo-fix flow («XLL» -> «XXL»). The merge itself lives in
+ * POST /api/sizes/manage/[id]/merge.
+ */
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -65,13 +71,18 @@ export async function PATCH(
     if (key !== normalizeSizeName(size.name)) {
       const others = await db.size.findMany({
         where: { id: { not: id } },
-        select: { name: true },
+        select: { id: true, name: true },
       });
-      if (others.some(
-          (other: { name: string }) => normalizeSizeName(other.name) === key
-        )) {
+      const conflict = others.find(
+        (other: { id: string; name: string }) =>
+          normalizeSizeName(other.name) === key
+      );
+      if (conflict) {
         return NextResponse.json(
-          { error: `المقاس «${display}» موجود أصلًا` },
+          {
+            error: `المقاس «${conflict.name}» موجود أصلًا`,
+            conflict: { id: conflict.id, name: conflict.name },
+          },
           { status: 409 }
         );
       }

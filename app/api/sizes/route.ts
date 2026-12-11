@@ -130,23 +130,43 @@ export async function POST(req: Request) {
   }
 }
 
+// Admin sizes list with usage. Sizes-usage phase: each row also carries
+// the NAMES behind the counts (products offering the size, categories
+// linked to it) so the admin can expand a row and see exactly which
+// products use a size — e.g. finding the one product behind a typo size
+// like «XLL». Names load with the list in this single query: the sizes
+// list is small (single digits after duplicate cleanup) and product
+// titles/category names are already public storefront data, so a
+// separate on-expand endpoint would add a round-trip for nothing. The
+// only consumer is the admin sizes page, so the route is admin-guarded
+// like every other sizes mutation.
 export async function GET() {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const sizes = await db.size.findMany({
       include: {
-        variants: { select: { productId: true } },
-        productSizes: { select: { productId: true } },
-        categorySizes: { select: { categoryId: true } },
+        variants: {
+          select: { product: { select: { id: true, title: true } } },
+        },
+        productSizes: {
+          select: { product: { select: { id: true, title: true } } },
+        },
+        categorySizes: {
+          select: { category: { select: { id: true, category: true } } },
+        },
       },
     });
 
+    type NamedRef = { id: string; name: string };
     type SizeWithRelations = {
       id: string;
       name: string;
       createdAt: Date;
-      variants: { productId: string }[];
-      productSizes: { productId: string }[];
-      categorySizes: { categoryId: string }[];
+      variants: { product: { id: string; title: string } }[];
+      productSizes: { product: { id: string; title: string } | null }[];
+      categorySizes: { category: { id: string; category: string } }[];
     };
     type SizeUsageRow = {
       id: string;
@@ -155,27 +175,55 @@ export async function GET() {
       productCount: number;
       categoryCount: number;
       referenceCount: number;
+      products: NamedRef[];
+      categories: NamedRef[];
     };
     const withUsage: SizeUsageRow[] = sizes.map(
       (size: SizeWithRelations): SizeUsageRow => {
-      const productIds = new Set<string>([
-        ...size.variants.map((v: { productId: string }) => v.productId),
-        ...size.productSizes.map(
-          (ps: { productId: string }) => ps.productId
-        ),
-      ]);
+      const productsById = new Map<string, NamedRef>();
+      for (const variant of size.variants) {
+        if (variant.product) {
+          productsById.set(variant.product.id, {
+            id: variant.product.id,
+            name: variant.product.title,
+          });
+        }
+      }
+      for (const link of size.productSizes) {
+        if (link.product) {
+          productsById.set(link.product.id, {
+            id: link.product.id,
+            name: link.product.title,
+          });
+        }
+      }
+      const categoriesById = new Map<string, NamedRef>();
+      for (const link of size.categorySizes) {
+        if (link.category) {
+          categoriesById.set(link.category.id, {
+            id: link.category.id,
+            name: link.category.category,
+          });
+        }
+      }
+      const byName = (a: NamedRef, b: NamedRef) =>
+        a.name.localeCompare(b.name, "ar");
+      const products = Array.from(productsById.values()).sort(byName);
+      const categories = Array.from(categoriesById.values()).sort(byName);
       return {
         id: size.id,
         name: size.name,
         createdAt: size.createdAt,
         // «مستخدم في»: distinct products offering this size (variant rows
         // and/or legacy productSizes rows).
-        productCount: productIds.size,
-        categoryCount: size.categorySizes.length,
+        productCount: products.length,
+        categoryCount: categories.length,
         referenceCount:
           size.variants.length +
           size.productSizes.length +
           size.categorySizes.length,
+        products,
+        categories,
         };
       }
     );
