@@ -254,7 +254,7 @@ const Info: React.FC<InfoProps> = ({
     cart.addItem(
       {
         ...data,
-        price: String(unitPrice),
+        price: unitPrice,
         finalPrice: undefined,
         size: sizeNameFor(selectedVariant.sizeId, selectedVariant.size?.name),
         color: selectedVariant.color,

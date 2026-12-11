@@ -3,10 +3,12 @@ export interface ProductVariant {
   productId?: string;
   color: string;
   sizeId: string;
-  size?: { id: string; name: string };
+  size?: { id?: string; name: string };
   sku?: string | null;
   /** Optional price override; null/undefined = inherit the product price. */
   price?: number | null;
+  // Note: list APIs include only size.name; the product-detail API
+  // includes the full size row. size.id is therefore optional here.
   stock: number;
 }
 
@@ -22,13 +24,23 @@ export interface Product {
   category: string;
   description: string;
   title: string;
-  price: string;
+  /**
+   * Base price in EGP. The Prisma schema stores Float and every API /
+   * server-data response carries a JSON number at runtime — this was
+   * declared `string` since the original template, which only worked
+   * because consumers wrapped it in Number()/+price. Corrected in the
+   * SEO type-fix phase when the real Prisma client rejected the
+   * server-data cast at build time.
+   */
+  price: number;
   featured: boolean;
   imageURLs: string[];
   /** Per-color images phase: imageURLs with color tags (absent on legacy products). */
   images?: ProductImage[];
-  discount?: number;
-  finalPrice?: number;
+  /** Discount percent; null/absent = no discount (schema: Float?). */
+  discount?: number | null;
+  /** Discounted price; null/absent = sell at base price (schema: Float?). */
+  finalPrice?: number | null;
   size?: string;
   /** Creation timestamp returned by the API (used for the "جديد" badge). */
   createdAt?: string;

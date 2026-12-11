@@ -28,9 +28,20 @@ import type { BillboardRecord, Category, Product } from "@/types";
  * dropped) so server-rendered props are byte-identical to what the
  * old axios responses produced, and safe to pass into client
  * components across the RSC boundary.
+ *
+ * This is the one deliberate type boundary in this file: Prisma row
+ * types (Date objects, extra columns) go in, the declared API shape
+ * (types.ts — ISO date strings, price as number) comes out. The
+ * target type is stated explicitly at each call site instead of
+ * casting afterwards, because a post-hoc `as Product[]` on the
+ * Prisma-typed value is (correctly) rejected by the real Prisma
+ * client types: Date is not string, and extra/missing relation
+ * fields don't overlap. Runtime truth was verified field-by-field
+ * against types.ts in the SEO type-fix phase (price Float → number,
+ * discount/finalPrice Float? → number | null, dates → ISO strings).
  */
-function serialize<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
+function serialize<U>(value: unknown): U {
+  return JSON.parse(JSON.stringify(value)) as U;
 }
 
 const productListInclude = {
@@ -45,7 +56,7 @@ export async function getAllProductsServer(): Promise<Product[]> {
   const products = await db.product.findMany({
     include: productListInclude,
   });
-  return serialize(products) as Product[];
+  return serialize<Product[]>(products);
 }
 
 /** Featured products only (same filter the old apiCalls applied). */
@@ -71,7 +82,7 @@ export async function getCategoryProductsServer(
     where: { category: name },
     include: productListInclude,
   });
-  return serialize(products) as Product[];
+  return serialize<Product[]>(products);
 }
 
 /** One product with variants+sizes, same shape as GET /api/product/[id]. */
@@ -85,7 +96,7 @@ export async function getProductServer(
       variants: { include: { size: true } },
     },
   });
-  return product ? (serialize(product) as Product) : null;
+  return product ? serialize<Product>(product) : null;
 }
 
 /**
@@ -101,7 +112,7 @@ export async function getRelatedProductsServer(
     include: productListInclude,
     take: 4,
   });
-  return serialize(products) as Product[];
+  return serialize<Product[]>(products);
 }
 
 /**
@@ -117,9 +128,9 @@ export async function getCategorySizesServer(
     include: { categorySizes: { include: { size: true } } },
   });
   if (!category) return [];
-  return serialize(
+  return serialize<{ id: string; name: string }[]>(
     (category.categorySizes ?? []).map((cs: any) => cs.size)
-  ) as { id: string; name: string }[];
+  );
 }
 
 /**
@@ -153,7 +164,7 @@ export async function getCategoriesServer(): Promise<Category[]> {
       imageByCategoryId.get(cat.id) ??
       (cat.billboardId ? billboardImageById.get(cat.billboardId) ?? null : null),
   }));
-  return serialize(withImages) as Category[];
+  return serialize<Category[]>(withImages);
 }
 
 /** One category record by name (for category-page metadata), or null. */
@@ -179,7 +190,7 @@ export async function getBillboardsServer(): Promise<BillboardRecord[]> {
   const rows = await db.billboard.findMany({
     orderBy: { createdAt: "asc" },
   });
-  return serialize(rows) as BillboardRecord[];
+  return serialize<BillboardRecord[]>(rows);
 }
 
 /**
