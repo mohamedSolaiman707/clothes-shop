@@ -4,6 +4,7 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
+import { cleanSizeName, normalizeSizeName } from "@/lib/sizes";
 
 type initialState = {
   sizes: string[];
@@ -26,13 +27,22 @@ const NewSize = () => {
   const [availableCategories, setAvailableCategories] = useState([]);
 
   const addSize = () => {
-    if (formData.newSize.trim() !== "") {
-      setFormData((prevData) => ({
-        ...prevData,
-        sizes: [...prevData.sizes, formData.newSize],
-        newSize: "",
-      }));
+    const display = cleanSizeName(formData.newSize);
+    if (!display) return;
+    // Sizes-admin phase: the same size cannot be queued twice in one
+    // submission (the server also enforces this against the database).
+    const alreadyQueued = formData.sizes.some(
+      (size) => normalizeSizeName(size) === normalizeSizeName(display)
+    );
+    if (alreadyQueued) {
+      toast.error(`المقاس «${display}» مضاف أصلًا في القائمة دي`);
+      return;
     }
+    setFormData((prevData) => ({
+      ...prevData,
+      sizes: [...prevData.sizes, display],
+      newSize: "",
+    }));
   };
 
   const submitHandler = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -55,11 +65,27 @@ const NewSize = () => {
         categoryId: formData.categoryId,
         sizes: formData.sizes,
       });
-      toast.success("تمت إضافة المقاسات للتصنيف.");
+      const { created = [], linked = [], skipped = [] } = res.data ?? {};
+      const parts: string[] = [];
+      if (created.length > 0) parts.push(`اتضاف ${created.join("، ")}`);
+      if (linked.length > 0)
+        parts.push(`اتربط بالتصنيف ${linked.join("، ")} (موجود أصلًا)`);
+      if (skipped.length > 0)
+        parts.push(`اتخطى ${skipped.join("، ")} (موجود أصلًا في التصنيف)`);
+      toast.success(
+        parts.length > 0
+          ? `تمت إضافة المقاسات للتصنيف: ${parts.join("؛ ")}.`
+          : "تمت إضافة المقاسات للتصنيف."
+      );
       router.push("/admin/sizes");
     } catch (error) {
       console.error(error);
-      toast.error("حدث خطأ.");
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error
+        : null;
+      toast.error(
+        typeof message === "string" && message ? message : "حدث خطأ."
+      );
     }
   };
 
