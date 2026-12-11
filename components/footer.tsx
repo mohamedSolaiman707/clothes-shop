@@ -19,6 +19,8 @@ const shopLinks = [
 ];
 
 const policyLinks = [
+  // Order-tracking phase: guest tracking entry point.
+  { label: "تتبع طلبك", href: "/track" },
   { label: "سياسة الشحن", href: "/shipping" },
   { label: "الاسترجاع والاستبدال", href: "/returns" },
   { label: "من نحن", href: "/about" },

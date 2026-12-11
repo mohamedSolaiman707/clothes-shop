@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, MessageCircle, ShoppingBag } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  MessageCircle,
+  PackageSearch,
+  ShoppingBag,
+} from "lucide-react";
 
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
@@ -21,6 +28,29 @@ import { formatPrice } from "@/lib/format";
 const ConfirmationPage = () => {
   const [order, setOrder] = useState<PlacedOrderSummary | null>(null);
   const [checked, setChecked] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // Order-tracking phase: the secret tracking link rides along in the
+  // sessionStorage summary, so it survives a refresh in this tab. If it
+  // is ever lost, /track (order number + mobile) is the way back.
+  const trackingPath = order?.trackingToken
+    ? `/track/${order.trackingToken}`
+    : null;
+  const trackingUrl =
+    trackingPath && typeof window !== "undefined"
+      ? `${window.location.origin}${trackingPath}`
+      : trackingPath;
+
+  const copyTrackingLink = async () => {
+    if (!trackingUrl) return;
+    try {
+      await navigator.clipboard.writeText(trackingUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -49,15 +79,15 @@ const ConfirmationPage = () => {
             <ShoppingBag className="h-16 w-16" />
             <h1 className="text-2xl font-black">مفيش طلب لسه اتأكد هنا</h1>
             <p className="font-semibold text-neutral-600">
-              لو لسه عامل طلب، هتلاقيه في «طلباتي» لو كنت مسجل دخول، أو
-              كلمنا واتساب وهنساعدك.
+              لو لسه عامل طلب، تقدر تتابع حالته برقم الطلب ورقم موبايلك،
+              أو هتلاقيه في «طلباتي» لو كنت مسجل دخول.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button
                 asChild
                 className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
               >
-                <Link href="/shop">كمّل تسوق</Link>
+                <Link href="/track">تتبع طلبك</Link>
               </Button>
               <Button
                 asChild
@@ -86,6 +116,80 @@ const ConfirmationPage = () => {
                 {order.orderNumber}
               </p>
             </div>
+
+            {/* Order-tracking phase: secret link (one tap) + save-it
+                actions; the /track form is the fallback if it is lost. */}
+            <section className="mt-6 border-2 border-ink bg-paper p-6 shadow-hard sm:p-8">
+              <h2 className="flex items-center gap-2 text-xl font-black">
+                <PackageSearch className="h-6 w-6 text-brand" />
+                تابع حالة طلبك
+              </h2>
+              <p className="mt-2 font-semibold text-neutral-600">
+                {trackingPath
+                  ? "ده رابط التتبع الخاص بطلبك — احتفظ بيه أو ابعته لنفسك على واتساب، وافتحه في أي وقت عشان تشوف طلبك وصل لفين."
+                  : "تقدر تتابع حالة طلبك في أي وقت برقم الطلب ورقم موبايلك من صفحة التتبع."}
+              </p>
+              {trackingPath && trackingUrl ? (
+                <>
+                  <p
+                    dir="ltr"
+                    className="mt-4 break-all border-2 border-ink bg-white px-4 py-3 text-left text-sm font-bold"
+                  >
+                    {trackingUrl}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button
+                      asChild
+                      className="h-12 flex-1 border-2 border-ink bg-brand px-4 font-black text-white shadow-hard hover:bg-ink"
+                    >
+                      <Link href={trackingPath}>افتح رابط التتبع</Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={copyTrackingLink}
+                      className="h-12 flex-1 border-2 border-ink bg-white px-4 font-black shadow-hard"
+                    >
+                      {copied ? (
+                        <Check className="ms-2 h-5 w-5 text-green-600" />
+                      ) : (
+                        <Copy className="ms-2 h-5 w-5" />
+                      )}
+                      {copied ? "اتنسخ!" : "انسخ رابط التتبع"}
+                    </Button>
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="h-12 flex-1 border-2 border-ink bg-white px-4 font-black shadow-hard"
+                    >
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `رابط تتبع طلبي من زيّ (${order.orderNumber}): ${trackingUrl}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <MessageCircle className="ms-2 h-5 w-5" />
+                        ابعته لنفسك على واتساب
+                      </a>
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Button
+                  asChild
+                  className="mt-4 h-12 border-2 border-ink bg-brand px-6 font-black text-white shadow-hard hover:bg-ink"
+                >
+                  <Link href={`/track?order=${order.orderNumber}`}>
+                    تتبع طلبك
+                  </Link>
+                </Button>
+              )}
+              <p className="mt-4 text-sm font-semibold text-neutral-500">
+                ضاع الرابط؟ متقلقش — ادخل صفحة «تتبع طلبك» واكتب رقم
+                الطلب ورقم موبايلك وهتلاقي الحالة على طول.
+              </p>
+            </section>
 
             <section className="mt-6 border-2 border-ink bg-white p-6 shadow-hard sm:p-8">
               <h2 className="text-xl font-black">ملخص الطلب</h2>

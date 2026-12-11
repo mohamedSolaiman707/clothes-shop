@@ -12,6 +12,7 @@ import {
   ORDER_STATUS_LABELS,
   effectiveOrderStatus,
 } from "@/lib/order-status";
+import { createTrackingToken } from "@/lib/tracking-token";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,8 @@ const MyOrdersPage = async () => {
             <h2 className="text-2xl font-black">سجّل دخولك عشان تشوف طلباتك</h2>
             <p className="max-w-md font-semibold text-neutral-600">
               طلباتك اللي عملتها وانت مسجل دخول هتظهر هنا بحالتها. ولو طلبت
-              كزائر، كلمنا واتساب برقم الطلب وهنساعدك.
+              كزائر، تقدر تتابع طلبك برقم الطلب ورقم موبايلك من صفحة
+              التتبع.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button
@@ -58,6 +60,13 @@ const MyOrdersPage = async () => {
                 className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
               >
                 <Link href="/sign-in">تسجيل الدخول</Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-12 border-2 border-ink px-8 font-black shadow-hard"
+              >
+                <Link href="/track">تتبع طلبك</Link>
               </Button>
               <Button
                 asChild
@@ -86,6 +95,7 @@ const MyOrdersPage = async () => {
           <ul className="mt-8 space-y-5">
             {orders.map((order: any) => {
               const status = effectiveOrderStatus(order.status);
+              const trackingToken = createTrackingToken(order.orderNumber);
               const date = new Intl.DateTimeFormat("ar-EG", {
                 dateStyle: "medium",
               }).format(new Date(order.createdAt));
@@ -141,7 +151,7 @@ const MyOrdersPage = async () => {
                     ))}
                   </ul>
 
-                  <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-ink/10 pt-3 text-sm font-semibold text-neutral-600">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-ink/10 pt-3 text-sm font-semibold text-neutral-600">
                     <span>
                       الشحن:{" "}
                       {Number(order.shippingCost ?? 0) === 0
@@ -154,6 +164,18 @@ const MyOrdersPage = async () => {
                       {PAYMENT_METHOD_LABELS[order.paymentMethod] ??
                         order.paymentMethod}
                     </span>
+                    {/* Order-tracking phase: shareable secret link per
+                        order (falls back to the form when no secret). */}
+                    <Link
+                      href={
+                        trackingToken
+                          ? `/track/${trackingToken}`
+                          : `/track?order=${order.orderNumber}`
+                      }
+                      className="ms-auto font-black text-brand underline decoration-2 underline-offset-4 hover:text-ink"
+                    >
+                      تتبع الطلب
+                    </Link>
                   </div>
                 </li>
               );

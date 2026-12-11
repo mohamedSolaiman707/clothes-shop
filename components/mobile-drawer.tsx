@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton, useUser } from "@clerk/nextjs";
-import { ChevronLeft, Heart, X } from "lucide-react";
+import { ChevronLeft, Heart, PackageSearch, X } from "lucide-react";
 
 import { STORE_NAME } from "@/lib/brand";
 import { getCategories } from "@/lib/apiCalls";
@@ -150,6 +150,23 @@ const MobileDrawer = () => {
                 {favoritesCount}
               </span>
             ) : null}
+          </Link>
+          {/* Order-tracking phase: visible to guests and signed-in alike. */}
+          <Link
+            href="/track"
+            onClick={onClose}
+            className="flex items-center justify-between border-b border-paper/10 py-2.5"
+          >
+            <span
+              className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
+                isRouteActive("/track")
+                  ? "underline decoration-brand decoration-[3px] underline-offset-4"
+                  : ""
+              }`}
+            >
+              <PackageSearch className="h-5 w-5 text-brand" strokeWidth={2.4} />
+              تتبع طلبك
+            </span>
           </Link>
           {isAdmin ? (
             <Link

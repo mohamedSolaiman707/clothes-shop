@@ -17,6 +17,7 @@ import {
   tryDecrementStock,
   type CheckoutItemInput,
 } from "@/lib/stock";
+import { createTrackingToken } from "@/lib/tracking-token";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -129,7 +130,10 @@ export async function POST(req: Request) {
     const existing = await findOrderByIdempotencyKey(idempotencyKey);
     if (existing) {
       return NextResponse.json({
-        order: toPlacedOrderSummary(existing),
+        order: {
+          ...toPlacedOrderSummary(existing),
+          trackingToken: createTrackingToken(existing.orderNumber),
+        },
         duplicate: true,
       });
     }
@@ -222,7 +226,12 @@ export async function POST(req: Request) {
           include: { orderItems: true },
         });
         return NextResponse.json(
-          { order: toPlacedOrderSummary(order) },
+          {
+            order: {
+              ...toPlacedOrderSummary(order),
+              trackingToken: createTrackingToken(order.orderNumber),
+            },
+          },
           { status: 201 }
         );
       } catch (error: any) {
@@ -232,7 +241,10 @@ export async function POST(req: Request) {
           if (winner) {
             await releaseStock(resolved.wanted);
             return NextResponse.json({
-              order: toPlacedOrderSummary(winner),
+              order: {
+                ...toPlacedOrderSummary(winner),
+                trackingToken: createTrackingToken(winner.orderNumber),
+              },
               duplicate: true,
             });
           }

@@ -87,6 +87,11 @@ export function generateOrderNumber(): string {
 
 export interface PlacedOrderSummary {
   orderNumber: string;
+  // Order-tracking phase: secret tracking-link token, computed on the
+  // server at order creation and merged into the checkout response (not
+  // by toPlacedOrderSummary — signing needs a server secret). Null when
+  // no secret is configured; the /track form still works without it.
+  trackingToken?: string | null;
   status: string;
   paymentMethod: string;
   governorate: string;
