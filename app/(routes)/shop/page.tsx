@@ -1,13 +1,18 @@
 import ProductCard from "@/components/ui/product-card";
-import { getAllProducts } from "@/lib/apiCalls";
 import filteredData from "@/app/utils/filteredData";
 import { formatProductCount } from "@/lib/format";
-import { siteConfig } from "@/config/site";
+import { buildMetadata } from "@/lib/seo";
+import { getAllProductsServer } from "@/lib/server-data";
 
-export const metadata = {
-  title: `المتجر | ${siteConfig.name}`,
-  description: `تسوّق أحدث الملابس من متجرنا`,
-};
+// SEO + speed phase: direct Prisma read, always fresh.
+export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "المتجر",
+  description:
+    "تسوّق أحدث ملابس الستريت وير من زيّ — هوديز وتيشيرتات وبنطلونات بمقاسات واضحة، شحن لكل المحافظات ودفع عند الاستلام.",
+  path: "/shop",
+});
 
 const ShopPage = async (props: {
   searchParams: Promise<{
@@ -15,7 +20,7 @@ const ShopPage = async (props: {
   }>;
 }) => {
   const searchParams = await props.searchParams;
-  const data = await getAllProducts();
+  const data = await getAllProductsServer();
 
   const hasFilters = Boolean(
     searchParams.sort || searchParams.price || searchParams.size || searchParams.q

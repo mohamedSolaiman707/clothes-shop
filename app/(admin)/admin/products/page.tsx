@@ -1,4 +1,3 @@
-import axios from "axios";
 import ProductTable from "./_components/table-products";
 import TitleHeader from "../../_components/title-header";
 

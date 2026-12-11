@@ -1,11 +1,13 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
-import { siteConfig } from "@/config/site";
+import { buildMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: `الاسترجاع والاستبدال | ${siteConfig.name}`,
-  description: "سياسة الاسترجاع والاستبدال واستبدال المقاس",
-};
+export const metadata = buildMetadata({
+  title: "الاسترجاع والاستبدال",
+  description:
+    "سياسة الاسترجاع والاستبدال في زيّ — استبدال مقاس خلال 14 يومًا وشروط الاسترجاع ورد المبلغ.",
+  path: "/returns",
+});
 
 // Placeholder copy — the client edits the final wording later.
 const ReturnsPage = () => {

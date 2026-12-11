@@ -12,7 +12,14 @@ import UpdatesCta from "@/components/home/updates-cta";
 import WhyZayy from "@/components/home/why-zayy";
 import Billboard from "@/components/ui/billboard";
 import ProductCard from "@/components/ui/product-card";
-import { getAllProducts, getBillboards, getCategories } from "@/lib/apiCalls";
+import JsonLd from "@/components/json-ld";
+import { STORE_DESCRIPTION, STORE_TAGLINE } from "@/lib/brand";
+import { buildMetadata, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import {
+  getAllProductsServer,
+  getBillboardsServer,
+  getCategoriesServer,
+} from "@/lib/server-data";
 import { getBestSellerProductIds } from "@/lib/home-data";
 import { resolveImageUrl } from "@/lib/images";
 import { Billboard as BillboardSlide, Category, Product } from "@/types";
@@ -20,6 +27,17 @@ import { Billboard as BillboardSlide, Category, Product } from "@/types";
 // Design-fix: one shared section rhythm for the whole homepage —
 // contained width, consistent side padding and vertical spacing, so no
 // section renders edge-to-edge at poster scale again.
+// SEO + speed phase: catalog reads go straight to Prisma
+// (lib/server-data) instead of HTTP-calling our own API, and the
+// page is force-dynamic so admin edits show on the next request.
+export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: STORE_TAGLINE,
+  description: STORE_DESCRIPTION,
+  path: "/",
+});
+
 const sectionClass = "mx-auto max-w-7xl px-4";
 const sectionPadClass = `${sectionClass} py-8 lg:py-14`;
 
@@ -40,13 +58,17 @@ const ProductGrid = ({ products }: { products: Product[] }) => (
 // the store's current small catalog: empty sections hide, nothing is
 // faked (no invented sales, reviews, or countdowns).
 const HomePage = async () => {
-  const category: Category[] = await getCategories();
-  const products: Product[] = await getAllProducts();
-
-  // Hero slider phase: slides come from the admin-managed billboards.
-  // If the billboards API is unreachable or empty, the homepage falls
-  // back to the previous static hero instead of breaking.
-  const billboardRows = await getBillboards().catch(() => []);
+  // All homepage data in parallel, straight from the database.
+  // Hero slider phase: slides come from the admin-managed billboards;
+  // if that read fails or is empty, the homepage falls back to the
+  // previous static hero instead of breaking.
+  const [category, products, billboardRows, bestSellerIds] =
+    await Promise.all([
+      getCategoriesServer(),
+      getAllProductsServer(),
+      getBillboardsServer().catch(() => []),
+      getBestSellerProductIds(8),
+    ]);
   const slides: BillboardSlide[] = billboardRows.map((row) => ({
     id: row.id,
     label: row.billboard,
@@ -69,7 +91,6 @@ const HomePage = async () => {
   // «الأكثر مبيعًا»: ranked by real order-item quantities. With fewer
   // than 4 distinct sold products the section is honestly labelled
   // «مختارات زيّ» and shows featured products instead — never faked.
-  const bestSellerIds = await getBestSellerProductIds(8);
   const productById = new Map(products.map((p) => [p.id, p]));
   const bestSellers = bestSellerIds
     .map((id) => productById.get(id))
@@ -116,6 +137,10 @@ const HomePage = async () => {
 
   return (
     <>
+      {/* SEO: Organization + WebSite structured data (real contact
+          info from lib/brand.ts, no invented ratings). */}
+      <JsonLd data={organizationJsonLd()} />
+      <JsonLd data={websiteJsonLd()} />
       {slides.length > 0 ? (
         <HeroSlider slides={slides} />
       ) : (

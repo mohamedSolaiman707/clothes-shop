@@ -3,9 +3,12 @@ import Sidebar from "../_components/Sidebar";
 import { redirect } from "next/navigation";
 import { getAdminUser } from "@/lib/admin";
 
+// SEO phase: the admin is never indexed (also disallowed in
+// robots.ts). Title uses the root template.
 export const metadata = {
-  title: "لوحة التحكم | ZAYY",
-  description: `لوحة تحكم إدارة المتجر`,
+  title: "لوحة التحكم",
+  description: "لوحة تحكم إدارة المتجر",
+  robots: { index: false, follow: false },
 };
 
 const AdminLayout = async ({ children }: { children: React.ReactNode }) => {

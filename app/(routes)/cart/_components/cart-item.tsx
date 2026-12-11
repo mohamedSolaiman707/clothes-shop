@@ -33,7 +33,8 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
         <Image
           fill
           src={`${baseUrl}${data.imageURLs[0]}`}
-          alt=""
+          alt={data.title}
+          sizes="(max-width: 640px) 96px, 192px"
           className="object-cover object-center"
         />
       </div>

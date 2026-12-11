@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
-import { siteConfig } from "@/config/site";
+import { STORE_DESCRIPTION, STORE_NAME, STORE_NAME_LATIN } from "@/lib/brand";
+import { getSiteUrl } from "@/lib/seo";
 import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
 import { ToastProvider } from "@/providers/toast-provider";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -9,10 +10,40 @@ import { arSA } from "@clerk/localizations";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"] });
 
+// SEO + speed phase: root metadata defaults. metadataBase comes
+// from lib/seo's single base-URL helper (FRONTEND_STORE_URL), so
+// every relative canonical/OG URL in the app resolves against the
+// current origin today and the custom domain after launch — one
+// env change, no code edit. Page titles use the template; private
+// pages override robots with noindex (see lib/seo noIndexMetadata).
 export const metadata: Metadata = {
-  title: siteConfig.name,
-
-  description: siteConfig.description,
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: `${STORE_NAME} ${STORE_NAME_LATIN} — ستايل الشارع… لحد باب بيتك`,
+    template: `%s | ${STORE_NAME} ${STORE_NAME_LATIN}`,
+  },
+  description: STORE_DESCRIPTION,
+  applicationName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+  openGraph: {
+    title: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    description: STORE_DESCRIPTION,
+    url: "/",
+    siteName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    locale: "ar_EG",
+    type: "website",
+    images: [{ url: "/logo.png", alt: `${STORE_NAME} ${STORE_NAME_LATIN}` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    description: STORE_DESCRIPTION,
+    images: ["/logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
   icons: [
     {
       url: "/logo.png",

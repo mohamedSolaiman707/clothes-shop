@@ -17,6 +17,9 @@ import { createTrackingToken } from "@/lib/tracking-token";
 
 export const dynamic = "force-dynamic";
 
+// SEO phase: account pages are never indexed.
+export const metadata = { title: "طلباتي", robots: { index: false, follow: false } };
+
 // Checkout COD phase: «طلباتي» — signed-in customers see the orders that
 // were attached to their Clerk account at checkout (userId), newest
 // first. Guests get a friendly Arabic sign-in prompt; guest orders are

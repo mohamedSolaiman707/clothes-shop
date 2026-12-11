@@ -1,9 +1,7 @@
-import { siteConfig } from "@/config/site";
+import { noIndexMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: `سلة التسوق | ${siteConfig.name}`,
-  description: `سلة التسوق الخاصة بك`,
-};
+// SEO phase: the cart is private — never indexed.
+export const metadata = noIndexMetadata("سلة التسوق");
 
 const layout = ({ children }: { children: React.ReactNode }) => {
   return children;

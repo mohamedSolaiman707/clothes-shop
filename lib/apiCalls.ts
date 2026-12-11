@@ -1,63 +1,20 @@
-import { BillboardRecord, Category, Product } from "@/types";
+import { Category, Product } from "@/types";
 import axios from "axios";
 
-export async function getProduct(productId: string) {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/product/${productId}`
-  );
-
-  return res.data;
-}
-
-export async function getCategoryProducts(category: string) {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/product/category/${category}`
-  );
-
-  return res.data;
-}
+// SEO + speed phase: CLIENT-side catalog reads only, with relative
+// URLs (same origin — no NEXT_PUBLIC_API_URL round-trip to an
+// absolute origin). Server components must NOT use this file: they
+// read Prisma directly via lib/server-data.ts, which is what killed
+// the ECONNREFUSED build noise and the blank loading states.
+// Remaining consumers are browser components (mobile drawer,
+// favorites page) that genuinely need data after mount.
 
 export const getCategories = async (): Promise<Category[]> => {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/categories`
-  );
-
+  const res = await axios.get("/api/categories");
   return res.data;
 };
 
-export const getCategory = async (category: string): Promise<Category[]> => {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/categories/edit/${category}`
-  );
-
+export async function getAllProducts(): Promise<Product[]> {
+  const res = await axios.get("/api/product/");
   return res.data;
-};
-
-export async function getAllProducts() {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/product/`
-  );
-
-  return res.data;
-}
-
-export const getBillboards = async (): Promise<BillboardRecord[]> => {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/billboards`
-  );
-
-  const rows: BillboardRecord[] = Array.isArray(res.data) ? res.data : [];
-  // Hero slides rotate in creation order: oldest billboard first.
-  return rows.sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-  );
-};
-
-export async function getFeaturedProducts() {
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/product/`
-  );
-
-  const featured = res.data.filter((product: Product) => product.featured);
-  return featured;
 }

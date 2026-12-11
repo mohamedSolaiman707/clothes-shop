@@ -1,12 +1,14 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
-import { siteConfig } from "@/config/site";
+import { buildMetadata } from "@/lib/seo";
 import { STORE_NAME } from "@/lib/brand";
 
-export const metadata = {
-  title: `من نحن | ${siteConfig.name}`,
-  description: "تعرف على قصتنا ومتجرنا",
-};
+export const metadata = buildMetadata({
+  title: "من نحن",
+  description:
+    "تعرّف على زيّ — علامة ملابس مصرية أونلاين لستايل الشارع، خامات تقيلة وأسعار عادلة وشحن لكل المحافظات.",
+  path: "/about",
+});
 
 // Quick-fixes phase: finished brand copy (no invented founding year,
 // numbers, or awards). The client edits the words right here in this

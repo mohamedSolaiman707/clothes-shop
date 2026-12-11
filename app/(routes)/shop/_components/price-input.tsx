@@ -1,6 +1,5 @@
 "use client";
 
-import { getCategoryProducts } from "@/lib/apiCalls";
 import { Product } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -41,37 +40,28 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
     [searchParams, pathName, router, maxPrice]
   );
 
+  // SEO + speed phase: the price range is derived from the catalog
+  // the server already sent in `data` (filtered to the current
+  // category) instead of re-fetching our own API from the browser.
   useEffect(() => {
-    const fetchProductPrice = async () => {
-      if (pathName.startsWith("/shop/") && pathName !== "/shop") {
-        const urlString = pathName.substring("/shop/".length);
-        const data = await getCategoryProducts(urlString);
-        const prices = data?.map((product: Product) => {
-          if (product.finalPrice && product.finalPrice > 0) {
-            return product.finalPrice;
-          } else {
-            return product.price;
-          }
-        });
-        setMaxPrice(Math.max(...prices));
-        setMinPrice(Math.min(...prices));
-        setValue(maxPrice);
-      } else {
-        const prices = data?.map((product: Product) => {
-          if (product.finalPrice && product.finalPrice > 0) {
-            return product.finalPrice;
-          } else {
-            return +product.price;
-          }
-        });
-        setMaxPrice(Math.max(...prices));
-        setMinPrice(Math.min(...prices));
-        setValue(maxPrice);
-      }
-    };
-
-    fetchProductPrice();
-  }, [pathName, data, maxPrice]);
+    const categoryName =
+      pathName.startsWith("/shop/") && pathName !== "/shop"
+        ? decodeURIComponent(pathName.substring("/shop/".length))
+        : null;
+    const scoped = categoryName
+      ? data.filter((product) => product.category === categoryName)
+      : data;
+    const prices = scoped.map((product: Product) =>
+      product.finalPrice && product.finalPrice > 0
+        ? product.finalPrice
+        : +product.price
+    );
+    if (prices.length === 0) return;
+    const max = Math.max(...prices);
+    setMaxPrice(max);
+    setMinPrice(Math.min(...prices));
+    setValue((current) => current ?? max);
+  }, [pathName, data]);
 
   return (
     <div className="range-container mt-2">

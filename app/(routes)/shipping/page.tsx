@@ -1,34 +1,23 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
-import { siteConfig } from "@/config/site";
-import { db } from "@/lib/db";
-import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import { formatPrice } from "@/lib/format";
+import { buildMetadata } from "@/lib/seo";
+import { getFreeShippingThresholdServer } from "@/lib/server-data";
 
-export const metadata = {
-  title: `سياسة الشحن | ${siteConfig.name}`,
-  description: "سياسة الشحن والتوصيل داخل مصر",
-};
+export const metadata = buildMetadata({
+  title: "سياسة الشحن",
+  description:
+    "سياسة الشحن والتوصيل داخل مصر من زيّ — مدة التجهيز والتوصيل ورسوم الشحن لكل محافظة والشحن المجاني.",
+  path: "/shipping",
+});
 
 // Quick-fixes phase: the free-shipping promise must match what the
 // admin actually configured — read the real threshold on every
 // request instead of baking a vague promise into static copy.
 export const dynamic = "force-dynamic";
 
-async function getFreeShippingThreshold(): Promise<number> {
-  try {
-    const setting = await db.storeSetting.findUnique({
-      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
-    });
-    const parsed = setting ? Number(setting.value) : 0;
-    return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
-  } catch {
-    return 0;
-  }
-}
-
 const ShippingPage = async () => {
-  const freeShippingThreshold = await getFreeShippingThreshold();
+  const freeShippingThreshold = await getFreeShippingThresholdServer();
 
   return (
     <div>

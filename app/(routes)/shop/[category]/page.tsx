@@ -1,10 +1,23 @@
 import filteredData from "@/app/utils/filteredData";
+import JsonLd from "@/components/json-ld";
 import ProductCard from "@/components/ui/product-card";
-import { siteConfig } from "@/config/site";
-import { getCategoryProducts } from "@/lib/apiCalls";
 import { formatProductCount } from "@/lib/format";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  categoryCanonicalPath,
+  categoryLabel,
+} from "@/lib/seo";
+import {
+  getCategoryByNameServer,
+  getCategoryProductsServer,
+} from "@/lib/server-data";
 import { Product } from "@/types";
 import { type Metadata } from "next";
+
+// SEO + speed phase: direct Prisma reads, always fresh so admin
+// edits (price/stock/photo) show on the next request.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -12,19 +25,18 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await params;
-  const data = await getCategoryProducts(category);
-  if (!data || data.length <= 0)
-    return {
-      title: siteConfig.name,
-      description: siteConfig.description,
-    };
-
-  return {
-    title: `${
-      data[0]?.category[0]?.toUpperCase() + data[0]?.category.slice(1)
-    } | ${siteConfig.name}`,
-    description: data[0]?.description,
-  };
+  const categoryName = decodeURIComponent(category);
+  const [record, products] = await Promise.all([
+    getCategoryByNameServer(categoryName).catch(() => null),
+    getCategoryProductsServer(categoryName).catch(() => []),
+  ]);
+  const label = categoryLabel(record?.category ?? categoryName);
+  return buildMetadata({
+    title: label,
+    description: `تسوّق ${label} من زيّ — أحدث قطع الستريت وير بمقاسات وأسعار واضحة، شحن لكل المحافظات ودفع عند الاستلام.`,
+    path: categoryCanonicalPath(record?.category ?? categoryName),
+    image: record?.imageURL ?? products[0]?.imageURLs?.[0] ?? null,
+  });
 }
 
 const SearchPage = async (props: {
@@ -33,7 +45,7 @@ const SearchPage = async (props: {
 }) => {
   const params = await props.params;
   const searchParams = await props.searchParams;
-  const data = await getCategoryProducts(params.category);
+  const data = await getCategoryProductsServer(params.category);
 
   const hasFilters = Boolean(
     searchParams.sort || searchParams.price || searchParams.size || searchParams.q
@@ -43,6 +55,16 @@ const SearchPage = async (props: {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "الرئيسية", path: "/" },
+          { name: "المتجر", path: "/shop" },
+          {
+            name: categoryLabel(categoryName),
+            path: categoryCanonicalPath(categoryName),
+          },
+        ])}
+      />
       {/* Quick-fixes phase: category heading + live result count. */}
       <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
         <h1 className="text-3xl font-black lg:text-4xl">

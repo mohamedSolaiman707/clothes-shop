@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { Category, Product } from "@/types";
+import { Product } from "@/types";
 import { Button } from "../ui/button";
 import {
   Accordion,
@@ -31,8 +31,11 @@ import { colorHex } from "@/lib/color-map";
 
 interface InfoProps {
   data: Product;
-  categories: Category[];
-  availableSizes: Category[];
+  // SEO + speed phase: these were always size rows ({ id, name } /
+  // product-size links), never Category records — typed honestly now
+  // that the product page passes server data with real types.
+  categories: { id: string; name: string }[];
+  availableSizes: { sizeId: string; name?: string | null }[];
   /** Per-color images: the selected color is lifted to the page wrapper
    *  so the gallery can follow it. Optional — Info manages its own state
    *  when these are not provided. */

@@ -1,0 +1,258 @@
+import type { Metadata } from "next";
+
+import {
+  CONTACT_EMAIL,
+  CONTACT_PHONE_DISPLAY,
+  STORE_DESCRIPTION,
+  STORE_NAME,
+  STORE_NAME_LATIN,
+  WHATSAPP_NUMBER,
+} from "@/lib/brand";
+import { formatPrice } from "@/lib/format";
+import { resolveImageUrl } from "@/lib/images";
+import { effectivePrice } from "@/lib/variants";
+import type { Product } from "@/types";
+
+// SEO + speed phase: ONE place decides the store's public origin.
+// There is no custom domain yet, so today this resolves to the
+// Vercel URL from the existing env. On domain launch day Mo changes
+// ONE value — FRONTEND_STORE_URL in Vercel (and .env) — and every
+// canonical URL, OpenGraph URL, sitemap entry, robots sitemap line
+// and JSON-LD url follows automatically. Nothing else in the code
+// hardcodes the store origin.
+export function getSiteUrl(): string {
+  const raw =
+    process.env.FRONTEND_STORE_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:3000";
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // Bare host in env (e.g. "zayy.com") — assume https in production.
+  return trimmed.startsWith("localhost")
+    ? `http://${trimmed}`
+    : `https://${trimmed}`;
+}
+
+/** Absolute URL for a storefront path ("/shop", "/product/<id>"). */
+export function absoluteUrl(path: string): string {
+  return `${getSiteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** Category names are stored lowercase; display capitalises the first letter. */
+export function categoryLabel(name?: string | null): string {
+  if (!name) return "";
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+export function truncateText(text: string, maxLength = 160): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLength) return clean;
+  return `${clean.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+type BuildMetadataInput = {
+  /** Plain page title — the root template appends «| زيّ ZAYY». */
+  title: string;
+  description: string;
+  /** Canonical path, e.g. "/shop". */
+  path: string;
+  /** Absolute or S3-relative image URL; defaults to the store logo. */
+  image?: string | null;
+  type?: "website" | "article";
+};
+
+/**
+ * Shared storefront metadata: canonical + OpenGraph + Twitter card,
+ * all derived from the single base-URL helper above. WhatsApp and
+ * Facebook read the OpenGraph tags, so a shared product link shows
+ * its photo, name and price-aware description instead of a bare URL.
+ */
+export function buildMetadata({
+  title,
+  description,
+  path,
+  image,
+  type = "website",
+}: BuildMetadataInput): Metadata {
+  const url = absoluteUrl(path);
+  const imageUrl = resolveImageUrl(image) ?? absoluteUrl("/logo.png");
+  const cleanDescription = truncateText(description);
+  return {
+    title,
+    description: cleanDescription,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${title} | ${STORE_NAME} ${STORE_NAME_LATIN}`,
+      description: cleanDescription,
+      url,
+      siteName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+      locale: "ar_EG",
+      type,
+      images: [{ url: imageUrl, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${STORE_NAME} ${STORE_NAME_LATIN}`,
+      description: cleanDescription,
+      images: [imageUrl],
+    },
+    robots: { index: true, follow: true },
+  };
+}
+
+/** Private/account pages: real title for the tab, never indexed. */
+export function noIndexMetadata(title: string): Metadata {
+  return {
+    title,
+    robots: { index: false, follow: false },
+  };
+}
+
+/** The price a shopper actually pays at product level (discount aware). */
+export function productSellingPrice(
+  product: Pick<Product, "price" | "finalPrice">
+): number {
+  return effectivePrice(product, null);
+}
+
+/**
+ * Price-aware Arabic meta description built from the product's real
+ * description — never invented claims, ratings or sales numbers.
+ */
+export function productMetaDescription(product: Product): string {
+  const price = formatPrice(productSellingPrice(product));
+  const base = truncateText(product.description || "", 110);
+  const category = categoryLabel(product.category);
+  const lead = category
+    ? `${product.title} — ${category} من ${STORE_NAME} بسعر ${price}.`
+    : `${product.title} من ${STORE_NAME} بسعر ${price}.`;
+  return truncateText(
+    base ? `${lead} ${base}` : `${lead} شحن لكل المحافظات ودفع عند الاستلام.`
+  );
+}
+
+export function productCanonicalPath(productId: string): string {
+  return `/product/${productId}`;
+}
+
+export function categoryCanonicalPath(category: string): string {
+  return `/shop/${encodeURIComponent(category)}`;
+}
+
+/** True when the product can actually be bought right now. */
+export function productInStock(product: Product): boolean {
+  const variants = product.variants ?? [];
+  // Legacy products carry no variant stock figure and are sold as
+  // before — the storefront offers them, so structured data agrees.
+  if (variants.length === 0) return true;
+  return variants.some((variant) => (variant.stock ?? 0) > 0);
+}
+
+/**
+ * Product JSON-LD (schema.org). Price is the real selling price
+ * (discount / variant overrides included via effectivePrice);
+ * a price range becomes an AggregateOffer instead of a misleading
+ * single price. Deliberately NO aggregateRating/review — the store
+ * has no review system and ratings are never fabricated.
+ */
+export function productJsonLd(product: Product): Record<string, unknown> {
+  const url = absoluteUrl(productCanonicalPath(product.id));
+  const images = (product.imageURLs ?? [])
+    .map((raw) => resolveImageUrl(raw))
+    .filter((src): src is string => Boolean(src));
+  const availability = productInStock(product)
+    ? "https://schema.org/InStock"
+    : "https://schema.org/OutOfStock";
+
+  const variantPrices = (product.variants ?? []).map((variant) =>
+    effectivePrice(product, variant)
+  );
+  const prices =
+    variantPrices.length > 0
+      ? variantPrices
+      : [productSellingPrice(product)];
+  const lowPrice = Math.min(...prices);
+  const highPrice = Math.max(...prices);
+
+  const offers =
+    lowPrice === highPrice
+      ? {
+          "@type": "Offer",
+          url,
+          priceCurrency: "EGP",
+          price: lowPrice,
+          availability,
+          itemCondition: "https://schema.org/NewCondition",
+        }
+      : {
+          "@type": "AggregateOffer",
+          url,
+          priceCurrency: "EGP",
+          lowPrice,
+          highPrice,
+          offerCount: prices.length,
+          availability,
+          itemCondition: "https://schema.org/NewCondition",
+        };
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description: truncateText(product.description || product.title, 500),
+    ...(images.length > 0 ? { image: images } : {}),
+    ...(product.category ? { category: categoryLabel(product.category) } : {}),
+    brand: { "@type": "Brand", name: STORE_NAME_LATIN },
+    offers,
+  };
+}
+
+export function breadcrumbJsonLd(
+  items: { name: string; path: string }[]
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+/** Organization JSON-LD with the store's real contact details. */
+export function organizationJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    alternateName: STORE_NAME_LATIN,
+    url: getSiteUrl(),
+    logo: absoluteUrl("/logo.png"),
+    description: STORE_DESCRIPTION,
+    email: CONTACT_EMAIL,
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: `+${WHATSAPP_NUMBER}`,
+      contactType: "customer service",
+      areaServed: "EG",
+      availableLanguage: ["ar"],
+    },
+    // Display number kept for humans reading the markup; the
+    // machine-readable telephone above is the international form.
+    identifier: CONTACT_PHONE_DISPLAY,
+  };
+}
+
+export function websiteJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    url: getSiteUrl(),
+    inLanguage: "ar-EG",
+    publisher: { "@type": "Organization", name: STORE_NAME_LATIN },
+  };
+}

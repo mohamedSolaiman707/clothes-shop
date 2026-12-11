@@ -37,7 +37,7 @@ const CategoryTile = ({ category }: CategoryTileProps) => {
         {src && (
           <Image
             src={src}
-            alt={name}
+            alt={`تصنيف ${name}`}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"

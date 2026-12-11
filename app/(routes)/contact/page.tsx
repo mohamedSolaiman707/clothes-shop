@@ -1,16 +1,18 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
-import { siteConfig } from "@/config/site";
+import { buildMetadata } from "@/lib/seo";
 import {
   CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
   WHATSAPP_NUMBER,
 } from "@/lib/brand";
 
-export const metadata = {
-  title: `تواصل معنا | ${siteConfig.name}`,
-  description: "طرق التواصل معنا لخدمة العملاء",
-};
+export const metadata = buildMetadata({
+  title: "تواصل معنا",
+  description:
+    "تواصل مع فريق زيّ لخدمة العملاء — واتساب وبريد إلكتروني للاستفسار عن الطلبات والمقاسات والاستبدال.",
+  path: "/contact",
+});
 
 const ContactPage = () => {
   return (

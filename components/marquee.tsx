@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +9,10 @@ import { cn } from "@/lib/utils";
 // the old infinite-scrolling marquee, whose loop left the strip completely
 // blank for part of every cycle. The strip has a fixed height and the
 // message slot is always filled, so it never appears empty and the layout
-// never shifts. The free-shipping message still reads its threshold from
-// /api/shipping (the Phase 2 endpoint) when available and is prepended to
-// the rotation; the static messages below are the fallback on their own.
+// never shifts. SEO + speed phase: the free-shipping threshold arrives
+// as a server-rendered prop (lib/server-data via the routes layout)
+// instead of a client fetch to /api/shipping after mount; the static
+// messages below are the fallback on their own.
 // Rotation pauses while the browser tab is hidden, and users who prefer
 // reduced motion simply keep the first message (no rotation, no fading).
 const STATIC_MESSAGES = [
@@ -27,25 +27,16 @@ const MESSAGE_INTERVAL_MS = 4000;
 // Duration of the fade-out / fade-in between messages.
 const FADE_MS = 300;
 
-const Marquee = () => {
-  const [threshold, setThreshold] = useState(0);
+const Marquee = ({
+  freeShippingThreshold = 0,
+}: {
+  freeShippingThreshold?: number;
+}) => {
+  const threshold = freeShippingThreshold;
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const fetchShipping = async () => {
-      try {
-        const { data } = await axios.get("/api/shipping");
-        setThreshold(Number(data?.freeShippingThreshold) || 0);
-      } catch (error) {
-        // Static fallback messages are fine on their own.
-        console.error("Error getting shipping threshold", error);
-      }
-    };
-    fetchShipping();
-  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");

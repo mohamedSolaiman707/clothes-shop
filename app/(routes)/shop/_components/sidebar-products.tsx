@@ -1,4 +1,7 @@
-import { getAllProducts, getCategories } from "@/lib/apiCalls";
+import {
+  getAllProductsServer,
+  getCategoriesServer,
+} from "@/lib/server-data";
 import SidebarItems from "./sidebar-items";
 import PriceInput from "./price-input";
 import SizeFilter from "./size-filter";
@@ -37,8 +40,10 @@ const availableSizes = (products: Product[]): string[] => {
 };
 
 const SidebarProducts = async () => {
-  const category = await getCategories();
-  const data = await getAllProducts();
+  const [category, data] = await Promise.all([
+    getCategoriesServer(),
+    getAllProductsServer(),
+  ]);
 
   return (
     <div className="w-1/5 max-sm:w-full p-5 flex flex-col gap-y-2 bg-white border-2 border-ink h-fit lg:sticky lg:top-24">

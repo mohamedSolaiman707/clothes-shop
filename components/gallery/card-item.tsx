@@ -47,8 +47,8 @@ const CardItem = ({ billboard, category }: CardProps) => {
                 height: "100%",
               }}
               fill
-              alt="Image"
-              sizes="any"
+              alt={category}
+              sizes="(max-width: 768px) 100vw, 33vw"
               className="object-cover"
             />
             <div className="absolute start-5 bottom-5 flex gap-3 flex-col items-start">

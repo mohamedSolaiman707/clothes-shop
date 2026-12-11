@@ -5,12 +5,13 @@ import { cn } from "@/lib/utils";
 
 interface GalleryTabProps {
   image: string;
+  alt?: string;
 }
 
 // Design phase: square thumbnail with an ink border; the selected thumb
 // gets an accent outline and a hard shadow. shrink-0 keeps thumbs at full
 // size inside the scrollable mobile strip / desktop rail (gallery.tsx).
-const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
+const GalleryTab: React.FC<GalleryTabProps> = ({ image, alt = "صورة المنتج" }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
@@ -21,7 +22,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({ image }) => {
             <NextImage
               fill
               src={`${baseUrl}${image}`}
-              alt=""
+              alt={alt}
               className="object-cover object-center"
               sizes="(max-width: 1024px) 64px, 80px"
             />

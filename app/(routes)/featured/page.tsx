@@ -1,15 +1,20 @@
 import Container from "@/components/ui/container";
-import { getFeaturedProducts } from "@/lib/apiCalls";
+import { getFeaturedProductsServer } from "@/lib/server-data";
 import filteredData from "@/app/utils/filteredData";
 import { formatProductCount } from "@/lib/format";
 import { Product } from "@/types";
 import ProductCard from "@/components/ui/product-card";
-import { siteConfig } from "@/config/site";
+import { buildMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: `المميزة | ${siteConfig.name}`,
-  description: `منتجات مميزة مختارة من متجرنا`,
-};
+// SEO + speed phase: direct Prisma read, always fresh.
+export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "المميزة",
+  description:
+    "منتجات مميزة مختارة من زيّ — قطع الستريت وير الأقوى في التشكيلة، شحن لكل المحافظات ودفع عند الاستلام.",
+  path: "/featured",
+});
 
 const FeaturedPage = async (props: {
   searchParams: Promise<{
@@ -17,7 +22,7 @@ const FeaturedPage = async (props: {
   }>;
 }) => {
   const searchParams = await props.searchParams;
-  const data = await getFeaturedProducts();
+  const data = await getFeaturedProductsServer();
 
   const hasFilters = Boolean(
     searchParams.sort || searchParams.price || searchParams.size || searchParams.q

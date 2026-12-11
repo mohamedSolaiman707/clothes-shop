@@ -8,6 +8,9 @@ import ProfileForm from "./_components/profile-form";
 
 export const dynamic = "force-dynamic";
 
+// SEO phase: account pages are never indexed.
+export const metadata = { title: "بياناتي", robots: { index: false, follow: false } };
+
 // Saved-address phase: «بياناتي» — signed-in customers view/edit the
 // saved delivery details that prefill checkout. Guests get a friendly
 // Arabic sign-in prompt (same pattern as /my-orders); guest details

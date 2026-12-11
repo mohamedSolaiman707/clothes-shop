@@ -1,0 +1,221 @@
+import { db } from "@/lib/db";
+import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
+import type { BillboardRecord, Category, Product } from "@/types";
+
+// SEO + speed phase: server-side data layer for storefront pages.
+//
+// Before this phase, server components fetched the store's OWN API
+// over HTTP (lib/apiCalls → NEXT_PUBLIC_API_URL/api/...). That cost
+// a full network round-trip per section, rendered blank/skeleton
+// states while waiting, and printed ECONNREFUSED noise during local
+// builds (the build tried to call localhost:3000 before any server
+// existed). These helpers run the exact same Prisma queries the API
+// routes run and return the exact same JSON shapes, so rendered
+// output, ordering, stock and discount behaviour are unchanged —
+// only the transport disappears.
+//
+// API routes are untouched: client components and the admin still
+// use them. Freshness: every page using this layer is
+// force-dynamic, so an admin edit (price, stock, photo) is visible
+// on the very next storefront request — no stale catalog, ever.
+//
+// NEVER import this file from a client component: it pulls Prisma
+// (and DATABASE_URL) into the bundle graph. Client-side fetching
+// stays in lib/apiCalls.ts with relative URLs.
+
+/**
+ * Mirror the API's JSON exactly (Dates → ISO strings, undefined
+ * dropped) so server-rendered props are byte-identical to what the
+ * old axios responses produced, and safe to pass into client
+ * components across the RSC boundary.
+ */
+function serialize<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+const productListInclude = {
+  // Same includes as GET /api/product: variant size names + legacy
+  // productSizes for card badges and the shop size filter.
+  variants: { include: { size: { select: { name: true } } } },
+  productSizes: true,
+} as const;
+
+/** All products, same shape/order as GET /api/product. */
+export async function getAllProductsServer(): Promise<Product[]> {
+  const products = await db.product.findMany({
+    include: productListInclude,
+  });
+  return serialize(products) as Product[];
+}
+
+/** Featured products only (same filter the old apiCalls applied). */
+export async function getFeaturedProductsServer(): Promise<Product[]> {
+  const products = await getAllProductsServer();
+  return products.filter((product) => product.featured);
+}
+
+/**
+ * Products of one category by category NAME (the /shop/[category]
+ * route param), same query as GET /api/product/category/[id].
+ */
+export async function getCategoryProductsServer(
+  category: string
+): Promise<Product[]> {
+  let name = category;
+  try {
+    name = decodeURIComponent(category);
+  } catch {
+    // Already-decoded names pass through untouched.
+  }
+  const products = await db.product.findMany({
+    where: { category: name },
+    include: productListInclude,
+  });
+  return serialize(products) as Product[];
+}
+
+/** One product with variants+sizes, same shape as GET /api/product/[id]. */
+export async function getProductServer(
+  productId: string
+): Promise<Product | null> {
+  const product = await db.product.findUnique({
+    where: { id: productId },
+    include: {
+      productSizes: true,
+      variants: { include: { size: true } },
+    },
+  });
+  return product ? (serialize(product) as Product) : null;
+}
+
+/**
+ * «منتجات مشابهة»: same category, excluding the product itself,
+ * first 4 — exactly what the product page used to filter client-side
+ * from the full catalog, now one indexed query on the server.
+ */
+export async function getRelatedProductsServer(
+  product: Pick<Product, "id" | "category">
+): Promise<Product[]> {
+  const products = await db.product.findMany({
+    where: { category: product.category, id: { not: product.id } },
+    include: productListInclude,
+    take: 4,
+  });
+  return serialize(products) as Product[];
+}
+
+/**
+ * Sizes linked to a category — same result as GET /api/sizes/[id]
+ * (which the product page used to fetch after mount).
+ */
+export async function getCategorySizesServer(
+  categoryId: string
+): Promise<{ id: string; name: string }[]> {
+  if (!categoryId) return [];
+  const category: any = await db.category.findUnique({
+    where: { id: categoryId },
+    include: { categorySizes: { include: { size: true } } },
+  });
+  if (!category) return [];
+  return serialize(
+    (category.categorySizes ?? []).map((cs: any) => cs.size)
+  ) as { id: string; name: string }[];
+}
+
+/**
+ * Categories with the additive representative imageURL, same shape
+ * as GET /api/categories — but resolved with two bulk queries
+ * instead of the API's per-category lookups.
+ */
+export async function getCategoriesServer(): Promise<Category[]> {
+  const [categories, firstImages, billboards] = await Promise.all([
+    db.category.findMany(),
+    db.product.findMany({
+      orderBy: { createdAt: "asc" },
+      select: { categoryId: true, imageURLs: true },
+    }),
+    db.billboard.findMany({ select: { id: true, imageURL: true } }),
+  ]);
+
+  const imageByCategoryId = new Map<string, string>();
+  for (const product of firstImages as any[]) {
+    if (!imageByCategoryId.has(product.categoryId) && product.imageURLs?.[0]) {
+      imageByCategoryId.set(product.categoryId, product.imageURLs[0]);
+    }
+  }
+  const billboardImageById = new Map<string, string>(
+    (billboards as any[]).map((b) => [b.id, b.imageURL])
+  );
+
+  const withImages = (categories as any[]).map((cat) => ({
+    ...cat,
+    imageURL:
+      imageByCategoryId.get(cat.id) ??
+      (cat.billboardId ? billboardImageById.get(cat.billboardId) ?? null : null),
+  }));
+  return serialize(withImages) as Category[];
+}
+
+/** One category record by name (for category-page metadata), or null. */
+export async function getCategoryByNameServer(
+  category: string
+): Promise<Category | null> {
+  let name = category;
+  try {
+    name = decodeURIComponent(category);
+  } catch {
+    // Already-decoded names pass through untouched.
+  }
+  const categories = await getCategoriesServer();
+  return (
+    categories.find(
+      (cat) => cat.category.toLowerCase() === name.toLowerCase()
+    ) ?? null
+  );
+}
+
+/** Billboards oldest-first (hero slide order), same as apiCalls sorted. */
+export async function getBillboardsServer(): Promise<BillboardRecord[]> {
+  const rows = await db.billboard.findMany({
+    orderBy: { createdAt: "asc" },
+  });
+  return serialize(rows) as BillboardRecord[];
+}
+
+/**
+ * Admin-configured free-shipping threshold (0 = no free shipping).
+ * Same parsing as GET /api/shipping; failures degrade to 0 so the
+ * topbar/shipping page simply omit the promise instead of breaking.
+ */
+export async function getFreeShippingThresholdServer(): Promise<number> {
+  try {
+    const setting = await db.storeSetting.findUnique({
+      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
+    });
+    const parsed = setting ? Number(setting.value) : 0;
+    return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+  } catch {
+    return 0;
+  }
+}
+
+/** Sitemap source rows: product/category ids + real lastModified. */
+export async function getSitemapDataServer(): Promise<{
+  products: { id: string; updatedAt: Date }[];
+  categories: { category: string; updatedAt: Date }[];
+}> {
+  const [products, categories] = await Promise.all([
+    db.product.findMany({
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+    db.category.findMany({
+      select: { category: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  return {
+    products: products as { id: string; updatedAt: Date }[],
+    categories: categories as { category: string; updatedAt: Date }[],
+  };
+}

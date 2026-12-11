@@ -9,6 +9,8 @@ import GalleryTab from "./gallery-tab";
 
 interface GalleryProps {
   images: string[];
+  /** Product name for meaningful Arabic alt text (SEO phase). */
+  alt?: string;
 }
 
 // Gallery thumbs phase: the thumbnails used to sit under the tall main
@@ -23,7 +25,7 @@ interface GalleryProps {
 // touch — both just drive the same selectedIndex, so the color-filtered
 // image set, active-thumb ring and color-change reset (the parent remounts
 // this component per color) all behave exactly as before.
-const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
+const Gallery: React.FC<GalleryProps> = ({ images = [], alt = "صورة المنتج" }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const [selectedIndex, setSelectedIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
@@ -72,7 +74,11 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
                 <NextImage
                   fill
                   src={`${baseUrl}${image}`}
-                  alt="Image"
+                  alt={alt}
+                  // First gallery image is the product page's LCP
+                  // element; the rest stay lazy.
+                  priority={i === 0}
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover object-center opacity-0 duration-500 transition-all group-hover:scale-110"
                   onLoad={(
                     event: React.SyntheticEvent<HTMLImageElement, Event>
@@ -110,7 +116,7 @@ const Gallery: React.FC<GalleryProps> = ({ images = [] }) => {
       {multiple && (
         <TabList className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
           {images.map((image, i) => (
-            <GalleryTab image={image} key={i} />
+            <GalleryTab image={image} alt={alt} key={i} />
           ))}
         </TabList>
       )}
