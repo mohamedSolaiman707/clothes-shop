@@ -1,14 +1,22 @@
 "use client";
 
-import { Check, MessageCircle, PackageX, Undo2 } from "lucide-react";
+import Link from "next/link";
+import {
+  Check,
+  CheckCircle2,
+  MessageCircle,
+  PackageX,
+  Undo2,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { WHATSAPP_NUMBER } from "@/lib/brand";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 import {
-  ORDER_STATUS_BADGE_CLASSES,
-  ORDER_STATUS_LABELS,
+  FULFILLMENT_STATUS_BADGE_CLASSES,
+  FULFILLMENT_STATUS_LABELS,
+  paymentStateLabel,
 } from "@/lib/order-status";
 import {
   TRACKING_STEPS,
@@ -23,9 +31,15 @@ import {
 const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
   const stepIndex = trackingStepIndex(order.status);
   const terminal = isTerminalTrackingStatus(order.status);
-  const date = new Intl.DateTimeFormat("ar-EG", {
-    dateStyle: "medium",
-  }).format(new Date(order.createdAt));
+  const fmtDate = (iso: string) =>
+    new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(
+      new Date(iso)
+    );
+  const date = fmtDate(order.createdAt);
+  const statusDate = order.statusChangedAt
+    ? fmtDate(order.statusChangedAt)
+    : null;
+  const delivered = order.status === "delivered";
 
   return (
     <div>
@@ -38,27 +52,62 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
             </p>
           </div>
           <span
-            className={`inline-block rounded-full border px-3 py-1 text-sm font-black ${ORDER_STATUS_BADGE_CLASSES[order.status]}`}
+            className={`inline-block rounded-full border px-3 py-1 text-sm font-black ${FULFILLMENT_STATUS_BADGE_CLASSES[order.status]}`}
           >
-            {ORDER_STATUS_LABELS[order.status]}
+            {FULFILLMENT_STATUS_LABELS[order.status]}
           </span>
           <span className="ms-auto text-sm font-semibold text-neutral-500">
             {date}
           </span>
         </div>
 
+        {delivered ? (
+          <div className="mt-6 border-2 border-ink bg-emerald-50 p-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
+              <div>
+                <p className="text-lg font-black">تم التسليم بنجاح 🎉</p>
+                <p className="mt-1 font-semibold text-neutral-700">
+                  {statusDate
+                    ? `استلمت طلبك يوم ${statusDate}. `
+                    : ""}
+                  نتمنى القطعة تعجبك! ولو محتاج استبدال مقاس أو أي
+                  مساعدة، شوف{" "}
+                  <Link
+                    href="/returns"
+                    className="font-black text-brand underline decoration-2 underline-offset-4"
+                  >
+                    سياسة الاسترجاع والاستبدال
+                  </Link>{" "}
+                  أو كلمنا واتساب.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {terminal ? (
-          <div className="mt-6 flex items-start gap-3 border-2 border-ink bg-paper p-4">
-            {order.status === "cancelled" ? (
-              <PackageX className="mt-0.5 h-6 w-6 shrink-0 text-brand" />
-            ) : (
-              <Undo2 className="mt-0.5 h-6 w-6 shrink-0 text-brand" />
-            )}
-            <p className="font-bold">
-              {order.status === "cancelled"
-                ? "الطلب ده اتلغى. لو ده مش بطلبك أو عايز تطلب من جديد، كلمنا واتساب وهنساعدك."
-                : "الطلب ده اتسجل كمُرتجع. لو محتاج أي مساعدة بخصوصه، كلمنا واتساب."}
-            </p>
+          <div className="mt-6 border-2 border-ink bg-paper p-4">
+            <div className="flex items-start gap-3">
+              {order.status === "cancelled" ? (
+                <PackageX className="mt-0.5 h-7 w-7 shrink-0 text-brand" />
+              ) : (
+                <Undo2 className="mt-0.5 h-7 w-7 shrink-0 text-brand" />
+              )}
+              <div>
+                <p className="text-lg font-black">
+                  {order.status === "cancelled"
+                    ? "تم إلغاء الطلب"
+                    : "تم إرجاع الطلب"}
+                </p>
+                <p className="mt-1 font-semibold text-neutral-700">
+                  {order.status === "cancelled"
+                    ? "الطلب ده اتلغى ومش هيتشحن. لو ده مش بطلبك أو عايز تطلب من جديد، كلمنا واتساب وهنساعدك."
+                    : "الطلب ده اتسجل كمُرتجع. لو محتاج أي مساعدة بخصوصه أو بخصوص الاستبدال، كلمنا واتساب."}
+                  {statusDate ? ` (آخر تحديث: ${statusDate})` : ""}
+                </p>
+              </div>
+            </div>
           </div>
         ) : (
           <ol className="mt-8 flex items-start">
@@ -106,6 +155,12 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
             })}
           </ol>
         )}
+
+        {!terminal && !delivered && statusDate ? (
+          <p className="mt-4 text-center text-sm font-semibold text-neutral-500">
+            آخر تحديث للحالة: {statusDate}
+          </p>
+        ) : null}
 
         {!terminal && order.status === "pending_confirmation" ? (
           <p className="mt-6 text-center font-semibold text-neutral-600">
@@ -156,24 +211,26 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span>طريقة الدفع</span>
+            <span>الدفع</span>
             <span>
-              {PAYMENT_METHOD_LABELS[order.paymentMethod] ??
-                order.paymentMethod}
+              {paymentStateLabel(order)}
+              {order.isPaid
+                ? ` (${PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod})`
+                : ""}
             </span>
           </div>
           <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">
-            <span>الإجمالي عند الاستلام</span>
+            <span>{order.isPaid ? "الإجمالي" : "الإجمالي عند الاستلام"}</span>
             <span className="text-brand">{formatPrice(order.total)}</span>
           </div>
         </div>
       </section>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button
           asChild
           variant="outline"
-          className="h-12 w-full border-2 border-ink px-6 font-black shadow-hard"
+          className="h-12 flex-1 border-2 border-ink px-6 font-black shadow-hard"
         >
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -185,6 +242,12 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
             <MessageCircle className="ms-2 h-5 w-5" />
             محتاج مساعدة؟ كلمنا واتساب
           </a>
+        </Button>
+        <Button
+          asChild
+          className="h-12 flex-1 border-2 border-ink bg-ink px-6 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+        >
+          <Link href="/shop">كمّل تسوق</Link>
         </Button>
       </div>
     </div>

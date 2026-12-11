@@ -8,9 +8,10 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
-  ORDER_STATUS_BADGE_CLASSES,
-  ORDER_STATUS_LABELS,
-  effectiveOrderStatus,
+  FULFILLMENT_STATUS_BADGE_CLASSES,
+  FULFILLMENT_STATUS_LABELS,
+  fulfillmentStatus,
+  paymentStateLabel,
 } from "@/lib/order-status";
 import { createTrackingToken } from "@/lib/tracking-token";
 
@@ -94,7 +95,7 @@ const MyOrdersPage = async () => {
         ) : (
           <ul className="mt-8 space-y-5">
             {orders.map((order: any) => {
-              const status = effectiveOrderStatus(order.status);
+              const status = fulfillmentStatus(order.status);
               const trackingToken = createTrackingToken(order.orderNumber);
               const date = new Intl.DateTimeFormat("ar-EG", {
                 dateStyle: "medium",
@@ -109,9 +110,9 @@ const MyOrdersPage = async () => {
                       {order.orderNumber}
                     </p>
                     <span
-                      className={`inline-block rounded-full border px-2.5 py-1 text-xs font-black ${ORDER_STATUS_BADGE_CLASSES[status]}`}
+                      className={`inline-block rounded-full border px-2.5 py-1 text-xs font-black ${FULFILLMENT_STATUS_BADGE_CLASSES[status]}`}
                     >
-                      {ORDER_STATUS_LABELS[status]}
+                      {FULFILLMENT_STATUS_LABELS[status]}
                     </span>
                     <span className="text-sm font-semibold text-neutral-500">
                       {date}
@@ -160,10 +161,19 @@ const MyOrdersPage = async () => {
                       {order.governorate ? ` — ${order.governorate}` : ""}
                     </span>
                     <span>
-                      الدفع:{" "}
-                      {PAYMENT_METHOD_LABELS[order.paymentMethod] ??
-                        order.paymentMethod}
+                      الدفع: {paymentStateLabel(order)}
+                      {paymentStateLabel(order) === "مدفوع"
+                        ? ` (${PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod})`
+                        : ""}
                     </span>
+                    {order.statusChangedAt ? (
+                      <span>
+                        آخر تحديث للحالة:{" "}
+                        {new Intl.DateTimeFormat("ar-EG", {
+                          dateStyle: "medium",
+                        }).format(new Date(order.statusChangedAt))}
+                      </span>
+                    ) : null}
                     {/* Order-tracking phase: shareable secret link per
                         order (falls back to the form when no secret). */}
                     <Link

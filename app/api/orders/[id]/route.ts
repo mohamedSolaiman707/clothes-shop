@@ -2,7 +2,12 @@ import { db } from "@/lib/db";
 import type { OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { ORDER_STATUSES, effectiveOrderStatus } from "@/lib/order-status";
+import {
+  effectiveOrderStatus,
+  fulfillmentStatus,
+  isFulfillmentStatus,
+  isPaymentStatus,
+} from "@/lib/order-status";
 import {
   reservationsFromOrderItems,
   tryDecrementStock,
@@ -11,11 +16,15 @@ import {
 } from "@/lib/stock";
 
 // Phase 4: change an order's status from the admin orders screen.
-// Admin-only; the submitted status is validated against the shared
-// OrderStatus list (lib/order-status.ts mirrors the Prisma enum).
-// Note: moving an order to "paid" here only records a manual/admin
-// confirmation — online payment confirmation still belongs exclusively
-// to the verified payment webhook (AGENTS.md rule 4).
+// Admin-only.
+// Order-status cleanup phase: payment and fulfillment are separate.
+// `status` accepts FULFILLMENT states only — the legacy payment states
+// (pending_payment / paid) are rejected; collecting money is recorded
+// via the independent `isPaid` boolean (COD collection toggle). Online
+// payment confirmation still belongs exclusively to the verified
+// payment webhook (AGENTS.md rule 4) — this endpoint's isPaid toggle is
+// for cash actually collected by the store. Every fulfillment change
+// stamps statusChangedAt server-side.
 //
 // Stock-guard phase: stock follows the status.
 // - Moving INTO "cancelled" returns the order's reserved variant stock
@@ -37,11 +46,33 @@ export async function PATCH(
   if (unauthorized) return unauthorized;
 
   try {
-    const { status } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { status, isPaid } = body ?? {};
 
-    if (!(ORDER_STATUSES as readonly string[]).includes(status)) {
+    if (status === undefined && isPaid === undefined) {
+      return NextResponse.json(
+        { error: "مفيش تعديل مطلوب" },
+        { status: 400 }
+      );
+    }
+    if (status !== undefined && isPaymentStatus(status)) {
+      return NextResponse.json(
+        {
+          error:
+            "حالات الدفع مش حالة تنفيذ — سجّل تحصيل المبلغ من زرار الدفع بدل تغيير الحالة",
+        },
+        { status: 400 }
+      );
+    }
+    if (status !== undefined && !isFulfillmentStatus(status)) {
       return NextResponse.json(
         { error: "حالة طلب غير صالحة" },
+        { status: 400 }
+      );
+    }
+    if (isPaid !== undefined && typeof isPaid !== "boolean") {
+      return NextResponse.json(
+        { error: "قيمة الدفع غير صالحة" },
         { status: 400 }
       );
     }
@@ -66,6 +97,7 @@ export async function PATCH(
       await releaseStock(reservations);
       stockRestored = true;
     } else if (
+      status !== undefined &&
       status !== "cancelled" &&
       currentStatus === "cancelled" &&
       stockRestored
@@ -86,12 +118,30 @@ export async function PATCH(
       stockRestored = false;
     }
 
-    const data: { status: OrderStatus; isPaid?: boolean; stockRestored: boolean } = {
-      status: status as OrderStatus,
-      stockRestored,
-    };
-    if (status === "paid") {
-      data.isPaid = true;
+    const data: {
+      status?: OrderStatus;
+      isPaid?: boolean;
+      stockRestored: boolean;
+      statusChangedAt?: Date;
+    } = { stockRestored };
+    if (status !== undefined) {
+      data.status = status as OrderStatus;
+      // Stamp only a real change (raw stored value differs), so saving
+      // the same status again never fakes a fresher date.
+      if (current.status !== status) {
+        data.statusChangedAt = new Date();
+      }
+    } else if (isPaid !== undefined && isPaymentStatus(current.status)) {
+      // Admin explicitly recording payment on a legacy payment-state
+      // order: normalize its stored status to the fulfillment
+      // equivalent in the same write, otherwise un-marking collection
+      // could never take effect (status="paid" reads as paid). This is
+      // an explicit admin action, not display code mutating data, and
+      // it is not a fulfillment change, so no statusChangedAt stamp.
+      data.status = fulfillmentStatus(current.status) as OrderStatus;
+    }
+    if (isPaid !== undefined) {
+      data.isPaid = isPaid;
     }
 
     const order = await db.order.update({

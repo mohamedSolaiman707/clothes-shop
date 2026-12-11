@@ -241,6 +241,12 @@ model Order {
   // Optional so orders created before Phase 1 (without this field in
   // MongoDB) keep loading; new code sets it explicitly.
   status     OrderStatus? @default(pending_payment)
+  // Order-status cleanup phase (additive): when the fulfillment status
+  // last changed, set server-side on every admin status change. Null on
+  // legacy orders (date simply hidden — never backfilled/fabricated).
+  // Payment states (pending_payment/paid) remain in the enum for legacy
+  // rows only; payment itself is isPaid + paymentMethod.
+  statusChangedAt DateTime?
   // Stock-guard phase (additive): true once this order's reserved variant
   // stock has been returned (on cancellation). Guards the restore so it
   // can never run twice for the same order.

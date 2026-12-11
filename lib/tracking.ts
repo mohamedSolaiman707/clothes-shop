@@ -3,7 +3,11 @@
 // everything here is pure and safe to import from client components.
 
 import { roundMoney } from "@/lib/checkout";
-import { effectiveOrderStatus, type OrderStatus } from "@/lib/order-status";
+import {
+  fulfillmentStatus,
+  isOrderPaid,
+  type FulfillmentStatus,
+} from "@/lib/order-status";
 
 /**
  * The only order shape ever shown on a tracking page (link or form):
@@ -12,8 +16,13 @@ import { effectiveOrderStatus, type OrderStatus } from "@/lib/order-status";
  */
 export interface TrackingPayload {
   orderNumber: string;
-  status: OrderStatus;
+  /** Fulfillment status only — legacy payment states are mapped. */
+  status: FulfillmentStatus;
   paymentMethod: string;
+  /** Money collected (separate axis from fulfillment). */
+  isPaid: boolean;
+  /** When the fulfillment status last changed; null on legacy orders. */
+  statusChangedAt: string | null;
   governorate: string;
   subtotal: number;
   shippingCost: number;
@@ -31,8 +40,12 @@ export interface TrackingPayload {
 export function toTrackingPayload(order: any): TrackingPayload {
   return {
     orderNumber: order.orderNumber,
-    status: effectiveOrderStatus(order.status),
+    status: fulfillmentStatus(order.status),
     paymentMethod: order.paymentMethod ?? "cod",
+    isPaid: isOrderPaid(order),
+    statusChangedAt: order.statusChangedAt
+      ? new Date(order.statusChangedAt).toISOString()
+      : null,
     governorate: order.governorate ?? "",
     subtotal: Number(order.subtotal ?? 0),
     shippingCost: Number(order.shippingCost ?? 0),
@@ -59,17 +72,15 @@ export const TRACKING_STEPS = [
 ] as const;
 
 /**
- * Which timeline step a status sits on. pending_payment (legacy/online)
- * shares the first step, paid (online, confirmed) the second — the exact
- * status label is always shown separately, so nothing is misrepresented.
+ * Which timeline step a fulfillment status sits on. Legacy payment
+ * states never reach here — fulfillmentStatus() already mapped them
+ * (paid -> preparing, pending_payment -> pending_confirmation).
  * Returns -1 for terminal side states (cancelled / returned).
  */
-export function trackingStepIndex(status: OrderStatus): number {
+export function trackingStepIndex(status: FulfillmentStatus): number {
   switch (status) {
     case "pending_confirmation":
-    case "pending_payment":
       return 0;
-    case "paid":
     case "preparing":
       return 1;
     case "shipped":
@@ -81,7 +92,7 @@ export function trackingStepIndex(status: OrderStatus): number {
   }
 }
 
-export function isTerminalTrackingStatus(status: OrderStatus): boolean {
+export function isTerminalTrackingStatus(status: FulfillmentStatus): boolean {
   return status === "cancelled" || status === "returned";
 }
 

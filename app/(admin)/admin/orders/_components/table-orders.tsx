@@ -16,11 +16,12 @@ import toast from "react-hot-toast";
 import TitleHeader from "@/app/(admin)/_components/title-header";
 import { formatPrice } from "@/lib/format";
 import {
-  ORDER_STATUSES,
-  ORDER_STATUS_BADGE_CLASSES,
-  ORDER_STATUS_LABELS,
-  effectiveOrderStatus,
-  type OrderStatus,
+  FULFILLMENT_STATUSES,
+  FULFILLMENT_STATUS_BADGE_CLASSES,
+  FULFILLMENT_STATUS_LABELS,
+  fulfillmentStatus,
+  isOrderPaid,
+  type FulfillmentStatus,
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 
@@ -66,6 +67,7 @@ type Order = {
   shippingCost?: number;
   total?: number;
   paymentMethod?: string;
+  statusChangedAt?: string | null;
   orderNumber?: string;
   userId?: string | null;
 };
@@ -92,20 +94,22 @@ const whatsAppHref = (phone: string) => {
   return `https://wa.me/${international}`;
 };
 
+// Payment is its own axis (isPaid + method), never a fulfillment
+// status. Legacy rows stored as status="paid" still read as paid.
 const paymentLabel = (order: Order) =>
-  `${PAYMENT_METHOD_LABELS[order.paymentMethod ?? "cod"] ?? order.paymentMethod}${
-    order.isPaid ? " — مدفوع" : ""
+  `${PAYMENT_METHOD_LABELS[order.paymentMethod ?? "cod"] ?? order.paymentMethod} — ${
+    isOrderPaid(order) ? "مدفوع" : "غير مدفوع"
   }`;
 
 const TableOrders = () => {
   const [currentPage, setCurrentPage] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>(
+  const [statusFilter, setStatusFilter] = useState<"all" | FulfillmentStatus>(
     "all"
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [statusDraft, setStatusDraft] = useState<OrderStatus>(
-    "pending_payment"
-  );
+  const [statusDraft, setStatusDraft] =
+    useState<FulfillmentStatus>("pending_confirmation");
+  const [savingPayment, setSavingPayment] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
   const productsPerPage = 5;
   const queryClient = useQueryClient();
@@ -127,7 +131,7 @@ const TableOrders = () => {
     data?.filter(
       (order) =>
         statusFilter === "all" ||
-        effectiveOrderStatus(order.status) === statusFilter
+        fulfillmentStatus(order.status) === statusFilter
     ) ?? [];
 
   const offset = currentPage * productsPerPage;
@@ -142,7 +146,7 @@ const TableOrders = () => {
       setExpandedId(null);
     } else {
       setExpandedId(order.id);
-      setStatusDraft(effectiveOrderStatus(order.status));
+      setStatusDraft(fulfillmentStatus(order.status));
     }
   };
 
@@ -153,9 +157,33 @@ const TableOrders = () => {
       await queryClient.invalidateQueries({ queryKey: ["orders"] });
       toast.success("تم تحديث حالة الطلب");
     } catch (err) {
-      toast.error("حدث خطأ أثناء تحديث الحالة");
+      toast.error(
+        (err as any)?.response?.data?.error ?? "حدث خطأ أثناء تحديث الحالة"
+      );
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  // COD collection toggle — independent of fulfillment status.
+  const togglePayment = async (order: Order) => {
+    setSavingPayment(true);
+    try {
+      await axios.patch(`/api/orders/${order.id}`, {
+        isPaid: !isOrderPaid(order),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      toast.success(
+        isOrderPaid(order)
+          ? "اتلغى تسجيل تحصيل المبلغ"
+          : "اتسجل تحصيل المبلغ"
+      );
+    } catch (err) {
+      toast.error(
+        (err as any)?.response?.data?.error ?? "حدث خطأ أثناء تحديث الدفع"
+      );
+    } finally {
+      setSavingPayment(false);
     }
   };
 
@@ -207,10 +235,10 @@ const TableOrders = () => {
         >
           الكل ({data?.length ?? 0})
         </button>
-        {ORDER_STATUSES.map((status) => {
+        {FULFILLMENT_STATUSES.map((status) => {
           const count =
             data?.filter(
-              (order) => effectiveOrderStatus(order.status) === status
+              (order) => fulfillmentStatus(order.status) === status
             ).length ?? 0;
           return (
             <button
@@ -222,7 +250,7 @@ const TableOrders = () => {
                   : "bg-white text-gray-700 border-gray-300 hover:border-neutral-500"
               }`}
             >
-              {ORDER_STATUS_LABELS[status]} ({count})
+              {FULFILLMENT_STATUS_LABELS[status]} ({count})
             </button>
           );
         })}
@@ -257,7 +285,7 @@ const TableOrders = () => {
           </TableHead>
           <TableBody>
             {currentOrders.map((order) => {
-              const status = effectiveOrderStatus(order.status);
+              const status = fulfillmentStatus(order.status);
               const expanded = expandedId === order.id;
               return [
                 <TableRow
@@ -297,13 +325,21 @@ const TableOrders = () => {
                   </TableCell>
                   <TableCell align="center">
                     <span
-                      className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${ORDER_STATUS_BADGE_CLASSES[status]}`}
+                      className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${FULFILLMENT_STATUS_BADGE_CLASSES[status]}`}
                     >
-                      {ORDER_STATUS_LABELS[status]}
+                      {FULFILLMENT_STATUS_LABELS[status]}
                     </span>
                   </TableCell>
                   <TableCell align="center">
-                    {paymentLabel(order)}
+                    <span
+                      className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                        isOrderPaid(order)
+                          ? "bg-green-100 text-green-800 border-green-300"
+                          : "bg-gray-100 text-gray-700 border-gray-300"
+                      }`}
+                    >
+                      {paymentLabel(order)}
+                    </span>
                   </TableCell>
                   <TableCell align="center">
                     <button
@@ -372,6 +408,12 @@ const TableOrders = () => {
                             <p className="text-sm text-gray-700">
                               التاريخ: {formatDate(order.createdAt)}
                             </p>
+                            {order.statusChangedAt ? (
+                              <p className="text-sm text-gray-700">
+                                آخر تحديث للحالة:{" "}
+                                {formatDate(order.statusChangedAt)}
+                              </p>
+                            ) : null}
 
                             <h3 className="font-bold mt-5 mb-2">تغيير الحالة</h3>
                             <div className="flex items-center gap-2">
@@ -379,14 +421,14 @@ const TableOrders = () => {
                                 value={statusDraft}
                                 onChange={(e) =>
                                   setStatusDraft(
-                                    e.target.value as OrderStatus
+                                    e.target.value as FulfillmentStatus
                                   )
                                 }
                                 className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                               >
-                                {ORDER_STATUSES.map((s) => (
+                                {FULFILLMENT_STATUSES.map((s) => (
                                   <option key={s} value={s}>
-                                    {ORDER_STATUS_LABELS[s]}
+                                    {FULFILLMENT_STATUS_LABELS[s]}
                                   </option>
                                 ))}
                               </select>
@@ -398,6 +440,28 @@ const TableOrders = () => {
                                 className="px-4 py-2 rounded bg-green-600 text-white text-sm disabled:opacity-50"
                               >
                                 حفظ الحالة
+                              </button>
+                            </div>
+
+                            <h3 className="font-bold mt-5 mb-2">الدفع</h3>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`inline-block px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                                  isOrderPaid(order)
+                                    ? "bg-green-100 text-green-800 border-green-300"
+                                    : "bg-gray-100 text-gray-700 border-gray-300"
+                                }`}
+                              >
+                                {paymentLabel(order)}
+                              </span>
+                              <button
+                                onClick={() => togglePayment(order)}
+                                disabled={savingPayment}
+                                className="px-4 py-2 rounded border border-neutral-800 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
+                              >
+                                {isOrderPaid(order)
+                                  ? "إلغاء تسجيل التحصيل"
+                                  : "تسجيل تحصيل المبلغ"}
                               </button>
                             </div>
 
@@ -490,7 +554,7 @@ const TableOrders = () => {
                           <p className="text-sm mb-4">
                             رقم الطلب: {order.orderNumber || order.id} — التاريخ:{" "}
                             {formatDate(order.createdAt)} — الحالة:{" "}
-                            {ORDER_STATUS_LABELS[status]}
+                            {FULFILLMENT_STATUS_LABELS[status]}
                           </p>
                           <h2 className="font-bold mb-1">بيانات العميل</h2>
                           <p className="text-sm">
@@ -548,7 +612,7 @@ const TableOrders = () => {
                             <tfoot>
                               <tr className="font-bold">
                                 <td className="py-2">
-                                  الإجمالي {order.isPaid ? "(مدفوع)" : "(يُحصّل عند الاستلام)"}
+                                  الإجمالي {isOrderPaid(order) ? "(مدفوع)" : "(يُحصّل عند الاستلام)"}
                                 </td>
                                 <td className="py-2 text-end">
                                   {formatPrice(orderTotal(order))}
