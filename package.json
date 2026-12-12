@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.460.0",
+    "@aws-sdk/s3-request-presigner": "^3.490.0",
     "@clerk/localizations": "^4.29.2",
     "@clerk/nextjs": "^7.12.4",
     "@emotion/react": "^11.11.1",
@@ -27,6 +28,7 @@
     "clsx": "^2.0.0",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.577.0",
     "moment-timezone": "^0.5.43",
     "next": "^15.5.29",
@@ -35,6 +37,7 @@
     "react-dom": "^19.2.0",
     "react-hot-toast": "^2.6.1",
     "react-paginate": "^8.3.0",
+    "read-excel-file": "^9.3.26",
     "recharts": "^2.15.4",
     "tailwind-merge": "^2.0.0",
     "tailwindcss-animate": "^1.0.7",

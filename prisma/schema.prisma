@@ -72,6 +72,14 @@ model Product {
   // - editorialBlocks: story blocks under the gallery (see type above).
   videoUrl        String?
   modelInfo       String?
+  // Easy-import phase (additive/optional): the product code from the
+  // Excel + ZIP bulk import, stored UPPERCASE as the update key —
+  // re-importing the same code updates this product instead of
+  // duplicating it. No @unique: products created by hand have no code
+  // (null), and MongoDB unique indexes collide on repeated nulls;
+  // uniqueness is enforced by the import itself (one row per code,
+  // lookup before create). Index only, for the lookup.
+  importCode      String?
   completeLookIds String[]         @default([])
   editorialBlocks EditorialBlock[]
   productSizes    ProductSize[]
@@ -84,6 +92,8 @@ model Product {
   // Reviews + Q&A phase (additive back-relations).
   reviews   Review[]
   questions Question[]
+
+  @@index([importCode])
 }
 
 // Wishlist phase: one saved product on a signed-in customer's account.

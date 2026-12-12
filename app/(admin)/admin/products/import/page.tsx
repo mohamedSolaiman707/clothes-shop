@@ -2,193 +2,616 @@
 import TitleHeader from "@/app/(admin)/_components/title-header";
 import { Button } from "@/components/ui/button";
 import { CSV_TEMPLATE, CSV_TEMPLATE_FILENAME } from "@/lib/csv-template";
+import {
+  EASY_IMPORT_TEMPLATE,
+  EASY_IMPORT_TEMPLATE_FILENAME,
+} from "@/lib/easy-import-template";
 import axios from "axios";
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 
-// Phase 4: bulk product import from CSV. The page explains the format in
-// Arabic, offers the template for download, uploads the filled file to
-// POST /api/products/import, and shows the per-row error report returned
-// by the server.
+// Easy-import phase: Excel (.xlsx/.csv, one row per product) + ZIP of
+// images with a dry-run preview before anything is written. The ZIP is
+// compressed in the browser (images downscaled to max 1600px) and
+// uploaded direct to S3 with a presigned URL, because a real catalog
+// ZIP exceeds Vercel's request-body limit; small ZIPs fall back to a
+// normal multipart upload when direct upload is unavailable. The
+// legacy per-variant CSV import stays below for anyone already using
+// it.
 
-type ImportResult = {
+type EasyPreview = {
+  newCount: number;
+  updateCount: number;
+  products: {
+    code: string;
+    name: string;
+    action: "create" | "update";
+    variants: number;
+    images: number;
+    colors: string[];
+    sizes: string[];
+  }[];
+  withoutImages: string[];
+  orphans: string[];
+  orphanCount: number;
+  ignoredCount: number;
+  overCap: string[];
+  oversizedImages: string[];
+  autoCategories: string[];
+  autoSizes: string[];
+  autoColors: string[];
+  duplicateTitleWarnings: string[];
+  rowErrors: { row: number; reason: string }[];
+};
+
+type EasyResult = {
+  created: number;
+  updated: number;
+  uploadedImages: number;
+  failures: { row: number; reason: string }[];
+};
+
+type LegacyResult = {
   importedProducts: number;
   importedRows: number;
   failedRows: { row: number; reason: string }[];
   importedTitles: string[];
 };
 
-const ImportProductsPage = () => {
-  const [file, setFile] = useState<File | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [result, setResult] = useState<ImportResult | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+const MAX_IMAGE_DIMENSION = 1600;
 
-  const downloadTemplate = () => {
-    // BOM so Excel opens the Arabic template with the right encoding.
-    const blob = new Blob(["\uFEFF" + CSV_TEMPLATE], {
+function formatMb(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(1)} ميجا`;
+}
+
+/**
+ * Downscale/re-encode images inside the ZIP in the browser so a phone
+ * photo catalog uploads fast and stays under limits. Any failure
+ * returns the original file untouched.
+ */
+async function compressZipImages(file: File): Promise<File> {
+  try {
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(file);
+    const out = new JSZip();
+    let changed = false;
+
+    const entries = Object.values(zip.files).filter((f) => !f.dir);
+    for (const entry of entries) {
+      const isImage = /\.(jpe?g|png|webp)$/i.test(entry.name);
+      if (!isImage || entry.name.includes("__MACOSX")) {
+        out.file(entry.name, await entry.async("blob"));
+        continue;
+      }
+      const blob = await entry.async("blob");
+      const bitmap = await createImageBitmap(blob).catch(() => null);
+      if (!bitmap) {
+        out.file(entry.name, blob);
+        continue;
+      }
+      const scale = Math.min(
+        1,
+        MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height)
+      );
+      if (scale === 1 && blob.size < 400 * 1024) {
+        out.file(entry.name, blob);
+        bitmap.close();
+        continue;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        out.file(entry.name, blob);
+        bitmap.close();
+        continue;
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const compressed = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.82)
+      );
+      if (!compressed || compressed.size >= blob.size) {
+        out.file(entry.name, blob);
+        continue;
+      }
+      changed = true;
+      out.file(entry.name.replace(/\.[^.]*$/, ".jpg"), compressed);
+    }
+
+    if (!changed) return file;
+    const blob = await out.generateAsync({
+      type: "blob",
+      compression: "STORE",
+    });
+    return new File([blob], file.name, { type: "application/zip" });
+  } catch {
+    return file;
+  }
+}
+
+const ImportProductsPage = () => {
+  // ---- Easy import state ----
+  const [sheetFile, setSheetFile] = useState<File | null>(null);
+  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [zipKey, setZipKey] = useState<string | null>(null);
+  const [preparedZip, setPreparedZip] = useState<File | null>(null);
+  const [status, setStatus] = useState("");
+  const [isWorking, setIsWorking] = useState(false);
+  const [preview, setPreview] = useState<EasyPreview | null>(null);
+  const [easyResult, setEasyResult] = useState<EasyResult | null>(null);
+
+  // ---- Legacy CSV state ----
+  const [legacyFile, setLegacyFile] = useState<File | null>(null);
+  const [legacyLoading, setLegacyLoading] = useState(false);
+  const [legacyResult, setLegacyResult] = useState<LegacyResult | null>(null);
+  const legacyInputRef = useRef<HTMLInputElement>(null);
+
+  const download = (content: string, filename: string) => {
+    const blob = new Blob(["\uFEFF" + content], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = CSV_TEMPLATE_FILENAME;
+    link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
   };
 
-  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const resetEasy = () => {
+    setPreview(null);
+    setEasyResult(null);
+    setZipKey(null);
+    setPreparedZip(null);
+    setStatus("");
+  };
+
+  /** Upload the ZIP direct to S3; returns key, or null for multipart. */
+  const uploadZipDirect = async (file: File): Promise<string | null> => {
+    try {
+      const { data } = await axios.post<{ uploadUrl: string; key: string }>(
+        "/api/products/import/easy/upload-url",
+        { size: file.size }
+      );
+      await axios.put(data.uploadUrl, file, {
+        headers: { "Content-Type": "application/zip" },
+      });
+      return data.key;
+    } catch {
+      return null;
+    }
+  };
+
+  const buildFormData = async (): Promise<FormData | null> => {
+    if (!sheetFile) return null;
+    const formData = new FormData();
+    formData.append("sheet", sheetFile);
+
+    if (zipFile) {
+      let prepared = preparedZip;
+      if (!prepared) {
+        setStatus("جاري ضغط الصور في المتصفح...");
+        prepared = await compressZipImages(zipFile);
+        setPreparedZip(prepared);
+        if (prepared.size !== zipFile.size) {
+          setStatus(
+            `اتضغط ملف الصور من ${formatMb(zipFile.size)} إلى ${formatMb(prepared.size)}`
+          );
+        }
+      }
+      let key = zipKey;
+      if (!key) {
+        setStatus("جاري رفع ملف الصور...");
+        key = await uploadZipDirect(prepared);
+        if (key) setZipKey(key);
+      }
+      if (key) {
+        formData.append("zipKey", key);
+      } else if (prepared.size < 4 * 1024 * 1024) {
+        formData.append("zip", prepared);
+      } else {
+        toast.error(
+          "تعذر الرفع المباشر لملف الصور — غالبًا إعدادات CORS في مخزن الصور محتاجة تتظبط (موجودة في تقرير المرحلة)"
+        );
+        return null;
+      }
+    }
+    return formData;
+  };
+
+  const runPreview = async () => {
+    if (!sheetFile) {
+      toast.error("اختر ملف الإكسيل أولًا");
+      return;
+    }
+    setIsWorking(true);
+    setEasyResult(null);
+    try {
+      const formData = await buildFormData();
+      if (!formData) return;
+      setStatus("جاري فحص الملفات وتجهيز المعاينة...");
+      const res = await axios.post<{ preview: EasyPreview }>(
+        "/api/products/import/easy?mode=preview",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      setPreview(res.data.preview);
+      setStatus("");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || "حدث خطأ أثناء الفحص");
+      setStatus("");
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const runCommit = async () => {
+    setIsWorking(true);
+    try {
+      const formData = await buildFormData();
+      if (!formData) return;
+      setStatus("جاري الاستيراد ورفع الصور...");
+      const res = await axios.post<{ result: EasyResult }>(
+        "/api/products/import/easy?mode=commit",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      setEasyResult(res.data.result);
+      setPreview(null);
+      setStatus("");
+      toast.success(
+        `تم: ${res.data.result.created} منتج جديد و${res.data.result.updated} تحديث`
+      );
+      // Clean the temporary ZIP from storage.
+      if (zipKey) {
+        const cleanup = new FormData();
+        cleanup.append("zipKey", zipKey);
+        axios
+          .post("/api/products/import/easy?mode=cancel", cleanup)
+          .catch(() => undefined);
+        setZipKey(null);
+        setPreparedZip(null);
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error || "حدث خطأ أثناء الاستيراد");
+      setStatus("");
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const runCancel = async () => {
+    if (zipKey) {
+      const cleanup = new FormData();
+      cleanup.append("zipKey", zipKey);
+      await axios
+        .post("/api/products/import/easy?mode=cancel", cleanup)
+        .catch(() => undefined);
+    }
+    resetEasy();
+  };
+
+  const onLegacySubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!file) {
+    if (!legacyFile) {
       toast.error("اختر ملف CSV أولًا");
       return;
     }
-    setIsLoading(true);
-    setResult(null);
+    setLegacyLoading(true);
+    setLegacyResult(null);
     try {
       const formData = new FormData();
-      formData.append("file", file);
-      const res = await axios.post<ImportResult>(
+      formData.append("file", legacyFile);
+      const res = await axios.post<LegacyResult>(
         "/api/products/import",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
-      setResult(res.data);
+      setLegacyResult(res.data);
       if (res.data.importedProducts > 0) {
-        toast.success(
-          `تم استيراد ${res.data.importedProducts} منتج بنجاح`
-        );
+        toast.success(`تم استيراد ${res.data.importedProducts} منتج بنجاح`);
       } else {
         toast.error("لم يتم استيراد أي منتج — راجع الأخطاء بالأسفل");
       }
     } catch (error: any) {
-      toast.error(
-        error?.response?.data?.error || "حدث خطأ أثناء الاستيراد"
-      );
+      toast.error(error?.response?.data?.error || "حدث خطأ أثناء الاستيراد");
     } finally {
-      setIsLoading(false);
+      setLegacyLoading(false);
     }
   };
+
+  const errorTable = (errors: { row: number; reason: string }[]) =>
+    errors.length > 0 && (
+      <div className="border rounded-md mt-4 overflow-hidden">
+        <h3 className="font-bold p-3 bg-red-50 border-b">
+          صفوف فيها مشاكل ({errors.length})
+        </h3>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-gray-50 text-gray-600">
+              <th className="p-2 text-start font-medium w-24">رقم الصف</th>
+              <th className="p-2 text-start font-medium">السبب</th>
+            </tr>
+          </thead>
+          <tbody>
+            {errors.map((fail, i) => (
+              <tr key={i} className="border-b">
+                <td className="p-2">{fail.row}</td>
+                <td className="p-2">{fail.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
 
   return (
     <div className="p-4 mt-2 w-3/4 max-md:w-full mx-auto">
       <TitleHeader
         title="استيراد منتجات"
-        description="إضافة منتجات كثيرة دفعة واحدة من ملف CSV"
+        description="إضافة منتجات كثيرة دفعة واحدة من ملف إكسيل وملف صور"
       />
 
       <div className="border rounded-md p-4 mb-6 bg-gray-50 text-sm leading-7">
-        <h2 className="font-bold text-base mb-2">إزاي تستخدم الاستيراد؟</h2>
+        <h2 className="font-bold text-base mb-2">الاستيراد السهل — إزاي يشتغل؟</h2>
         <ol className="list-decimal list-inside space-y-1">
-          <li>نزّل قالب CSV من الزرار اللي تحت وافتحه في Excel أو Google Sheets.</li>
           <li>
-            كل صف في الملف = تركيبة واحدة (لون × مقاس) من منتج. صفوف نفس
-            المنتج (نفس <b>product_name</b> و<b>category</b>) بتتجمع تلقائيًا
-            في منتج واحد، وبيانات المنتج (السعر والخصم والوصف) بتتاخد من أول
-            صف — كررها زي ما هي في كل صفوف المنتج.
+            نزّل القالب وعبّيه في Excel أو Google Sheets: <b>صف واحد لكل
+            منتج</b> — الكود، اسم المنتج، السعر، الخصم، التصنيف، الألوان
+            (مفصولة بـ«،» في خلية واحدة)، المقاسات، المخزون، الوصف.
           </li>
           <li>
-            الأعمدة: product_name (اسم المنتج)، price (السعر)، discount (نسبة
-            الخصم — اختياري)، description (الوصف)، category (التصنيف)، color
-            (اللون)، size (المقاس)، stock (المخزون)، variant_price (سعر خاص
-            للتركيبة — اختياري)، sku (اختياري)، image_urls (روابط الصور بينها
-            فاصلة داخل نفس الخلية).
+            المخزون رقم واحد لكل التركيبات، أو بصيغة <b>M:20، L:15</b> لو
+            كل مقاس له كمية مختلفة.
           </li>
           <li>
-            <b>المقاسات لازم تكون موجودة قبل كده</b> في مقاسات التصنيف (من
-            صفحة المقاسات) — أي مقاس مش موجود هيترفض الصف بتاعه. الألوان
-            بتتنشأ تلقائيًا.
+            الصور في ملف <b>ZIP</b>: فولدر باسم كود كل منتج وصوره جواه
+            (<b>TS-BLK/1.jpg</b> — أول صورة هي الرئيسية)، أو صور مفردة باسم
+            الكود (<b>TS-BLK-1.jpg</b>)، ولو عايز صورة للون معين سمّيها{" "}
+            <b>TS-BLK-أسود-1.jpg</b>.
           </li>
           <li>
-            روابط الصور لازم تكون من مخزن صور المتجر (رابط S3 كامل أو مسار
-            يبدأ بـ /) — الروابط الخارجية بتترفض.
+            ارفع الملفين واضغط «معاينة» — هتشوف تقرير كامل قبل أي تنفيذ:
+            منتجات جديدة، تحديثات، منتجات من غير صور، صور يتيمة، وأخطاء
+            الصفوف. وافق فيتنفذ، أو الغي ومفيش حاجة هتتكتب.
           </li>
           <li>
-            لو في صف غلط، المنتج الصحيح بيستورد عادي والغلط بيظهر لك في
-            تقرير برقم الصف وسببه.
+            <b>الكود هو مفتاح التحديث:</b> رفع نفس الكود تاني بيحدّث السعر
+            والمخزون والوصف ويدمج الصور، من غير ما يعمل منتج مكرر. المخزون
+            بيتسجل بالقيمة المكتوبة بالظبط (مش بيتجمع على القديم).
+          </li>
+          <li>
+            التصنيفات والمقاسات والألوان اللي مش موجودة <b>بتتنشأ
+            تلقائيًا</b> وبتظهر في تقرير المعاينة.
           </li>
         </ol>
         <Button
           type="button"
-          onClick={downloadTemplate}
+          onClick={() =>
+            download(EASY_IMPORT_TEMPLATE, EASY_IMPORT_TEMPLATE_FILENAME)
+          }
           className="mt-3 bg-neutral-800"
         >
-          تنزيل قالب CSV
+          تنزيل قالب الإكسيل
         </Button>
       </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="flex flex-col gap-y-3 border rounded-md p-4"
-      >
-        <label htmlFor="csvFile" className="font-semibold">
-          اختر ملف CSV بعد تعبئته
+      <div className="flex flex-col gap-y-3 border rounded-md p-4">
+        <label htmlFor="sheetFile" className="font-semibold">
+          1) ملف الإكسيل (.xlsx أو .csv)
         </label>
         <input
-          ref={fileInputRef}
-          id="csvFile"
+          id="sheetFile"
           type="file"
-          accept=".csv,text/csv"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={(e) => {
+            setSheetFile(e.target.files?.[0] ?? null);
+            resetEasy();
+          }}
           className="text-sm"
         />
-        {file && (
+        <label htmlFor="zipFile" className="font-semibold">
+          2) ملف الصور ZIP (اختياري — المنتجات ممكن تستورد من غير صور)
+        </label>
+        <input
+          id="zipFile"
+          type="file"
+          accept=".zip,application/zip"
+          onChange={(e) => {
+            setZipFile(e.target.files?.[0] ?? null);
+            resetEasy();
+          }}
+          className="text-sm"
+        />
+        {(sheetFile || zipFile) && (
           <p className="text-sm text-gray-600">
-            الملف المختار: {file.name}
+            {sheetFile && <>الإكسيل: {sheetFile.name} </>}
+            {zipFile && <>— الصور: {zipFile.name} ({formatMb(zipFile.size)})</>}
           </p>
         )}
-        <Button
-          type="submit"
-          disabled={isLoading || !file}
-          className="bg-green-600 w-fit px-8"
-        >
-          {isLoading ? "جاري الاستيراد..." : "بدء الاستيراد"}
-        </Button>
-      </form>
+        {status && <p className="text-sm text-blue-700">{status}</p>}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            disabled={isWorking || !sheetFile}
+            onClick={runPreview}
+            className="bg-neutral-800 w-fit px-8"
+          >
+            {isWorking ? "جاري العمل..." : "معاينة قبل التنفيذ"}
+          </Button>
+          {preview && (
+            <Button
+              type="button"
+              disabled={isWorking}
+              onClick={runCancel}
+              className="bg-white text-neutral-800 border border-neutral-300 w-fit px-6"
+            >
+              إلغاء
+            </Button>
+          )}
+        </div>
+      </div>
 
-      {result && (
+      {preview && (
+        <div className="mt-6 border rounded-md p-4 bg-amber-50 text-sm leading-7">
+          <p className="font-bold text-base">
+            تقرير المعاينة — لسه مفيش حاجة اتنفذت
+          </p>
+          <p>
+            هيتنشأ <b>{preview.newCount}</b> منتج جديد، وهيتحدث{" "}
+            <b>{preview.updateCount}</b> منتج موجود.
+          </p>
+          {preview.autoCategories.length > 0 && (
+            <p>تصنيفات هتتنشأ تلقائيًا: {preview.autoCategories.join("، ")}</p>
+          )}
+          {preview.autoSizes.length > 0 && (
+            <p>مقاسات هتتنشأ تلقائيًا: {preview.autoSizes.join("، ")}</p>
+          )}
+          {preview.autoColors.length > 0 && (
+            <p>ألوان من أسماء الصور هتتضاف: {preview.autoColors.join("، ")}</p>
+          )}
+          {preview.withoutImages.length > 0 && (
+            <p className="text-amber-800">
+              منتجات جديدة من غير صور ({preview.withoutImages.length}):{" "}
+              {preview.withoutImages.join("، ")}
+            </p>
+          )}
+          {preview.orphanCount > 0 && (
+            <p className="text-amber-800">
+              صور في الـZIP ملقتش منتج ({preview.orphanCount}):{" "}
+              {preview.orphans.join("، ")}
+            </p>
+          )}
+          {preview.overCap.length > 0 && (
+            <p className="text-amber-800">
+              صور زيادة عن حد 12 صورة للمنتج هتتخطى:{" "}
+              {preview.overCap.join("، ")}
+            </p>
+          )}
+          {preview.oversizedImages.length > 0 && (
+            <p className="text-amber-800">
+              صور أكبر من الحد هتتخطى: {preview.oversizedImages.join("، ")}
+            </p>
+          )}
+          {preview.duplicateTitleWarnings.map((warning, i) => (
+            <p key={i} className="text-amber-800">
+              ⚠️ {warning}
+            </p>
+          ))}
+
+          <div className="border rounded-md mt-3 overflow-hidden bg-white">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-gray-50 text-gray-600">
+                  <th className="p-2 text-start font-medium">الكود</th>
+                  <th className="p-2 text-start font-medium">المنتج</th>
+                  <th className="p-2 text-start font-medium">الإجراء</th>
+                  <th className="p-2 text-start font-medium">تركيبات</th>
+                  <th className="p-2 text-start font-medium">صور</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.products.map((p) => (
+                  <tr key={p.code} className="border-b">
+                    <td className="p-2" dir="ltr">
+                      {p.code}
+                    </td>
+                    <td className="p-2">{p.name}</td>
+                    <td className="p-2">
+                      {p.action === "create" ? "جديد" : "تحديث"}
+                    </td>
+                    <td className="p-2">{p.variants}</td>
+                    <td className="p-2">{p.images}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {errorTable(preview.rowErrors)}
+
+          <Button
+            type="button"
+            disabled={
+              isWorking || preview.newCount + preview.updateCount === 0
+            }
+            onClick={runCommit}
+            className="bg-green-600 w-fit px-8 mt-4"
+          >
+            {isWorking ? "جاري التنفيذ..." : "تأكيد وتنفيذ الاستيراد"}
+          </Button>
+        </div>
+      )}
+
+      {easyResult && (
         <div className="mt-6">
           <div className="border rounded-md p-4 bg-green-50 text-sm">
             <p className="font-bold">
-              النتيجة: تم استيراد {result.importedProducts} منتج (
-              {result.importedRows} تركيبة)
-              {result.failedRows.length > 0 &&
-                ` — وُجدت مشاكل في ${result.failedRows.length} صف`}
+              النتيجة: {easyResult.created} منتج جديد، {easyResult.updated}{" "}
+              تحديث، {easyResult.uploadedImages} صورة اترفعت
+              {easyResult.failures.length > 0 &&
+                ` — وُجدت مشاكل في ${easyResult.failures.length} صف`}
             </p>
-            {result.importedTitles.length > 0 && (
-              <p className="mt-1 text-gray-700">
-                المنتجات المستوردة: {result.importedTitles.join("، ")}
-              </p>
-            )}
           </div>
+          {errorTable(easyResult.failures)}
+        </div>
+      )}
 
-          {result.failedRows.length > 0 && (
-            <div className="border rounded-md mt-4 overflow-hidden">
-              <h3 className="font-bold p-3 bg-red-50 border-b">
-                صفوف لم تُستورد ({result.failedRows.length})
-              </h3>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-gray-50 text-gray-600">
-                    <th className="p-2 text-start font-medium w-24">
-                      رقم الصف
-                    </th>
-                    <th className="p-2 text-start font-medium">السبب</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.failedRows.map((fail, i) => (
-                    <tr key={i} className="border-b">
-                      <td className="p-2">{fail.row}</td>
-                      <td className="p-2">{fail.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <details className="mt-10 border rounded-md p-4">
+        <summary className="font-bold cursor-pointer">
+          الاستيراد القديم بـCSV (صف لكل تركيبة) — للتوافق فقط
+        </summary>
+        <div className="mt-3 text-sm leading-7 text-gray-700">
+          <p>
+            الطريقة القديمة: كل صف = تركيبة لون × مقاس، وروابط الصور لازم
+            تكون من مخزن المتجر، والمقاسات لازم تكون موجودة قبل كده. الاستيراد
+            السهل اللي فوق بيغني عنها في أغلب الحالات.
+          </p>
+          <Button
+            type="button"
+            onClick={() => download(CSV_TEMPLATE, CSV_TEMPLATE_FILENAME)}
+            className="mt-2 bg-neutral-800"
+          >
+            تنزيل قالب CSV القديم
+          </Button>
+          <form
+            onSubmit={onLegacySubmit}
+            className="flex flex-col gap-y-3 mt-4"
+          >
+            <label htmlFor="csvFile" className="font-semibold">
+              اختر ملف CSV بعد تعبئته
+            </label>
+            <input
+              ref={legacyInputRef}
+              id="csvFile"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => setLegacyFile(e.target.files?.[0] ?? null)}
+              className="text-sm"
+            />
+            <Button
+              type="submit"
+              disabled={legacyLoading || !legacyFile}
+              className="bg-green-600 w-fit px-8"
+            >
+              {legacyLoading ? "جاري الاستيراد..." : "بدء الاستيراد القديم"}
+            </Button>
+          </form>
+          {legacyResult && (
+            <div className="mt-4">
+              <p className="font-bold">
+                تم استيراد {legacyResult.importedProducts} منتج (
+                {legacyResult.importedRows} تركيبة)
+              </p>
+              {errorTable(legacyResult.failedRows)}
             </div>
           )}
         </div>
-      )}
+      </details>
     </div>
   );
 };
