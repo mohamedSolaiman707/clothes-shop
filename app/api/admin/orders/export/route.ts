@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { toCsv, cairoDayStart } from "@/lib/analytics";
+import { toCsv } from "@/lib/analytics";
+import { parseOrdersDateRange } from "@/lib/orders-date-filter";
 import {
   FULFILLMENT_STATUS_LABELS,
   fulfillmentStatus,
@@ -42,23 +43,13 @@ export async function GET(req: Request) {
           ? { in: ["preparing", "paid"] }
           : statusParam;
   }
-  const createdAt: Record<string, Date> = {};
-  if (fromParam && /^\d{4}-\d{2}-\d{2}$/.test(fromParam)) {
-    createdAt.gte = cairoDayStart(fromParam);
+  // Shared range definition with the on-screen list. An inverted or
+  // malformed range is a 400 Arabic error instead of an empty CSV.
+  const range = parseOrdersDateRange(fromParam, toParam);
+  if (!range.ok) {
+    return NextResponse.json({ error: range.error }, { status: 400 });
   }
-  if (toParam && /^\d{4}-\d{2}-\d{2}$/.test(toParam)) {
-    // Inclusive end day: start of the NEXT Cairo day, exclusive.
-    const next = new Date(cairoDayStart(toParam).getTime() + 36 * 3600_000);
-    createdAt.lt = cairoDayStart(
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Africa/Cairo",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(next)
-    );
-  }
-  if (Object.keys(createdAt).length > 0) where.createdAt = createdAt;
+  if (range.createdAt) where.createdAt = range.createdAt;
 
   const orders = await db.order.findMany({
     where,

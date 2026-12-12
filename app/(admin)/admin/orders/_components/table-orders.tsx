@@ -7,7 +7,12 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Paper from "@mui/material/Paper";
 import axios from "axios";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Spinner from "@/components/Spinner";
 import formatDate, { sortByDate } from "@/app/utils/formateDate";
 import ReactPaginate from "react-paginate";
@@ -20,10 +25,16 @@ import {
   FULFILLMENT_STATUS_BADGE_CLASSES,
   FULFILLMENT_STATUS_LABELS,
   fulfillmentStatus,
+  isFulfillmentStatus,
   isOrderPaid,
   type FulfillmentStatus,
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
+import {
+  INVALID_DATE_RANGE_MESSAGE,
+  isInvertedDateRange,
+  isValidDateKey,
+} from "@/lib/orders-date-filter";
 
 // Phase 4: a real orders-management screen — status filter chips, an
 // expandable detail panel (customer, items, totals as stored), a status
@@ -104,24 +115,55 @@ const paymentLabel = (order: Order) =>
   }`;
 
 const TableOrders = () => {
+  // Orders date-filter phase: status + date range live in the URL
+  // (?status=&from=&to=) so the view is shareable and back-button
+  // safe. Dates filter the on-screen list AND the chip counts (the
+  // server returns only in-range orders) and the CSV export — one
+  // range, same Cairo-day semantics everywhere.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get("status");
+  const initialFrom = searchParams.get("from") ?? "";
+  const initialTo = searchParams.get("to") ?? "";
+
   const [currentPage, setCurrentPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<"all" | FulfillmentStatus>(
-    "all"
+    initialStatus && isFulfillmentStatus(initialStatus)
+      ? initialStatus
+      : "all"
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [statusDraft, setStatusDraft] =
     useState<FulfillmentStatus>("pending_confirmation");
   const [savingPayment, setSavingPayment] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
-  const [exportFrom, setExportFrom] = useState("");
-  const [exportTo, setExportTo] = useState("");
+  const [dateFrom, setDateFrom] = useState(
+    isValidDateKey(initialFrom) ? initialFrom : ""
+  );
+  const [dateTo, setDateTo] = useState(
+    isValidDateKey(initialTo) ? initialTo : ""
+  );
   const productsPerPage = 5;
   const queryClient = useQueryClient();
 
+  const invertedRange = isInvertedDateRange(dateFrom, dateTo);
+  const datesSet = Boolean(dateFrom || dateTo);
+
   const { error, data, isLoading } = useQuery({
-    queryKey: ["orders"],
+    queryKey: ["orders", dateFrom, dateTo],
+    // Inverted range: keep showing the last valid list under the
+    // warning instead of a confusing silent empty table.
+    enabled: !invertedRange,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      const { data } = await axios.get("/api/orders");
+      const params = new URLSearchParams();
+      if (dateFrom) params.set("from", dateFrom);
+      if (dateTo) params.set("to", dateTo);
+      const query = params.toString();
+      const { data } = await axios.get(
+        `/api/orders${query ? `?${query}` : ""}`
+      );
       const sortedData = sortByDate(data);
       return sortedData as Order[];
     },
@@ -129,7 +171,19 @@ const TableOrders = () => {
 
   useEffect(() => {
     setCurrentPage(0);
-  }, [statusFilter]);
+  }, [statusFilter, dateFrom, dateTo]);
+
+  // Mirror filters into the URL (replace — no history spam).
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (statusFilter !== "all") params.set("status", statusFilter);
+    if (dateFrom) params.set("from", dateFrom);
+    if (dateTo) params.set("to", dateTo);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }, [statusFilter, dateFrom, dateTo, pathname, router]);
 
   const filtered =
     data?.filter(
@@ -224,7 +278,7 @@ const TableOrders = () => {
       <TitleHeader
         title="الطلبات"
         count={filtered.length}
-        description="إدارة طلبات متجرك: فلترة بالحالة، تغيير الحالة، وطباعة بوليصة الشحن"
+        description="إدارة طلبات متجرك: فلترة بالحالة والتاريخ، تغيير الحالة، وطباعة بوليصة الشحن"
       />
 
       {/* Status filter chips */}
@@ -260,15 +314,16 @@ const TableOrders = () => {
         })}
       </div>
 
-      {/* Admin analytics phase: CSV export for shipping companies,
-          respecting the status filter above + optional date range. */}
+      {/* Date range filters the list + chip counts above and the CSV
+          export (inclusive Cairo days; empty = all orders). */}
       <div className="flex flex-wrap items-end gap-2 mb-4 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-gray-600">من تاريخ</span>
           <input
             type="date"
-            value={exportFrom}
-            onChange={(e) => setExportFrom(e.target.value)}
+            value={dateFrom}
+            max={dateTo || undefined}
+            onChange={(e) => setDateFrom(e.target.value)}
             className="border rounded px-2 py-1.5 bg-white"
           />
         </label>
@@ -276,18 +331,48 @@ const TableOrders = () => {
           <span className="text-gray-600">إلى تاريخ</span>
           <input
             type="date"
-            value={exportTo}
-            onChange={(e) => setExportTo(e.target.value)}
+            value={dateTo}
+            min={dateFrom || undefined}
+            onChange={(e) => setDateTo(e.target.value)}
             className="border rounded px-2 py-1.5 bg-white"
           />
         </label>
-        <a
-          href={`/api/admin/orders/export?status=${statusFilter}${exportFrom ? `&from=${exportFrom}` : ""}${exportTo ? `&to=${exportTo}` : ""}`}
-          className="px-4 py-2 rounded bg-neutral-800 text-white font-medium hover:bg-neutral-700"
-        >
-          تصدير CSV لشركة الشحن
-        </a>
+        {datesSet && (
+          <button
+            onClick={() => {
+              setDateFrom("");
+              setDateTo("");
+            }}
+            className="px-4 py-2 rounded border border-neutral-800 font-medium hover:bg-neutral-100"
+          >
+            مسح التواريخ
+          </button>
+        )}
+        {invertedRange ? (
+          <span
+            aria-disabled="true"
+            className="px-4 py-2 rounded bg-neutral-300 text-neutral-500 font-medium cursor-not-allowed"
+          >
+            تصدير CSV لشركة الشحن
+          </span>
+        ) : (
+          <a
+            href={`/api/admin/orders/export?status=${statusFilter}${dateFrom ? `&from=${dateFrom}` : ""}${dateTo ? `&to=${dateTo}` : ""}`}
+            className="px-4 py-2 rounded bg-neutral-800 text-white font-medium hover:bg-neutral-700"
+          >
+            تصدير CSV لشركة الشحن
+          </a>
+        )}
       </div>
+      {invertedRange && (
+        <p
+          role="alert"
+          className="mb-4 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+        >
+          ⚠ {INVALID_DATE_RANGE_MESSAGE} — القائمة المعروضة دلوقتي بآخر
+          فترة صحيحة، والتصدير متوقف لحد ما تعدّل التواريخ.
+        </p>
+      )}
 
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="orders table">
@@ -693,7 +778,9 @@ const TableOrders = () => {
               <TableRow>
                 <TableCell colSpan={7} align="center">
                   <p className="py-6 text-gray-500">
-                    لا توجد طلبات بهذه الحالة
+                    {datesSet
+                      ? "لا توجد طلبات في الفترة دي — جرّب توسّع التواريخ أو امسحها"
+                      : "لا توجد طلبات بهذه الحالة"}
                   </p>
                 </TableCell>
               </TableRow>
