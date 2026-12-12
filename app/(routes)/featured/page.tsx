@@ -25,7 +25,11 @@ const FeaturedPage = async (props: {
   const data = await getFeaturedProductsServer();
 
   const hasFilters = Boolean(
-    searchParams.sort || searchParams.price || searchParams.size || searchParams.q
+    searchParams.sort ||
+      searchParams.price ||
+      searchParams.size ||
+      searchParams.q ||
+      searchParams.rating
   );
   const products = hasFilters ? filteredData(searchParams, data) : data ?? [];
 

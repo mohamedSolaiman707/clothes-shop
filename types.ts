@@ -109,7 +109,7 @@ export interface Product {
   sizeGuide?: SizeGuide | null;
   /** Reviews phase: approved-review summary, attached by list reads.
    *  Absent/null = no approved reviews yet — cards show NO stars. */
-  ratingSummary?: { average: number; count: number } | null;
+  ratingSummary?: { average: number; count: number; score: number } | null;
 }
 
 export interface Image {

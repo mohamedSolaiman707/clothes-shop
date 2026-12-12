@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getRatingSummariesServer } from "@/lib/reviews-server";
+import { weightedRatingScore } from "@/lib/reviews";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import {
   cleanSizeGuide,
@@ -76,6 +77,9 @@ async function attachRatingSummaries(
             ratingSummary: {
               average: summary.average,
               count: summary.count,
+              // Top-rated phase: Bayesian-weighted score from the exact
+              // approved-rating sum (lib/reviews.ts constants).
+              score: weightedRatingScore(summary.sum, summary.count),
             },
           }
         : p;

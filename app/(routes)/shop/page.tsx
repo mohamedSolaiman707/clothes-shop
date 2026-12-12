@@ -23,7 +23,11 @@ const ShopPage = async (props: {
   const data = await getAllProductsServer();
 
   const hasFilters = Boolean(
-    searchParams.sort || searchParams.price || searchParams.size || searchParams.q
+    searchParams.sort ||
+      searchParams.price ||
+      searchParams.size ||
+      searchParams.q ||
+      searchParams.rating
   );
   const products = hasFilters ? filteredData(searchParams, data) : data ?? [];
 

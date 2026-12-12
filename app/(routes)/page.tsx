@@ -21,6 +21,11 @@ import {
   getCategoriesServer,
 } from "@/lib/server-data";
 import { getBestSellerProductIds } from "@/lib/home-data";
+import {
+  compareByRating,
+  isTopRatedEligible,
+  TOP_RATED_SECTION_MIN_PRODUCTS,
+} from "@/lib/reviews";
 import { resolveImageUrl } from "@/lib/images";
 import { Billboard as BillboardSlide, Category, Product } from "@/types";
 
@@ -107,6 +112,18 @@ const HomePage = async () => {
     0,
     8
   );
+
+  // Top-rated phase: «الأعلى تقييمًا» — Bayesian-weighted score from
+  // APPROVED reviews only (lib/reviews.ts), minimum 3 approved reviews
+  // per product. The section hides entirely below 4 eligible products
+  // — no empty or fabricated section, same honesty as «مختارات زيّ».
+  // Rating summaries ride along on the catalog read above (one grouped
+  // query in lib/server-data), so this costs no extra query.
+  const topRated = products
+    .filter((p) => isTopRatedEligible(p.ratingSummary))
+    .sort((a, b) => compareByRating(a.ratingSummary, b.ratingSummary))
+    .slice(0, 8);
+  const showTopRated = topRated.length >= TOP_RATED_SECTION_MIN_PRODUCTS;
 
   // Editorial campaign image: the store's own imagery only — a billboard
   // (preferring one that is not the hero's first slide), else a product.
@@ -224,6 +241,19 @@ const HomePage = async () => {
             />
           </Reveal>
           <ProductGrid products={picks} />
+        </section>
+      )}
+
+      {showTopRated && (
+        <section className={sectionPadClass}>
+          <Reveal>
+            <TitleHeader
+              title="الأعلى تقييمًا"
+              url="/shop?sort=top-rated"
+              linkLabel="شوف الكل"
+            />
+          </Reveal>
+          <ProductGrid products={topRated} />
         </section>
       )}
 

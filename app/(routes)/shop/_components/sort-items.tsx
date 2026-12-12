@@ -7,40 +7,67 @@ import Skeleton from "@/components/ui/skeleton";
 // <Suspense> boundary or the production build fails while prerendering
 // any page that renders this component (dev mode hides it). The default
 // export below is the boundary; the inner component is unchanged.
+//
+// Top-rated phase: «الأعلى تقييمًا» sort + «4 نجوم فأعلى» filter chip
+// (?rating=4), both preserving every other URL param. This component
+// is shared by shop / category / featured layouts and stacks above the
+// grid on mobile, so parity is automatic. The select now initialises
+// from the URL (deep links like /shop?sort=top-rated keep their sort
+// instead of being wiped on mount).
 const SortItemsInner = () => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [selectedSort, setSelectedSort] = useState<string>("Relevance");
+  const sortParam = searchParams.get("sort") ?? "";
+  const ratingActive = searchParams.get("rating") === "4";
+  const [selectedSort, setSelectedSort] = useState<string>(sortParam);
 
-  const handleSortChange = useCallback(
-    async (value: string) => {
+  // Keep the select in sync when the URL changes around us (back
+  // button, homepage «الأعلى تقييمًا» link, category navigation).
+  useEffect(() => {
+    setSelectedSort(sortParam);
+  }, [sortParam]);
+
+  const replaceParams = useCallback(
+    (mutate: (current: URLSearchParams) => void) => {
       const current = new URLSearchParams(Array.from(searchParams.entries()));
-
-      if (!value || value === "Relevance") {
-        current.delete("sort");
-      } else {
-        current.set("sort", value);
-      }
+      mutate(current);
       const search = current.toString();
-      const query = search ? `?${search}` : "";
-
-      await router.replace(`${pathName}${query}`);
-
-      setSelectedSort(value);
+      router.replace(`${pathName}${search ? `?${search}` : ""}`);
     },
     [searchParams, pathName, router]
   );
 
-  useEffect(() => {
-    handleSortChange(selectedSort);
-  }, [selectedSort, handleSortChange]);
+  const handleSortChange = (value: string) => {
+    setSelectedSort(value);
+    replaceParams((current) => {
+      if (!value) current.delete("sort");
+      else current.set("sort", value);
+    });
+  };
+
+  const toggleRatingFilter = () => {
+    replaceParams((current) => {
+      if (ratingActive) current.delete("rating");
+      else current.set("rating", "4");
+    });
+  };
 
   return (
-    <div className="flex items-center mb-6">
-      <div className="flex-grow h-[3px] bg-ink ms-1 me-5"></div>
-      <div className="flex items-center">
+    <div className="flex flex-wrap items-center gap-y-3 mb-6">
+      <div className="flex-grow h-[3px] bg-ink ms-1 me-5 max-sm:hidden"></div>
+      <button
+        type="button"
+        onClick={toggleRatingFilter}
+        aria-pressed={ratingActive}
+        className={`border-2 border-ink px-3 py-1.5 text-sm font-bold transition-colors ${
+          ratingActive ? "bg-ink text-paper" : "bg-white hover:bg-paper"
+        }`}
+      >
+        ★ 4 نجوم فأعلى
+      </button>
+      <div className="flex items-center ms-auto">
         <p className="font-black text-sm">ترتيب حسب</p>
         <select
           className="ms-2 border-2 border-ink bg-white p-1.5 text-sm font-bold"
@@ -50,6 +77,7 @@ const SortItemsInner = () => {
           onChange={(e) => handleSortChange(e.target.value)}
         >
           <option value="">الأكثر صلة</option>
+          <option value="top-rated">الأعلى تقييمًا</option>
           <option value="latest-arrivals">الأحدث</option>
           <option value="price-low-to-high">السعر: من الأقل للأعلى</option>
           <option value="price-high-to-low">السعر: من الأعلى للأقل</option>

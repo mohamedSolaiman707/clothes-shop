@@ -41,10 +41,32 @@ export const REVIEW_EDIT_WINDOW_DAYS = 30;
 export const FIT_SUMMARY_MIN_ANSWERS = 3;
 export const FIT_SUMMARY_MIN_SHARE = 0.6;
 
+/**
+ * Top-rated phase: Bayesian-weighted ranking so a single 5★ review
+ * never outranks a product with many strong reviews.
+ *   score = (sum + m·C) / (count + m)
+ * C is a fixed prior mean (a neutral 3.5 — deliberately NOT the store
+ * average, so scores stay comparable as the catalog grows and a new
+ * store with one happy customer can't mint a "top rated" product),
+ * m is the prior weight in "virtual reviews". With m=5: 1×5★ scores
+ * 3.75, 3×5★ scores 4.06, 40 reviews averaging 4.8 score 4.66.
+ * Tune ONLY here — homepage, sort and filter all read these.
+ */
+export const TOP_RATED_PRIOR_MEAN = 3.5;
+export const TOP_RATED_PRIOR_WEIGHT = 5;
+/** Minimum approved reviews to enter «الأعلى تقييمًا» at all. */
+export const TOP_RATED_MIN_REVIEWS = 3;
+/** Homepage section shows only with at least this many eligible products. */
+export const TOP_RATED_SECTION_MIN_PRODUCTS = 4;
+/** «4 نجوم فأعلى» filter threshold (average, ≥1 approved review). */
+export const RATING_FILTER_MIN_AVERAGE = 4;
+
 export interface RatingSummary {
   /** Mean of approved ratings, 1 decimal. */
   average: number;
   count: number;
+  /** Exact sum of approved ratings (for the weighted score). */
+  sum: number;
   /** Approved-review count per star value, index 0 = 1 star … 4 = 5 stars. */
   distribution: [number, number, number, number, number];
 }
@@ -195,8 +217,77 @@ export function summarizeRatings(ratings: number[]): RatingSummary | null {
   return {
     average: Math.round((sum / clean.length) * 10) / 10,
     count: clean.length,
+    sum,
     distribution,
   };
+}
+
+/** Bayesian-weighted rating score (see constants above). */
+export function weightedRatingScore(sum: number, count: number): number {
+  if (!Number.isFinite(sum) || !Number.isFinite(count) || count <= 0) {
+    return 0;
+  }
+  return (
+    (sum + TOP_RATED_PRIOR_WEIGHT * TOP_RATED_PRIOR_MEAN) /
+    (count + TOP_RATED_PRIOR_WEIGHT)
+  );
+}
+
+export interface RatingLike {
+  average: number;
+  count: number;
+  /** Exact approved-rating sum when available; else derived. */
+  sum?: number;
+  /** Precomputed weighted score when attached server-side. */
+  score?: number;
+}
+
+/** Weighted score for a summary-like object; 0 when unrated. */
+export function ratingScoreOf(
+  summary: RatingLike | null | undefined
+): number {
+  if (!summary || summary.count <= 0) return 0;
+  if (typeof summary.score === "number" && summary.score > 0) {
+    return summary.score;
+  }
+  const sum =
+    typeof summary.sum === "number"
+      ? summary.sum
+      : summary.average * summary.count;
+  return weightedRatingScore(sum, summary.count);
+}
+
+/** Eligible for «الأعلى تقييمًا» (homepage section + ranking pool). */
+export function isTopRatedEligible(
+  summary: RatingLike | null | undefined
+): boolean {
+  return !!summary && summary.count >= TOP_RATED_MIN_REVIEWS;
+}
+
+/**
+ * «4 نجوم فأعلى» filter: real average ≥ threshold with at least one
+ * approved review. Unrated products never pass.
+ */
+export function passesRatingFilter(
+  summary: RatingLike | null | undefined,
+  minAverage: number = RATING_FILTER_MIN_AVERAGE
+): boolean {
+  return !!summary && summary.count >= 1 && summary.average >= minAverage;
+}
+
+/**
+ * Top-rated ordering: weighted score desc, then more reviews, then
+ * higher average. Unrated products (score 0) always sort last.
+ */
+export function compareByRating(
+  a: RatingLike | null | undefined,
+  b: RatingLike | null | undefined
+): number {
+  const scoreDiff = ratingScoreOf(b) - ratingScoreOf(a);
+  if (scoreDiff !== 0) return scoreDiff;
+  const countDiff = (b?.count ?? 0) - (a?.count ?? 0);
+  if (countDiff !== 0) return countDiff;
+  return (b?.average ?? 0) - (a?.average ?? 0);
 }
 
 /**

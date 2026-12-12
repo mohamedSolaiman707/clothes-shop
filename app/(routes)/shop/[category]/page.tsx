@@ -48,7 +48,11 @@ const SearchPage = async (props: {
   const data = await getCategoryProductsServer(params.category);
 
   const hasFilters = Boolean(
-    searchParams.sort || searchParams.price || searchParams.size || searchParams.q
+    searchParams.sort ||
+      searchParams.price ||
+      searchParams.size ||
+      searchParams.q ||
+      searchParams.rating
   );
   const products = hasFilters ? filteredData(searchParams, data) : data ?? [];
   const categoryName = decodeURIComponent(params.category);

@@ -1,4 +1,5 @@
 import { Product } from "@/types";
+import { compareByRating, passesRatingFilter } from "@/lib/reviews";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -39,6 +40,24 @@ const filteredData = (params: any, data: Product[]) => {
       (a: any, b: any) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+  } else if (params.sort === "top-rated") {
+    // Top-rated phase: Bayesian-weighted score desc (lib/reviews.ts),
+    // unrated products last. Scores are attached server-side from
+    // approved reviews only.
+    result.sort((a: Product, b: Product) =>
+      compareByRating(a.ratingSummary, b.ratingSummary)
+    );
+  }
+
+  // Top-rated phase: «4 نجوم فأعلى» (?rating=4) — real average ≥ 4
+  // with ≥1 approved review; unrated products are excluded.
+  if (params.rating) {
+    const minAverage = Number(params.rating);
+    if (Number.isFinite(minAverage) && minAverage > 0) {
+      result = result.filter((product: Product) =>
+        passesRatingFilter(product.ratingSummary, minAverage)
+      );
+    }
   }
 
   if (params.price) {
