@@ -77,6 +77,7 @@ const SortItemsInner = () => {
           onChange={(e) => handleSortChange(e.target.value)}
         >
           <option value="">الأكثر صلة</option>
+          <option value="best-selling">الأكثر مبيعًا</option>
           <option value="top-rated">الأعلى تقييمًا</option>
           <option value="latest-arrivals">الأحدث</option>
           <option value="price-low-to-high">السعر: من الأقل للأعلى</option>

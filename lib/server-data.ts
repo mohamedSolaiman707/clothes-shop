@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getRatingSummariesServer } from "@/lib/reviews-server";
+import { getSoldQuantitiesServer } from "@/lib/home-data";
 import { weightedRatingScore } from "@/lib/reviews";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import {
@@ -91,6 +92,26 @@ async function attachRatingSummaries(
   }
 }
 
+/**
+ * Discovery-nav phase: attach rating summaries AND real sold
+ * quantities to a catalog list in parallel (one grouped/bounded query
+ * each, no N+1), so shop/category/featured can sort by both
+ * «الأعلى تقييمًا» and «الأكثر مبيعًا». Zero-sale products simply keep
+ * soldQuantity absent and sort last.
+ */
+async function attachListExtras(products: Product[]): Promise<Product[]> {
+  if (products.length === 0) return products;
+  const [rated, soldQuantities] = await Promise.all([
+    attachRatingSummaries(products),
+    getSoldQuantitiesServer(products.map((p) => p.id)),
+  ]);
+  if (soldQuantities.size === 0) return rated;
+  return rated.map((p) => {
+    const soldQuantity = soldQuantities.get(p.id);
+    return soldQuantity ? { ...p, soldQuantity } : p;
+  });
+}
+
 const productListInclude = {
   // Same includes as GET /api/product: variant size names + legacy
   // productSizes for card badges and the shop size filter.
@@ -103,7 +124,7 @@ export async function getAllProductsServer(): Promise<Product[]> {
   const products = await db.product.findMany({
     include: productListInclude,
   });
-  return attachRatingSummaries(serialize<Product[]>(products));
+  return attachListExtras(serialize<Product[]>(products));
 }
 
 /** Featured products only (same filter the old apiCalls applied). */
@@ -129,7 +150,7 @@ export async function getCategoryProductsServer(
     where: { category: name },
     include: productListInclude,
   });
-  return attachRatingSummaries(serialize<Product[]>(products));
+  return attachListExtras(serialize<Product[]>(products));
 }
 
 /**

@@ -1,5 +1,6 @@
 import { Product } from "@/types";
 import { compareByRating, passesRatingFilter } from "@/lib/reviews";
+import { compareByBestSelling } from "@/lib/best-selling";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -47,6 +48,13 @@ const filteredData = (params: any, data: Product[]) => {
     result.sort((a: Product, b: Product) =>
       compareByRating(a.ratingSummary, b.ratingSummary)
     );
+  } else if (params.sort === "best-selling") {
+    // Discovery-nav phase: «الأكثر مبيعًا» — real sold quantities
+    // attached server-side (cancelled/returned excluded, same logic
+    // as the homepage section); zero-sale products last. Composes
+    // with the rating/price/size/search filters below like every
+    // other sort.
+    result.sort((a: Product, b: Product) => compareByBestSelling(a, b));
   }
 
   // Top-rated phase: «4 نجوم فأعلى» (?rating=4) — real average ≥ 4

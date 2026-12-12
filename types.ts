@@ -110,6 +110,10 @@ export interface Product {
   /** Reviews phase: approved-review summary, attached by list reads.
    *  Absent/null = no approved reviews yet — cards show NO stars. */
   ratingSummary?: { average: number; count: number; score: number } | null;
+  /** Discovery-nav phase: REAL units sold (order items, cancelled/
+   *  returned excluded), attached by shop/category list reads for the
+   *  «الأكثر مبيعًا» sort. Absent = zero sales / not attached. */
+  soldQuantity?: number;
 }
 
 export interface Image {

@@ -42,11 +42,13 @@ const NavBar = async () => {
               <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
             </span>
           </Link>
-          <div className="flex items-center gap-4 max-md:hidden">
+          <div className="flex items-center gap-2 xl:gap-4 max-md:hidden">
             <Wordmark />
             <NavItem />
           </div>
-          <div className="max-md:hidden">
+          {/* Discovery-nav phase: search narrows at md/lg so the five
+              nav links fit without crowding; full width returns at xl. */}
+          <div className="max-md:hidden md:w-36 lg:w-44 xl:w-64 shrink">
             <NavbarSearch />
           </div>
           <div className="flex items-center">
@@ -94,13 +96,13 @@ const NavBar = async () => {
               // bottom bar's «حسابي» item; md+ keeps both buttons.
               <div className="flex items-center gap-2 ms-2">
                 <Button
-                  className="hidden rounded-sm font-black md:inline-flex"
+                  className="hidden rounded-sm font-black md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
                   asChild
                 >
                   <Link href="/sign-up">إنشاء حساب</Link>
                 </Button>
                 <Button
-                  className="hidden rounded-sm font-black md:inline-flex"
+                  className="hidden rounded-sm font-black md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
                   asChild
                 >
                   <Link href="/sign-in">تسجيل الدخول</Link>

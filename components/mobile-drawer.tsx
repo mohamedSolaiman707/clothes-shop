@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { UserButton, useUser } from "@clerk/nextjs";
-import { ChevronLeft, Heart, PackageSearch, X } from "lucide-react";
+import { ChevronLeft, Flame, Heart, PackageSearch, Star, X } from "lucide-react";
 
 import { STORE_NAME } from "@/lib/brand";
 import { getCategories } from "@/lib/apiCalls";
@@ -13,6 +13,11 @@ import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Category } from "@/types";
 import NavbarSearch from "./navbar-search";
 import useFavorites from "@/hooks/use-favorites";
+import {
+  DISCOVERY_ROUTES,
+  isDiscoveryRouteActive,
+  isShopRouteActive,
+} from "@/lib/discovery-nav";
 
 // Phase (mobile drawer): rebuilt storefront drawer content. The old drawer
 // was a near-empty black panel (search + 3 links); this fills it with the
@@ -20,10 +25,24 @@ import useFavorites from "@/hooks/use-favorites";
 // section and a policy/trust footer pinned to the bottom. Rendered inside
 // the shared MobileSidebar sheet (see components/navbar.tsx).
 
+// Discovery-nav phase: «الأكثر مبيعًا» 🔥 and «الأعلى تقييمًا» ⭐ sit
+// after «المميزة» and before «المفضلة» (Mo's approved order) — the
+// two strongest buying paths before the categories. Icons mirror the
+// favorites heart styling; active state follows the ?sort= param.
+const discoveryIcons: Record<string, typeof Flame> = {
+  "best-selling": Flame,
+  "top-rated": Star,
+};
+
 const mainRoutes = [
-  { label: "الرئيسية", href: "/" },
-  { label: "المتجر", href: "/shop" },
-  { label: "المميزة", href: "/featured" },
+  { label: "الرئيسية", href: "/", sort: undefined as string | undefined },
+  { label: "المتجر", href: "/shop", sort: undefined as string | undefined },
+  { label: "المميزة", href: "/featured", sort: undefined as string | undefined },
+  ...DISCOVERY_ROUTES.map((route) => ({
+    label: route.label,
+    href: route.href,
+    sort: route.sort as string | undefined,
+  })),
 ];
 
 const policyLinks = [
@@ -44,8 +63,9 @@ const sectionTitle = (text: string) => (
 const categoryLabel = (name: string) =>
   name ? name[0].toUpperCase() + name.slice(1) : name;
 
-const MobileDrawer = () => {
+const MobileDrawerInner = () => {
   const pathname = usePathname();
+  const sortParam = useSearchParams().get("sort");
   const onClose = useMobileSidebar((state) => state.onClose);
   const { isLoaded, isSignedIn, user } = useUser();
   const favoritesCount = useFavorites((state) => state.ids.length);
@@ -109,21 +129,34 @@ const MobileDrawer = () => {
 
         <nav className="flex flex-col">
           {mainRoutes.map((route) => {
-            const active = isRouteActive(route.href);
+            const active = route.sort
+              ? isDiscoveryRouteActive(pathname, sortParam, {
+                  label: route.label,
+                  href: route.href,
+                  sort: route.sort,
+                })
+              : route.href === "/shop"
+                ? isShopRouteActive(pathname, sortParam)
+                : isRouteActive(route.href);
+            const Icon = route.sort ? discoveryIcons[route.sort] : null;
             return (
               <Link
                 key={route.href}
                 href={route.href}
                 onClick={onClose}
+                aria-current={active ? "page" : undefined}
                 className="border-b border-paper/10 py-2.5"
               >
                 <span
-                  className={`text-xl font-black text-paper transition hover:text-brand ${
+                  className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
                     active
                       ? "underline decoration-brand decoration-[3px] underline-offset-4"
                       : ""
                   }`}
                 >
+                  {Icon ? (
+                    <Icon className="h-5 w-5 text-brand" strokeWidth={2.4} />
+                  ) : null}
                   {route.label}
                 </span>
               </Link>
@@ -287,5 +320,14 @@ const MobileDrawer = () => {
     </div>
   );
 };
+
+// useSearchParams needs a Suspense boundary (Next 15 prerender rule,
+// same pattern as NavbarSearch/SortItems). The drawer only renders
+// inside the mobile sheet, so the fallback is just its dark panel.
+const MobileDrawer = () => (
+  <Suspense fallback={<div className="h-full bg-ink" aria-hidden />}>
+    <MobileDrawerInner />
+  </Suspense>
+);
 
 export default MobileDrawer;

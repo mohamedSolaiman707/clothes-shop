@@ -241,7 +241,9 @@ const HomePage = async () => {
           <Reveal>
             <TitleHeader
               title={hasRealBestSellers ? "الأكثر مبيعًا" : "مختارات زيّ"}
-              url={hasRealBestSellers ? "/shop" : "/featured"}
+              url={
+                hasRealBestSellers ? "/shop?sort=best-selling" : "/featured"
+              }
               linkLabel="شوف الكل"
             />
           </Reveal>

@@ -1,11 +1,30 @@
 import { db } from "@/lib/db";
+import { aggregateSoldQuantities } from "@/lib/best-selling";
+import type { OrderStatus } from "@/lib/order-status";
 
 // Homepage-wow phase: server-side homepage data that must come from real
 // store records (never invented for display).
 
-type SoldRow = {
-  productId: string;
-  quantity: number | null;
+// Cancelled/returned orders are not sales; legacy orders without a
+// status still count. Shared by the homepage ranking and the shop
+// «الأكثر مبيعًا» sort so both always agree.
+// Typed with the structural OrderStatus mirror: extracted from the
+// findMany call, the literal would widen to string[] and the real
+// Prisma client would reject it (same class as the reviews typefix).
+const soldOrderItemsWhere: {
+  order: {
+    OR: (
+      | { status: null }
+      | { status: { notIn: OrderStatus[] } }
+    )[];
+  };
+} = {
+  order: {
+    OR: [
+      { status: null },
+      { status: { notIn: ["cancelled", "returned"] } },
+    ],
+  },
 };
 
 /**
@@ -20,33 +39,46 @@ export async function getBestSellerProductIds(
   limit = 8
 ): Promise<string[]> {
   try {
-    const rows: SoldRow[] = await db.orderItem.findMany({
-      where: {
-        order: {
-          OR: [
-            { status: null },
-            { status: { notIn: ["cancelled", "returned"] } },
-          ],
-        },
-      },
+    const rows = await db.orderItem.findMany({
+      where: soldOrderItemsWhere,
       select: { productId: true, quantity: true },
       // Small store, small scan — capped so this can never run away.
       take: 5000,
     });
 
-    const totals = new Map<string, number>();
-    for (const row of rows) {
-      totals.set(
-        row.productId,
-        (totals.get(row.productId) ?? 0) + (row.quantity ?? 1)
-      );
-    }
-
-    return Array.from(totals.entries())
+    return Array.from(aggregateSoldQuantities(rows).entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, limit)
       .map(([productId]) => productId);
   } catch {
     return [];
+  }
+}
+
+/**
+ * Discovery-nav phase: real sold quantities for a specific product
+ * list, in ONE bounded query (no N+1), so shop/category/featured can
+ * sort by «الأكثر مبيعًا» (?sort=best-selling) with the exact same
+ * sales definition as the homepage. Products absent from the map have
+ * zero sales and sort last. Failures degrade to an empty map — the
+ * catalog still renders, just in its default order.
+ */
+export async function getSoldQuantitiesServer(
+  productIds: string[]
+): Promise<Map<string, number>> {
+  if (productIds.length === 0) return new Map();
+  try {
+    const rows = await db.orderItem.findMany({
+      where: {
+        productId: { in: productIds },
+        ...soldOrderItemsWhere,
+      },
+      select: { productId: true, quantity: true },
+      // Same bounded scan as the homepage ranking.
+      take: 5000,
+    });
+    return aggregateSoldQuantities(rows);
+  } catch {
+    return new Map();
   }
 }
