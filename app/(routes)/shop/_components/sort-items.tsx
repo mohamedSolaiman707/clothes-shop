@@ -14,6 +14,10 @@ import Skeleton from "@/components/ui/skeleton";
 // grid on mobile, so parity is automatic. The select now initialises
 // from the URL (deep links like /shop?sort=top-rated keep their sort
 // instead of being wiped on mount).
+//
+// Filter-line fix: the old streetwear decorative divider (flex-grow
+// black bar) was removed — once the rating chip joined the bar it read
+// as a stray line stretching across empty space beside the chip.
 const SortItemsInner = () => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
@@ -55,8 +59,7 @@ const SortItemsInner = () => {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-y-3 mb-6">
-      <div className="flex-grow h-[3px] bg-ink ms-1 me-5 max-sm:hidden"></div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3 mb-6">
       <button
         type="button"
         onClick={toggleRatingFilter}
@@ -92,8 +95,7 @@ const SortItems = () => (
   <Suspense
     fallback={
       <div className="flex items-center mb-6" aria-label="جاري تحميل خيارات الترتيب">
-        <div className="flex-grow h-[3px] bg-ink ms-1 me-5"></div>
-        <Skeleton className="h-9 w-52 rounded-none" />
+        <Skeleton className="h-9 w-52 rounded-none ms-auto" />
       </div>
     }
   >
