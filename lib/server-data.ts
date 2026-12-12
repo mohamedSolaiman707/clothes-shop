@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getRatingSummariesServer } from "@/lib/reviews-server";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import {
   cleanSizeGuide,
@@ -54,6 +55,38 @@ function serialize<U>(value: unknown): U {
   return JSON.parse(JSON.stringify(value)) as U;
 }
 
+/**
+ * Reviews phase: attach approved-review summaries to card lists in ONE
+ * grouped query. Products without approved reviews keep
+ * ratingSummary absent — cards show no stars (never fabricated).
+ */
+async function attachRatingSummaries(
+  products: Product[]
+): Promise<Product[]> {
+  if (products.length === 0) return products;
+  try {
+    const summaries = await getRatingSummariesServer(
+      products.map((p) => p.id)
+    );
+    return products.map((p) => {
+      const summary = summaries.get(p.id);
+      return summary
+        ? {
+            ...p,
+            ratingSummary: {
+              average: summary.average,
+              count: summary.count,
+            },
+          }
+        : p;
+    });
+  } catch {
+    // Reviews table not pushed yet / transient failure: cards simply
+    // show no stars instead of breaking the catalog.
+    return products;
+  }
+}
+
 const productListInclude = {
   // Same includes as GET /api/product: variant size names + legacy
   // productSizes for card badges and the shop size filter.
@@ -66,7 +99,7 @@ export async function getAllProductsServer(): Promise<Product[]> {
   const products = await db.product.findMany({
     include: productListInclude,
   });
-  return serialize<Product[]>(products);
+  return attachRatingSummaries(serialize<Product[]>(products));
 }
 
 /** Featured products only (same filter the old apiCalls applied). */
@@ -92,7 +125,7 @@ export async function getCategoryProductsServer(
     where: { category: name },
     include: productListInclude,
   });
-  return serialize<Product[]>(products);
+  return attachRatingSummaries(serialize<Product[]>(products));
 }
 
 /**
@@ -174,6 +207,10 @@ export async function getProductDisplayExtrasServer(product: {
     );
   }
 
+  completeLook = {
+    ...completeLook,
+    products: await attachRatingSummaries(completeLook.products),
+  };
   return { completeLook, sizeGuide };
 }
 
@@ -212,7 +249,7 @@ export async function getRelatedProductsServer(
     include: productListInclude,
     take: 4,
   });
-  return serialize<Product[]>(products);
+  return attachRatingSummaries(serialize<Product[]>(products));
 }
 
 /**

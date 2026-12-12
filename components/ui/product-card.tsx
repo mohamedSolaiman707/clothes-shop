@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
 import { DEFAULT_COLOR } from "@/lib/variants";
 import FavoriteButton from "@/components/favorite-button";
+import Stars from "@/components/reviews/stars";
 
 interface ProductCard {
   data: Product;
@@ -142,6 +143,19 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             ))}
           </div>
         )}
+
+        {/* Reviews phase: stars ONLY from real approved reviews. */}
+        {data.ratingSummary && data.ratingSummary.count > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <Stars value={data.ratingSummary.average} size={14} />
+            <span className="text-xs font-black">
+              {data.ratingSummary.average}
+            </span>
+            <span className="text-xs font-semibold text-neutral-500">
+              ({data.ratingSummary.count})
+            </span>
+          </div>
+        ) : null}
 
         <div className="flex items-baseline gap-2">
           {data.finalPrice && data.finalPrice > 0 ? (

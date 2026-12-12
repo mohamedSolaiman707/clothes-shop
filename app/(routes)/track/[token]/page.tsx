@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { toTrackingPayload } from "@/lib/tracking";
 import { verifyTrackingToken } from "@/lib/tracking-token";
+import ReviewForm from "@/components/reviews/review-form";
+import { getReviewsForOrderItemsServer } from "@/lib/reviews-server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,15 @@ const TrackTokenPage = async ({
       })
     : null;
 
+  // Reviews phase: guests review through this same signed link once
+  // the order is delivered (server re-verifies token + delivered).
+  const reviewsByItem =
+    order && order.status === "delivered"
+      ? await getReviewsForOrderItemsServer(
+          (order.orderItems ?? []).map((item: any) => item.id)
+        ).catch(() => new Map())
+      : new Map();
+
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
@@ -40,6 +51,46 @@ const TrackTokenPage = async ({
         {order ? (
           <div className="mt-8">
             <OrderTrackingView order={toTrackingPayload(order)} />
+            {order.status === "delivered" ? (
+              <div className="mt-6 space-y-4 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
+                <h2 className="text-xl font-black">
+                  وصلتك القطع؟ قيّمها ⭐
+                </h2>
+                <p className="text-sm font-semibold text-neutral-600">
+                  تقييمك بيساعد عملاء تانيين يختاروا المقاس الصح، وبيظهر
+                  باسمك الأول بس بعد مراجعته.
+                </p>
+                {(order.orderItems ?? []).map((item: any) => {
+                  const existing = reviewsByItem.get(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className="border-t border-ink/10 pt-4"
+                    >
+                      <p className="mb-2 font-bold">{item.productName}</p>
+                      <ReviewForm
+                        orderItemId={item.id}
+                        productName={item.productName}
+                        trackingToken={decodeURIComponent(token)}
+                        existing={
+                          existing
+                            ? {
+                                rating: existing.rating,
+                                text: existing.text,
+                                sizeFit: existing.sizeFit,
+                                status: existing.status,
+                                createdAt: new Date(
+                                  existing.createdAt
+                                ).toISOString(),
+                              }
+                            : null
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">

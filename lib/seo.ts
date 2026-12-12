@@ -152,10 +152,14 @@ export function productInStock(product: Product): boolean {
  * Product JSON-LD (schema.org). Price is the real selling price
  * (discount / variant overrides included via effectivePrice);
  * a price range becomes an AggregateOffer instead of a misleading
- * single price. Deliberately NO aggregateRating/review — the store
- * has no review system and ratings are never fabricated.
+ * single price. aggregateRating is included ONLY when the caller
+ * passes a summary computed from real approved reviews (count >= 1)
+ * — ratings are never fabricated (reviews phase).
  */
-export function productJsonLd(product: Product): Record<string, unknown> {
+export function productJsonLd(
+  product: Product,
+  ratingSummary?: { average: number; count: number } | null
+): Record<string, unknown> {
   const url = absoluteUrl(productCanonicalPath(product.id));
   const images = (product.imageURLs ?? [])
     .map((raw) => resolveImageUrl(raw))
@@ -204,6 +208,39 @@ export function productJsonLd(product: Product): Record<string, unknown> {
     ...(product.category ? { category: categoryLabel(product.category) } : {}),
     brand: { "@type": "Brand", name: STORE_NAME_LATIN },
     offers,
+    ...(ratingSummary && ratingSummary.count >= 1
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: ratingSummary.average,
+            reviewCount: ratingSummary.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * FAQPage JSON-LD from real answered Q&As only. Returns null when
+ * there are none — an empty FAQ block is never emitted.
+ */
+export function faqJsonLd(
+  questions: Array<{ question: string; answer: string }>
+): Record<string, unknown> | null {
+  const clean = questions.filter(
+    (q) => q.question?.trim() && q.answer?.trim()
+  );
+  if (clean.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: clean.map((q) => ({
+      "@type": "Question",
+      name: q.question,
+      acceptedAnswer: { "@type": "Answer", text: q.answer },
+    })),
   };
 }
 

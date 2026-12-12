@@ -9,10 +9,15 @@ import {
   buildMetadata,
   categoryCanonicalPath,
   categoryLabel,
+  faqJsonLd,
   productCanonicalPath,
   productJsonLd,
   productMetaDescription,
 } from "@/lib/seo";
+import {
+  getAnsweredQuestionsServer,
+  getProductReviewsServer,
+} from "@/lib/reviews-server";
 import {
   getCategorySizesServer,
   getFreeShippingThresholdServer,
@@ -60,7 +65,13 @@ const ProductPage = async ({
 
   if (!product) notFound();
 
-  const [related, categorySizes, freeShippingThreshold] = await Promise.all([
+  const [
+    related,
+    categorySizes,
+    freeShippingThreshold,
+    productReviews,
+    answeredQuestions,
+  ] = await Promise.all([
     getRelatedProductsServer(product),
     getCategorySizesServer(
       (product as { categoryId?: string }).categoryId ?? ""
@@ -68,13 +79,24 @@ const ProductPage = async ({
     // Creative-display phase: honest delivery line on the product page
     // (real configured threshold; 0 = no free-shipping promise).
     getFreeShippingThresholdServer(),
+    // Reviews + Q&A phase: approved reviews / answered questions only.
+    // Degrade to honest empty states if the tables aren't pushed yet.
+    getProductReviewsServer(product.id).catch(() => ({
+      summary: null,
+      fitLabel: null,
+      reviews: [],
+    })),
+    getAnsweredQuestionsServer(product.id).catch(() => []),
   ]);
+  const faq = faqJsonLd(answeredQuestions);
 
   return (
     <div>
       {/* SEO: Product + Breadcrumb structured data from real
-          price/stock — no fabricated ratings or reviews. */}
-      <JsonLd data={productJsonLd(product)} />
+          price/stock. aggregateRating appears ONLY with real
+          approved reviews; FAQPage ONLY from real answered Q&As. */}
+      <JsonLd data={productJsonLd(product, productReviews.summary)} />
+      {faq ? <JsonLd data={faq} /> : null}
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "الرئيسية", path: "/" },
@@ -95,6 +117,8 @@ const ProductPage = async ({
         related={related}
         categorySizes={categorySizes}
         freeShippingThreshold={freeShippingThreshold}
+        productReviews={productReviews}
+        answeredQuestions={answeredQuestions}
       />
       <Footer />
     </div>

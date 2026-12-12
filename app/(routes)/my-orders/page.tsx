@@ -14,6 +14,8 @@ import {
   paymentStateLabel,
 } from "@/lib/order-status";
 import { createTrackingToken } from "@/lib/tracking-token";
+import ReviewForm from "@/components/reviews/review-form";
+import { getReviewsForOrderItemsServer } from "@/lib/reviews-server";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,17 @@ const MyOrdersPage = async () => {
         orderBy: { createdAt: "desc" },
       })
     : [];
+
+  // Reviews phase: existing reviews for delivered items, so each line
+  // shows its review state / edit form instead of a blank invite.
+  const deliveredItemIds = orders
+    .filter((order: any) => order.status === "delivered")
+    .flatMap((order: any) =>
+      (order.orderItems ?? []).map((item: any) => item.id)
+    );
+  const reviewsByItem = await getReviewsForOrderItemsServer(
+    deliveredItemIds
+  ).catch(() => new Map());
 
   return (
     <div>
@@ -153,6 +166,34 @@ const MyOrdersPage = async () => {
                         </span>
                       </li>
                     ))}
+                    {/* Reviews phase: delivered lines can be reviewed
+                        (server re-verifies delivered + ownership). */}
+                    {order.status === "delivered"
+                      ? (order.orderItems ?? []).map((item: any) => {
+                          const existing = reviewsByItem.get(item.id);
+                          return (
+                            <li key={`review-${item.id}`} className="pt-1">
+                              <ReviewForm
+                                orderItemId={item.id}
+                                productName={item.productName}
+                                existing={
+                                  existing
+                                    ? {
+                                        rating: existing.rating,
+                                        text: existing.text,
+                                        sizeFit: existing.sizeFit,
+                                        status: existing.status,
+                                        createdAt: new Date(
+                                          existing.createdAt
+                                        ).toISOString(),
+                                      }
+                                    : null
+                                }
+                              />
+                            </li>
+                          );
+                        })
+                      : null}
                   </ul>
 
                   <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-ink/10 pt-3 text-sm font-semibold text-neutral-600">

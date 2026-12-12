@@ -6,6 +6,10 @@ import Link from "next/link";
 import Gallery from "@/components/gallery/gallery";
 import Info from "@/components/gallery/info";
 import CompleteLook from "./complete-look";
+import ProductReviews from "@/components/reviews/product-reviews";
+import ProductQa from "@/components/reviews/product-qa";
+import type { ProductReviewsData } from "@/lib/reviews-server";
+import type { PublicQuestion } from "@/lib/reviews";
 import EditorialSections from "./editorial-sections";
 import Container from "@/components/ui/container";
 import ProductCard from "@/components/ui/product-card";
@@ -23,6 +27,10 @@ type ProductItemProps = {
   categorySizes: { id: string; name: string }[];
   /** Creative-display phase: configured free-shipping threshold (0 = none). */
   freeShippingThreshold?: number;
+  /** Reviews phase: approved reviews + summary (server-fetched). */
+  productReviews?: ProductReviewsData;
+  /** Q&A phase: answered questions (server-fetched). */
+  answeredQuestions?: PublicQuestion[];
 };
 
 // SEO + speed phase: product, related products and category sizes
@@ -36,6 +44,8 @@ const ProductItem = ({
   related,
   categorySizes,
   freeShippingThreshold = 0,
+  productReviews,
+  answeredQuestions = [],
 }: ProductItemProps) => {
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
@@ -147,6 +157,16 @@ const ProductItem = ({
               </div>
             </div>
           )}
+
+          {/* Reviews + Q&A phase: verified reviews, then questions. */}
+          {productReviews ? (
+            <ProductReviews
+              summary={productReviews.summary}
+              fitLabel={productReviews.fitLabel}
+              reviews={productReviews.reviews}
+            />
+          ) : null}
+          <ProductQa productId={product.id} questions={answeredQuestions} />
 
           {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
           <div className="h-16 lg:hidden" />

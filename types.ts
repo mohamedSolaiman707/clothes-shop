@@ -107,6 +107,9 @@ export interface Product {
   /** Creative-display phase: the product category's size guide.
    *  Attached ONLY by the product-detail reads (see completeLook). */
   sizeGuide?: SizeGuide | null;
+  /** Reviews phase: approved-review summary, attached by list reads.
+   *  Absent/null = no approved reviews yet — cards show NO stars. */
+  ratingSummary?: { average: number; count: number } | null;
 }
 
 export interface Image {

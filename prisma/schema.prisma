@@ -81,6 +81,9 @@ model Product {
   updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
   OrderItem OrderItem[]
   favorites Favorite[]
+  // Reviews + Q&A phase (additive back-relations).
+  reviews   Review[]
+  questions Question[]
 }
 
 // Wishlist phase: one saved product on a signed-in customer's account.
@@ -234,6 +237,9 @@ model OrderItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Reviews phase: at most one verified review per purchased line.
+  review Review?
+
   @@index([orderId])
   @@index([productId])
 }
@@ -311,6 +317,8 @@ model Order {
   // cancellation) — guards the restore so it runs exactly once,
   // mirroring stockRestored.
   couponUsageRestored Boolean @default(false)
+  // Reviews phase (additive back-relation).
+  reviews    Review[]
   phone      String      @default("")
   address    String      @default("")
   createdAt  DateTime    @default(now())
@@ -396,4 +404,98 @@ model Coupon {
   isActive         Boolean    @default(true)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
+}
+
+
+// Reviews + Q&A phase (phase 3 of 3). HONESTY CORE: a Review row can
+// only be created server-side for an OrderItem whose order is actually
+// DELIVERED, by that order's owner (signed-in account match or the
+// signed tracking-link token) — see lib/reviews-server.ts. There is no
+// seed/demo path and the admin can never write or edit review content,
+// only approve/reject/delete. Storefront averages, card stars and
+// aggregateRating JSON-LD are computed from APPROVED rows only.
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+}
+
+// Optional size-fit feedback: how the bought size actually fit.
+enum SizeFit {
+  small
+  true_to_size
+  large
+}
+
+model Review {
+  id          String       @id @default(cuid()) @map("_id")
+  // One review per purchased line — the unique constraint is the
+  // duplicate guard; edits update this row instead of adding another.
+  orderItemId String       @unique
+  orderItem   OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  // Clerk user id when the reviewer was signed in; null for a guest who
+  // reviewed through the signed tracking link.
+  userId      String?
+  // First name only (snapshot from the order's customerName) — the full
+  // name/phone/address are never shown on the storefront.
+  authorName  String
+  rating      Int
+  text        String?
+  sizeFit     SizeFit?
+  status      ReviewStatus @default(pending)
+  helpfulCount Int         @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  moderatedAt DateTime?
+  helpfulVotes ReviewHelpfulVote[]
+
+  @@index([productId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+// One «مفيد» vote per visitor per review. voterKey is a hash of an
+// httpOnly cookie id set by the vote route — no personal data stored.
+model ReviewHelpfulVote {
+  id        String   @id @default(cuid()) @map("_id")
+  reviewId  String
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  voterKey  String
+  createdAt DateTime @default(now())
+
+  @@unique([reviewId, voterKey])
+  @@index([reviewId])
+}
+
+enum QuestionStatus {
+  pending
+  answered
+  rejected
+}
+
+// Product Q&A: anyone may ask; only answered+approved rows (status
+// "answered" with a non-empty answer) ever show on the storefront or in
+// FAQPage JSON-LD. phone is optional and only used by the admin for a
+// manual WhatsApp reply — never displayed publicly. askerIpHash is a
+// salted hash for the spam rate limit, never shown anywhere.
+model Question {
+  id          String         @id @default(cuid()) @map("_id")
+  productId   String
+  product     Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  askerName   String
+  question    String
+  phone       String?
+  answer      String?
+  status      QuestionStatus @default(pending)
+  askerIpHash String?
+  answeredAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([productId, status, createdAt])
+  @@index([status, createdAt])
+  @@index([askerIpHash, createdAt])
 }

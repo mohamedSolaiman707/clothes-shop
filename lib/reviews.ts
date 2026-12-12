@@ -1,0 +1,232 @@
+// Reviews + Q&A phase: pure, client-safe review/question logic —
+// validation, rating math and the honesty thresholds. Server queries
+// and the delivered-order guard live in lib/reviews-server.ts.
+//
+// HONESTY CORE: a review exists only for a DELIVERED order item, written
+// by that order's owner. Averages/counts/stars/JSON-LD are computed
+// from APPROVED reviews only, and every summary below returns null /
+// empty for zero reviews so the storefront shows an honest empty state
+// instead of a fabricated rating.
+
+export type SizeFit = "small" | "true_to_size" | "large";
+export type ReviewStatus = "pending" | "approved" | "rejected";
+export type QuestionStatus = "pending" | "answered" | "rejected";
+
+export const SIZE_FIT_LABELS: Record<SizeFit, string> = {
+  small: "المقاس صغير",
+  true_to_size: "المقاس مظبوط",
+  large: "المقاس كبير",
+};
+
+export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  pending: "بانتظار المراجعة",
+  approved: "منشور",
+  rejected: "مرفوض",
+};
+
+export const QUESTION_STATUS_LABELS: Record<QuestionStatus, string> = {
+  pending: "بانتظار الرد",
+  answered: "تم الرد والنشر",
+  rejected: "مرفوض",
+};
+
+/** Author may edit their own review for this long after first writing it. */
+export const REVIEW_EDIT_WINDOW_DAYS = 30;
+
+/**
+ * Fit summary («أغلب العملاء قالوا المقاس مظبوط») is shown only with at
+ * least this many fit answers AND a clear majority — below that the
+ * sample is too small to claim anything.
+ */
+export const FIT_SUMMARY_MIN_ANSWERS = 3;
+export const FIT_SUMMARY_MIN_SHARE = 0.6;
+
+export interface RatingSummary {
+  /** Mean of approved ratings, 1 decimal. */
+  average: number;
+  count: number;
+  /** Approved-review count per star value, index 0 = 1 star … 4 = 5 stars. */
+  distribution: [number, number, number, number, number];
+}
+
+export interface PublicReview {
+  id: string;
+  rating: number;
+  text: string | null;
+  sizeFit: SizeFit | null;
+  /** First name only — privacy. */
+  authorName: string;
+  helpfulCount: number;
+  createdAt: string;
+  /** Bought variant snapshot, e.g. «أسود / مقاس L» (may be empty). */
+  variantLabel: string;
+}
+
+export interface PublicQuestion {
+  id: string;
+  askerName: string;
+  question: string;
+  answer: string;
+  createdAt: string;
+  answeredAt: string | null;
+}
+
+/** First name only, for public display. Falls back to «عميل زيّ». */
+export function firstNameOnly(fullName: unknown): string {
+  if (typeof fullName !== "string") return "عميل زيّ";
+  const first = fullName.trim().split(/\s+/)[0];
+  return first ? first.slice(0, 30) : "عميل زيّ";
+}
+
+/**
+ * The delivered-order guard, as a pure predicate so it is unit-testable:
+ * ONLY a stored status of exactly "delivered" may be reviewed. Legacy
+ * payment states (paid/pending_payment) and every other fulfillment
+ * state are refused — display mapping never grants review rights.
+ */
+export function canReviewOrderStatus(status: unknown): boolean {
+  return status === "delivered";
+}
+
+export function isWithinReviewEditWindow(
+  createdAt: Date | string,
+  now: Date = new Date()
+): boolean {
+  const created = new Date(createdAt).getTime();
+  if (Number.isNaN(created)) return false;
+  return now.getTime() - created <= REVIEW_EDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+}
+
+export interface ReviewInput {
+  rating: number;
+  text: string | null;
+  sizeFit: SizeFit | null;
+}
+
+export type ValidationResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; fieldErrors: Record<string, string> };
+
+const SIZE_FITS: readonly string[] = ["small", "true_to_size", "large"];
+
+/** Validate a review submission (Arabic field errors). */
+export function validateReviewInput(body: any): ValidationResult<ReviewInput> {
+  const fieldErrors: Record<string, string> = {};
+
+  const rating = Number(body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    fieldErrors.rating = "اختار تقييم من نجمة لخمس نجوم.";
+  }
+
+  let text: string | null = null;
+  if (body?.text != null && String(body.text).trim() !== "") {
+    text = String(body.text).trim();
+    if (text.length > 1000) {
+      fieldErrors.text = "التقييم طويل أوي — 1000 حرف بالكتير.";
+    }
+  }
+
+  let sizeFit: SizeFit | null = null;
+  if (body?.sizeFit != null && body.sizeFit !== "") {
+    if (SIZE_FITS.includes(body.sizeFit)) sizeFit = body.sizeFit as SizeFit;
+    else fieldErrors.sizeFit = "اختيار المقاس مش صالح.";
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, error: "راجع بيانات التقييم.", fieldErrors };
+  }
+  return { ok: true, data: { rating, text, sizeFit } };
+}
+
+export interface QuestionInput {
+  askerName: string;
+  question: string;
+  phone: string | null;
+}
+
+/** Validate a product question (Arabic field errors). */
+export function validateQuestionInput(
+  body: any
+): ValidationResult<QuestionInput> {
+  const fieldErrors: Record<string, string> = {};
+
+  const askerName = typeof body?.askerName === "string" ? body.askerName.trim() : "";
+  if (askerName.length < 2) fieldErrors.askerName = "اكتب اسمك.";
+  else if (askerName.length > 60) fieldErrors.askerName = "الاسم طويل أوي.";
+
+  const question = typeof body?.question === "string" ? body.question.trim() : "";
+  if (question.length < 5) fieldErrors.question = "اكتب سؤالك بوضوح (5 حروف على الأقل).";
+  else if (question.length > 500) fieldErrors.question = "السؤال طويل أوي — 500 حرف بالكتير.";
+
+  let phone: string | null = null;
+  if (body?.phone != null && String(body.phone).trim() !== "") {
+    const digits = String(body.phone).replace(/\D/g, "");
+    const local = digits.startsWith("20") && digits.length === 12
+      ? `0${digits.slice(2)}`
+      : digits;
+    if (!/^01\d{9}$/.test(local)) {
+      fieldErrors.phone = "رقم الموبايل لازم يكون 11 رقم ويبدأ بـ01.";
+    } else {
+      phone = local;
+    }
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, error: "راجع بيانات السؤال.", fieldErrors };
+  }
+  return { ok: true, data: { askerName: askerName.slice(0, 60), question, phone } };
+}
+
+/**
+ * Rating summary from APPROVED ratings only. Returns null for zero
+ * reviews — callers must render the honest empty state, never 0 stars.
+ */
+export function summarizeRatings(ratings: number[]): RatingSummary | null {
+  const clean = ratings.filter(
+    (r) => Number.isInteger(r) && r >= 1 && r <= 5
+  );
+  if (clean.length === 0) return null;
+  const distribution: RatingSummary["distribution"] = [0, 0, 0, 0, 0];
+  let sum = 0;
+  for (const rating of clean) {
+    distribution[rating - 1] += 1;
+    sum += rating;
+  }
+  return {
+    average: Math.round((sum / clean.length) * 10) / 10,
+    count: clean.length,
+    distribution,
+  };
+}
+
+/**
+ * Fit summary sentence, or null when the sample is too small / split.
+ * Needs ≥ FIT_SUMMARY_MIN_ANSWERS answers and ≥60% in one bucket.
+ */
+export function fitSummaryLabel(
+  fits: Array<SizeFit | null | undefined>
+): string | null {
+  const clean = fits.filter((f): f is SizeFit =>
+    f === "small" || f === "true_to_size" || f === "large"
+  );
+  if (clean.length < FIT_SUMMARY_MIN_ANSWERS) return null;
+  const counts: Record<SizeFit, number> = {
+    small: 0,
+    true_to_size: 0,
+    large: 0,
+  };
+  for (const fit of clean) counts[fit] += 1;
+  const top = (Object.entries(counts) as Array<[SizeFit, number]>).sort(
+    (a, b) => b[1] - a[1]
+  )[0];
+  if (top[1] / clean.length < FIT_SUMMARY_MIN_SHARE) return null;
+  return `أغلب العملاء قالوا ${SIZE_FIT_LABELS[top[0]]} (${top[1]} من ${clean.length})`;
+}
+
+/** Arabic review-count label with correct pluralization. */
+export function reviewCountLabel(count: number): string {
+  if (count === 1) return "تقييم واحد";
+  if (count === 2) return "تقييمان";
+  if (count >= 3 && count <= 10) return `${count} تقييمات`;
+  return `${count} تقييم`;
+}

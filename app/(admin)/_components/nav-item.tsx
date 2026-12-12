@@ -13,6 +13,8 @@ import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
+import StarRateIcon from "@mui/icons-material/StarRate";
+import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
 
 const routes = [
   {
@@ -59,6 +61,16 @@ const routes = [
     label: "كوبونات الخصم",
     icon: <LocalOfferIcon className="h-4 w-4 me-2" />,
     href: `/admin/coupons`,
+  },
+  {
+    label: "التقييمات",
+    icon: <StarRateIcon className="h-4 w-4 me-2" />,
+    href: `/admin/reviews`,
+  },
+  {
+    label: "الأسئلة",
+    icon: <QuestionAnswerIcon className="h-4 w-4 me-2" />,
+    href: `/admin/questions`,
   },
   {
     label: "الشحن",
