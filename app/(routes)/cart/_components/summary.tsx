@@ -6,10 +6,14 @@ import { formatPrice } from "@/lib/format";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import FreeShippingProgress from "@/components/free-shipping-progress";
+import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
 
 type ShippingRateItem = {
   governorate: string;
   price: number;
+  enabled?: boolean;
+  deliveryEstimate?: string;
 };
 
 // Checkout COD phase: the cart no longer calls any payment endpoint and
@@ -45,9 +49,17 @@ const Summary = () => {
     return total + Number(item.totalPrice ?? 0);
   }, 0);
 
-  const selectedRate = rates.find(
+  const enabledRates = rates.filter((rate) => rate.enabled !== false);
+  const selectedRate = enabledRates.find(
     (rate) => rate.governorate === selectedGovernorate
   );
+  // A governorate saved in the cart may have been disabled since.
+  const selectedDisabled =
+    !!selectedGovernorate &&
+    rates.some(
+      (rate) =>
+        rate.governorate === selectedGovernorate && rate.enabled === false
+    );
   const isFreeShipping =
     freeShippingThreshold > 0 && totalPrice >= freeShippingThreshold;
   const shippingPrice = !selectedRate
@@ -58,6 +70,13 @@ const Summary = () => {
   const grandTotal = totalPrice + shippingPrice;
 
   const onCheckout = () => {
+    if (selectedDisabled) {
+      setGovernorateError(DISABLED_GOVERNORATE_MESSAGE);
+      document
+        .getElementById("governorate")
+        ?.focus({ preventScroll: false });
+      return;
+    }
     if (!selectedGovernorate) {
       setGovernorateError("اختر محافظة الشحن الأول عشان نكمل الطلب.");
       document
@@ -91,7 +110,7 @@ const Summary = () => {
             }}
           >
             <option value="">اختر المحافظة</option>
-            {rates.map((rate) => (
+            {enabledRates.map((rate) => (
               <option key={rate.governorate} value={rate.governorate}>
                 {rate.governorate}
               </option>
@@ -100,6 +119,14 @@ const Summary = () => {
           {governorateError ? (
             <p role="alert" className="text-sm font-bold text-red-600">
               {governorateError}
+            </p>
+          ) : selectedDisabled ? (
+            <p role="alert" className="text-sm font-bold text-red-600">
+              {DISABLED_GOVERNORATE_MESSAGE}
+            </p>
+          ) : selectedRate?.deliveryEstimate ? (
+            <p className="text-sm font-semibold text-neutral-500">
+              {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
             </p>
           ) : null}
         </div>
@@ -121,11 +148,10 @@ const Summary = () => {
             </p>
           )}
         </div>
-        {freeShippingThreshold > 0 && !isFreeShipping && (
-          <p className="text-sm font-semibold text-brand">
-            {`الشحن مجاني للطلبات بقيمة ${formatPrice(freeShippingThreshold)} أو أكثر`}
-          </p>
-        )}
+        <FreeShippingProgress
+          threshold={freeShippingThreshold}
+          subtotal={totalPrice}
+        />
         <div className="flex items-center justify-between border-t-2 border-ink pt-4">
           <div className="text-base font-black">الإجمالي</div>
           <p className="text-xl font-black text-brand">

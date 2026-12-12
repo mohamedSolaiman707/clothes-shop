@@ -48,6 +48,9 @@ interface InfoProps {
   /** Creative-display phase: admin-configured free-shipping threshold
    *  (0/absent = no free shipping — the delivery line omits it). */
   freeShippingThreshold?: number;
+  /** Shipping-upgrade phase: admin-entered zone delivery estimates
+   *  (empty/absent = line hidden, never invented). */
+  shippingEstimates?: { zoneName: string; estimate: string }[];
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
@@ -199,6 +202,7 @@ const Info: React.FC<InfoProps> = ({
   selectedColor: controlledColor,
   onColorChange: onColorChangeProp,
   freeShippingThreshold = 0,
+  shippingEstimates = [],
 }) => {
   const cart = useCart();
 
@@ -316,6 +320,13 @@ const Info: React.FC<InfoProps> = ({
       >
         تفاصيل الشحن
       </Link>
+      {shippingEstimates.length > 0 ? (
+        <span className="block w-full text-neutral-500">
+          {`مدة التوصيل التقديرية: ${shippingEstimates
+            .map((item) => `${item.zoneName}: ${item.estimate}`)
+            .join(" • ")}`}
+        </span>
+      ) : null}
     </p>
   );
 

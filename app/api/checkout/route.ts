@@ -9,7 +9,9 @@ import {
   toPlacedOrderSummary,
   validateCheckoutCustomer,
 } from "@/lib/checkout";
-import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
+import { GOVERNORATES } from "@/lib/governorates";
+import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
+import { getShippingConfigServer } from "@/lib/shipping-server";
 import {
   releaseStock,
   resolveCartLines,
@@ -163,21 +165,20 @@ export async function POST(req: Request) {
       )
     );
 
-    const [rate, thresholdSetting] = await Promise.all([
-      db.shippingRate.findUnique({
-        where: { governorate: customer.governorate },
-      }),
-      db.storeSetting.findUnique({
-        where: { key: FREE_SHIPPING_THRESHOLD_KEY },
-      }),
-    ]);
-    const parsedThreshold = thresholdSetting
-      ? Number(thresholdSetting.value)
-      : 0;
-    const freeShippingThreshold =
-      Number.isNaN(parsedThreshold) || parsedThreshold < 0
-        ? 0
-        : parsedThreshold;
+    // Shipping-upgrade phase: one shared server source for the
+    // effective governorate price, its enabled flag and the
+    // free-shipping threshold. A disabled governorate is rejected
+    // here even if a stale cart/saved address still carries it.
+    const shippingConfig = await getShippingConfigServer();
+    const rate = shippingConfig.rates.find(
+      (item) => item.governorate === customer.governorate
+    );
+    if (rate && !rate.enabled) {
+      return badRequest(DISABLED_GOVERNORATE_MESSAGE, {
+        governorate: DISABLED_GOVERNORATE_MESSAGE,
+      });
+    }
+    const freeShippingThreshold = shippingConfig.freeShippingThreshold;
 
     let userId: string | null = null;
     try {

@@ -3,6 +3,7 @@ import { getRatingSummariesServer } from "@/lib/reviews-server";
 import { getSoldQuantitiesServer } from "@/lib/home-data";
 import { weightedRatingScore } from "@/lib/reviews";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
+import { getShippingConfigServer } from "@/lib/shipping-server";
 import {
   cleanSizeGuide,
   selectCompleteLookFallback,
@@ -360,6 +361,28 @@ export async function getBillboardsServer(): Promise<BillboardRecord[]> {
  * Same parsing as GET /api/shipping; failures degrade to 0 so the
  * topbar/shipping page simply omit the promise instead of breaking.
  */
+/**
+ * Shipping-upgrade phase: admin-entered delivery estimates per zone
+ * (only zones where the admin actually wrote one — empty estimates
+ * are hidden, never invented). Failures degrade to no estimates.
+ */
+export async function getShippingEstimatesServer(): Promise<
+  { zoneName: string; estimate: string; governorates: string[] }[]
+> {
+  try {
+    const config = await getShippingConfigServer();
+    return config.zones
+      .filter((zone) => zone.deliveryEstimate)
+      .map((zone) => ({
+        zoneName: zone.name,
+        estimate: zone.deliveryEstimate,
+        governorates: zone.governorates,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getFreeShippingThresholdServer(): Promise<number> {
   try {
     const setting = await db.storeSetting.findUnique({

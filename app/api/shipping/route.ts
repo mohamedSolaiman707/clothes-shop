@@ -1,51 +1,30 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import {
-  FREE_SHIPPING_THRESHOLD_KEY,
-  GOVERNORATES,
-} from "@/lib/governorates";
+import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
+import { zoneByKey } from "@/lib/shipping";
+import { getShippingConfigServer } from "@/lib/shipping-server";
 
 // Phase 2: shipping rates per governorate + free-shipping threshold.
 // GET is public (the storefront cart needs it). PUT is admin-only.
-// Phase 4: the guard is lib/admin's requireAdmin (Clerk publicMetadata) —
-// the Phase 2 version checked unsafeMetadata, which users can set on
-// themselves from the browser.
+// Shipping-upgrade phase: GET also returns zones (reference price +
+// delivery estimate), per-governorate enabled flags and override
+// markers, all built by lib/shipping-server (single source). PUT
+// validates the WHOLE payload before writing anything, then upserts
+// rates, zones and the threshold in one save.
 
-async function buildShippingResponse() {
-  const [rows, setting] = await Promise.all([
-    db.shippingRate.findMany(),
-    db.storeSetting.findUnique({
-      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
-    }),
-  ]);
+const MAX_PRICE = 100000;
+const MAX_ESTIMATE_LENGTH = 80;
 
-  const priceByGovernorate = new Map<string, number>(
-    rows.map((row: { governorate: string; price: number }) => [
-      row.governorate,
-      row.price,
-    ])
-  );
-
-  const rates = GOVERNORATES.map((governorate) => ({
-    governorate,
-    price: priceByGovernorate.get(governorate) ?? 0,
-  }));
-
-  const parsedThreshold = setting ? Number(setting.value) : 0;
-
-  return {
-    rates,
-    freeShippingThreshold:
-      Number.isNaN(parsedThreshold) || parsedThreshold < 0
-        ? 0
-        : parsedThreshold,
-  };
+function validPrice(value: unknown): number | null {
+  const price = Number(value);
+  if (!Number.isFinite(price) || price < 0 || price > MAX_PRICE) return null;
+  return price;
 }
 
 export async function GET() {
   try {
-    const data = await buildShippingResponse();
+    const data = await getShippingConfigServer();
     return NextResponse.json(data);
   } catch (error) {
     console.error(error);
@@ -62,40 +41,100 @@ export async function PUT(req: Request) {
 
   try {
     const body = await req.json();
-    const rates = Array.isArray(body?.rates) ? body.rates : [];
-    const threshold = Number(body?.freeShippingThreshold);
+    const rawRates = Array.isArray(body?.rates) ? body.rates : [];
+    const rawZones = Array.isArray(body?.zones) ? body.zones : [];
 
-    for (const rate of rates) {
+    // Validate everything first — a bad row must not leave a
+    // half-saved shipping table behind.
+    const rates: { governorate: string; price: number; enabled?: boolean }[] =
+      [];
+    for (const rate of rawRates) {
       const governorate = String(rate?.governorate ?? "");
-      const price = Number(rate?.price);
-
       if (!(GOVERNORATES as readonly string[]).includes(governorate)) {
         return NextResponse.json(
-          { error: `Unknown governorate: ${governorate}` },
+          { error: `محافظة غير معروفة: ${governorate}` },
           { status: 400 }
         );
       }
-      if (Number.isNaN(price) || price < 0) {
+      const price = validPrice(rate?.price);
+      if (price === null) {
         return NextResponse.json(
-          { error: `Invalid price for governorate: ${governorate}` },
+          { error: `سعر شحن غير صالح لمحافظة ${governorate}.` },
           { status: 400 }
         );
       }
-
-      await db.shippingRate.upsert({
-        where: { governorate },
-        update: { price },
-        create: { governorate, price },
+      rates.push({
+        governorate,
+        price,
+        // Absent flag (older payload) keeps the stored value.
+        enabled:
+          typeof rate?.enabled === "boolean" ? rate.enabled : undefined,
       });
     }
 
-    if (body?.freeShippingThreshold !== undefined) {
-      if (Number.isNaN(threshold) || threshold < 0) {
+    const zones: { key: string; name: string; price: number; deliveryEstimate: string }[] =
+      [];
+    for (const zone of rawZones) {
+      const def = zoneByKey(String(zone?.key ?? ""));
+      if (!def) {
         return NextResponse.json(
-          { error: "Invalid free shipping threshold" },
+          { error: "منطقة شحن غير معروفة." },
           { status: 400 }
         );
       }
+      const price = validPrice(zone?.price);
+      if (price === null) {
+        return NextResponse.json(
+          { error: `سعر غير صالح لمنطقة ${def.name}.` },
+          { status: 400 }
+        );
+      }
+      const deliveryEstimate = String(zone?.deliveryEstimate ?? "")
+        .trim()
+        .slice(0, MAX_ESTIMATE_LENGTH);
+      zones.push({ key: def.key, name: def.name, price, deliveryEstimate });
+    }
+
+    let threshold: number | undefined;
+    if (body?.freeShippingThreshold !== undefined) {
+      const parsed = validPrice(body.freeShippingThreshold);
+      if (parsed === null) {
+        return NextResponse.json(
+          { error: "حد الشحن المجاني غير صالح." },
+          { status: 400 }
+        );
+      }
+      threshold = parsed;
+    }
+
+    for (const rate of rates) {
+      await db.shippingRate.upsert({
+        where: { governorate: rate.governorate },
+        update: {
+          price: rate.price,
+          ...(rate.enabled !== undefined ? { enabled: rate.enabled } : {}),
+        },
+        create: {
+          governorate: rate.governorate,
+          price: rate.price,
+          enabled: rate.enabled ?? true,
+        },
+      });
+    }
+
+    for (const zone of zones) {
+      await db.shippingZone.upsert({
+        where: { key: zone.key },
+        update: {
+          name: zone.name,
+          price: zone.price,
+          deliveryEstimate: zone.deliveryEstimate,
+        },
+        create: zone,
+      });
+    }
+
+    if (threshold !== undefined) {
       await db.storeSetting.upsert({
         where: { key: FREE_SHIPPING_THRESHOLD_KEY },
         update: { value: String(threshold) },
@@ -103,7 +142,7 @@ export async function PUT(req: Request) {
       });
     }
 
-    const data = await buildShippingResponse();
+    const data = await getShippingConfigServer();
     return NextResponse.json(data);
   } catch (error) {
     console.error(error);

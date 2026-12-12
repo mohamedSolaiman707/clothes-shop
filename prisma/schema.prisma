@@ -344,6 +344,28 @@ model ShippingRate {
   id          String @id @default(cuid()) @map("_id")
   governorate String @unique
   price       Float  @default(0)
+  // Shipping-upgrade phase (additive): disabled governorates are hidden
+  // from checkout and rejected server-side. Existing rows read as
+  // enabled. `price` stays the effective price — a governorate whose
+  // price differs from its ShippingZone price is an override.
+  enabled     Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+}
+
+// Shipping-upgrade phase: reference price + admin-entered delivery
+// estimate per zone (zone → governorates mapping lives in
+// lib/shipping.ts). Applying a zone price writes it into each
+// governorate's ShippingRate.price; the zone row itself never changes
+// an effective price on its own, so existing prices are preserved
+// until the admin explicitly applies a zone price.
+model ShippingZone {
+  id               String @id @default(cuid()) @map("_id")
+  key              String @unique
+  name             String @default("")
+  price            Float  @default(0)
+  deliveryEstimate String @default("")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")

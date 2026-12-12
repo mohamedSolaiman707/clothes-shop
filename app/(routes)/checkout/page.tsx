@@ -23,8 +23,15 @@ import {
 } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 import { GOVERNORATES } from "@/lib/governorates";
+import FreeShippingProgress from "@/components/free-shipping-progress";
+import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
 
-type ShippingRateItem = { governorate: string; price: number };
+type ShippingRateItem = {
+  governorate: string;
+  price: number;
+  enabled?: boolean;
+  deliveryEstimate?: string;
+};
 
 function newIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -47,6 +54,7 @@ const CheckoutPage = () => {
 
   const [isMounted, setIsMounted] = useState(false);
   const [rates, setRates] = useState<ShippingRateItem[]>([]);
+  const [ratesLoaded, setRatesLoaded] = useState(false);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(0);
   const [form, setForm] = useState({
     customerName: "",
@@ -114,6 +122,7 @@ const CheckoutPage = () => {
       .then(({ data }) => {
         setRates(data.rates ?? []);
         setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
+        setRatesLoaded(true);
       })
       .catch((error) => console.error("Error getting shipping rates", error));
   }, []);
@@ -123,7 +132,28 @@ const CheckoutPage = () => {
       items.reduce((total, item) => total + Number(item.totalPrice ?? 0), 0),
     [items]
   );
-  const selectedRate = rates.find((rate) => rate.governorate === governorate);
+  const enabledRates = rates.filter((rate) => rate.enabled !== false);
+  const selectedRate = enabledRates.find(
+    (rate) => rate.governorate === governorate
+  );
+  const selectedDisabled =
+    ratesLoaded &&
+    !!governorate &&
+    rates.some(
+      (rate) => rate.governorate === governorate && rate.enabled === false
+    );
+
+  // Saved/cart governorate disabled since it was chosen: clear it and
+  // explain, instead of submitting into a server rejection.
+  useEffect(() => {
+    if (!selectedDisabled) return;
+    setGovernorate("");
+    setFieldErrors((current) => ({
+      ...current,
+      governorate: DISABLED_GOVERNORATE_MESSAGE,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDisabled]);
   const discountAmount = appliedCoupon
     ? Math.min(appliedCoupon.discountAmount, subtotal)
     : 0;
@@ -209,6 +239,9 @@ const CheckoutPage = () => {
       !(GOVERNORATES as readonly string[]).includes(governorate)
     ) {
       errors.governorate = "اختر محافظة من القائمة.";
+    }
+    if (selectedDisabled) {
+      errors.governorate = DISABLED_GOVERNORATE_MESSAGE;
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
@@ -386,7 +419,10 @@ const CheckoutPage = () => {
                     aria-invalid={!!fieldErrors.governorate}
                   >
                     <option value="">اختر المحافظة</option>
-                    {GOVERNORATES.map((name) => (
+                    {(ratesLoaded
+                      ? enabledRates.map((rate) => rate.governorate)
+                      : GOVERNORATES
+                    ).map((name) => (
                       <option key={name} value={name}>
                         {name}
                       </option>
@@ -395,6 +431,10 @@ const CheckoutPage = () => {
                   {fieldErrors.governorate ? (
                     <p role="alert" className="text-sm font-bold text-red-600">
                       {fieldErrors.governorate}
+                    </p>
+                  ) : selectedRate?.deliveryEstimate ? (
+                    <p className="text-sm font-semibold text-neutral-500">
+                      {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
                     </p>
                   ) : null}
                 </div>
@@ -577,9 +617,13 @@ const CheckoutPage = () => {
                     <span>{formatPrice(shippingCost)}</span>
                   )}
                 </div>
-                {freeShippingThreshold > 0 && !isFreeShipping ? (
-                  <p className="text-sm font-semibold text-brand">
-                    {`الشحن مجاني للطلبات بقيمة ${formatPrice(freeShippingThreshold)} أو أكثر`}
+                <FreeShippingProgress
+                  threshold={freeShippingThreshold}
+                  subtotal={discountedSubtotal}
+                />
+                {selectedRate?.deliveryEstimate ? (
+                  <p className="text-sm font-semibold text-neutral-500">
+                    {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
                   </p>
                 ) : null}
                 <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">

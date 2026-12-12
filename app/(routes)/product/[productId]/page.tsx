@@ -21,6 +21,7 @@ import {
 import {
   getCategorySizesServer,
   getFreeShippingThresholdServer,
+  getShippingEstimatesServer,
   getProductServer,
   getRelatedProductsServer,
 } from "@/lib/server-data";
@@ -69,6 +70,7 @@ const ProductPage = async ({
     related,
     categorySizes,
     freeShippingThreshold,
+    shippingEstimates,
     productReviews,
     answeredQuestions,
   ] = await Promise.all([
@@ -79,6 +81,7 @@ const ProductPage = async ({
     // Creative-display phase: honest delivery line on the product page
     // (real configured threshold; 0 = no free-shipping promise).
     getFreeShippingThresholdServer(),
+    getShippingEstimatesServer(),
     // Reviews + Q&A phase: approved reviews / answered questions only.
     // Degrade to honest empty states if the tables aren't pushed yet.
     getProductReviewsServer(product.id).catch(() => ({
@@ -117,6 +120,7 @@ const ProductPage = async ({
         related={related}
         categorySizes={categorySizes}
         freeShippingThreshold={freeShippingThreshold}
+        shippingEstimates={shippingEstimates}
         productReviews={productReviews}
         answeredQuestions={answeredQuestions}
       />

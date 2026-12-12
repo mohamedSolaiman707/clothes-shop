@@ -27,6 +27,8 @@ type ProductItemProps = {
   categorySizes: { id: string; name: string }[];
   /** Creative-display phase: configured free-shipping threshold (0 = none). */
   freeShippingThreshold?: number;
+  /** Shipping-upgrade phase: admin-entered zone delivery estimates. */
+  shippingEstimates?: { zoneName: string; estimate: string }[];
   /** Reviews phase: approved reviews + summary (server-fetched). */
   productReviews?: ProductReviewsData;
   /** Q&A phase: answered questions (server-fetched). */
@@ -44,6 +46,7 @@ const ProductItem = ({
   related,
   categorySizes,
   freeShippingThreshold = 0,
+  shippingEstimates = [],
   productReviews,
   answeredQuestions = [],
 }: ProductItemProps) => {
@@ -132,6 +135,7 @@ const ProductItem = ({
                 selectedColor={effectiveColor}
                 onColorChange={setSelectedColor}
                 freeShippingThreshold={freeShippingThreshold}
+                shippingEstimates={shippingEstimates}
               />
             </div>
           </div>

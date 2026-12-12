@@ -2,7 +2,10 @@ import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { formatPrice } from "@/lib/format";
 import { buildMetadata } from "@/lib/seo";
-import { getFreeShippingThresholdServer } from "@/lib/server-data";
+import {
+  getFreeShippingThresholdServer,
+  getShippingEstimatesServer,
+} from "@/lib/server-data";
 
 export const metadata = buildMetadata({
   title: "سياسة الشحن",
@@ -17,7 +20,10 @@ export const metadata = buildMetadata({
 export const dynamic = "force-dynamic";
 
 const ShippingPage = async () => {
-  const freeShippingThreshold = await getFreeShippingThresholdServer();
+  const [freeShippingThreshold, shippingEstimates] = await Promise.all([
+    getFreeShippingThresholdServer(),
+    getShippingEstimatesServer(),
+  ]);
 
   return (
     <div>
@@ -31,6 +37,36 @@ const ShippingPage = async () => {
             إلى 5 أيام عمل حسب المحافظة. قد تتأخر الطلبات قليلًا خلال مواسم
             العروض والأعياد.
           </p>
+
+          {shippingEstimates.length > 0 ? (
+            <>
+              <h2 className="text-xl font-semibold mt-8 mb-2">
+                مدة التوصيل حسب المنطقة
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border">
+                  <thead>
+                    <tr className="border-b bg-gray-50 text-start">
+                      <th className="p-2 text-start">المنطقة</th>
+                      <th className="p-2 text-start">المحافظات</th>
+                      <th className="p-2 text-start">مدة التوصيل التقديرية</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shippingEstimates.map((item) => (
+                      <tr key={item.zoneName} className="border-b">
+                        <td className="p-2 font-semibold">{item.zoneName}</td>
+                        <td className="p-2 text-gray-600">
+                          {item.governorates.join("، ")}
+                        </td>
+                        <td className="p-2">{item.estimate}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
 
           <h2 className="text-xl font-semibold mt-8 mb-2">رسوم الشحن</h2>
           <p className="text-gray-700 leading-8">

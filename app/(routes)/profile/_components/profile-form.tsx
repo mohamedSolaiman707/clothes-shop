@@ -40,6 +40,26 @@ const ProfileForm = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
+  // Shipping-upgrade phase: governorates the admin disabled. A saved
+  // disabled governorate stays visible (marked) so the customer can
+  // see and change it; it just cannot be newly chosen for checkout.
+  const [disabledGovernorates, setDisabledGovernorates] = useState<string[]>(
+    []
+  );
+
+  useEffect(() => {
+    axios
+      .get("/api/shipping")
+      .then(({ data }) => {
+        const rates = Array.isArray(data?.rates) ? data.rates : [];
+        setDisabledGovernorates(
+          rates
+            .filter((rate: any) => rate?.enabled === false)
+            .map((rate: any) => String(rate.governorate))
+        );
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,15 +221,26 @@ const ProfileForm = () => {
             aria-invalid={!!fieldErrors.governorate}
           >
             <option value="">اختر المحافظة</option>
-            {GOVERNORATES.map((name) => (
+            {GOVERNORATES.filter(
+              (name) =>
+                !disabledGovernorates.includes(name) ||
+                name === form.governorate
+            ).map((name) => (
               <option key={name} value={name}>
-                {name}
+                {disabledGovernorates.includes(name)
+                  ? `${name} (غير متاحة للشحن حاليًا)`
+                  : name}
               </option>
             ))}
           </select>
           {fieldErrors.governorate ? (
             <p role="alert" className="text-sm font-bold text-red-600">
               {fieldErrors.governorate}
+            </p>
+          ) : disabledGovernorates.includes(form.governorate) ? (
+            <p role="alert" className="text-sm font-bold text-red-600">
+              المحافظة المحفوظة مش متاحة للشحن حاليًا — اختر محافظة تانية
+              عشان تقدر تكمل طلباتك.
             </p>
           ) : null}
         </div>

@@ -1,0 +1,94 @@
+// Shipping-upgrade phase: the single server-side source for shipping
+// configuration — used by GET /api/shipping, checkout order creation,
+// the product page and the shipping policy page, so zone/override/
+// disabled logic can never drift between surfaces.
+//
+// Degradation: if the ShippingZone table has not been pushed yet, zone
+// rows read as empty and every zone price is derived from current
+// governorate prices; effective prices and checkout keep working
+// exactly as before the upgrade.
+
+import { db } from "@/lib/db";
+import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
+import {
+  deriveZonePrice,
+  isOverridePrice,
+  SHIPPING_ZONES,
+  type ShippingConfig,
+} from "@/lib/shipping";
+
+type RateRow = {
+  governorate: string;
+  price: number;
+  enabled?: boolean | null;
+};
+
+type ZoneRow = {
+  key: string;
+  price: number;
+  deliveryEstimate?: string | null;
+};
+
+export async function getShippingConfigServer(): Promise<ShippingConfig> {
+  const [rateRows, zoneRows, setting] = await Promise.all([
+    db.shippingRate.findMany() as Promise<RateRow[]>,
+    (db.shippingZone.findMany() as Promise<ZoneRow[]>).catch(
+      () => [] as ZoneRow[]
+    ),
+    db.storeSetting.findUnique({
+      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
+    }),
+  ]);
+
+  const rowByGovernorate = new Map(rateRows.map((row) => [row.governorate, row]));
+  const zoneRowByKey = new Map(zoneRows.map((row) => [row.key, row]));
+
+  const zones = SHIPPING_ZONES.map((zone) => {
+    const stored = zoneRowByKey.get(zone.key);
+    const price = stored
+      ? Number(stored.price) || 0
+      : deriveZonePrice(
+          zone.governorates.map(
+            (governorate) => rowByGovernorate.get(governorate)?.price ?? 0
+          )
+        );
+    return {
+      key: zone.key,
+      name: zone.name,
+      price,
+      deliveryEstimate: (stored?.deliveryEstimate ?? "").trim(),
+      governorates: [...zone.governorates],
+    };
+  });
+  const zoneViewByKey = new Map(zones.map((zone) => [zone.key, zone]));
+
+  const rates = GOVERNORATES.map((governorate) => {
+    const row = rowByGovernorate.get(governorate);
+    const zoneDef = SHIPPING_ZONES.find((zone) =>
+      zone.governorates.includes(governorate)
+    )!;
+    const zone = zoneViewByKey.get(zoneDef.key)!;
+    const price = row?.price ?? 0;
+    return {
+      governorate,
+      price,
+      // Missing row / pre-push documents read as enabled, as before.
+      enabled: row?.enabled !== false,
+      zoneKey: zone.key,
+      zoneName: zone.name,
+      zonePrice: zone.price,
+      deliveryEstimate: zone.deliveryEstimate,
+      isOverride: isOverridePrice(price, zone.price),
+    };
+  });
+
+  const parsedThreshold = setting ? Number(setting.value) : 0;
+  return {
+    rates,
+    zones,
+    freeShippingThreshold:
+      Number.isNaN(parsedThreshold) || parsedThreshold < 0
+        ? 0
+        : parsedThreshold,
+  };
+}
