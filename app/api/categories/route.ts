@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { cleanSizeGuide } from "@/lib/creative-display";
+import { toInputJson } from "@/lib/prisma-json";
 
 export async function POST(req: Request) {
   // Phase 4: creating categories is admin-only (publicMetadata check).
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
         billboardId,
         // Creative-display phase: optional size guide from day one
         // (cleaned; empty/half-filled tables store null).
-        sizeGuide: cleanSizeGuide(sizeGuide),
+        sizeGuide: toInputJson(cleanSizeGuide(sizeGuide)),
       },
     });
     return NextResponse.json({

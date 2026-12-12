@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { cleanSizeGuide } from "@/lib/creative-display";
+import { toInputJson, type InputJsonValue } from "@/lib/prisma-json";
 
 // Phase 4: this whole route is admin surface (the category edit form).
 // The public storefront reads categories via GET /api/categories.
@@ -44,7 +45,9 @@ export async function PUT(
       category: string;
       billboard: string;
       billboardId?: string;
-      sizeGuide?: ReturnType<typeof cleanSizeGuide>;
+      // Prisma Json write shape (see lib/prisma-json.ts): a cleaned
+      // SizeGuide interface is not assignable to InputJsonValue.
+      sizeGuide?: InputJsonValue | null;
     } = { category, billboard };
     // Incidental fix (creative-display phase): the edit form always
     // sent billboardId but this route dropped it, so changing the
@@ -57,7 +60,9 @@ export async function PUT(
     // sends it (older payloads leave the stored guide untouched).
     // cleanSizeGuide stores null for an empty/half-filled table.
     if ("sizeGuide" in body) {
-      formData.sizeGuide = cleanSizeGuide(body.sizeGuide);
+      // null (empty/half-filled table) clears the stored guide;
+      // absent key leaves it untouched (formData has no sizeGuide).
+      formData.sizeGuide = toInputJson(cleanSizeGuide(body.sizeGuide));
     }
     const categoryProduct = await db.category.update({
       where: {

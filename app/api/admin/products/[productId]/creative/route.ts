@@ -76,7 +76,19 @@ export async function PUT(
   }
 
   if ("editorialBlocks" in body) {
-    data.editorialBlocks = cleanEditorialBlocks(body.editorialBlocks);
+    // Explicit composite mapping (same pattern as the ProductImage
+    // writes in angle-tag/approve): the Prisma composite input gets
+    // exactly the schema fields, every key present, nulls explicit —
+    // no reliance on the EditorialBlock interface's optional fields
+    // lining up with the generated input type.
+    data.editorialBlocks = cleanEditorialBlocks(body.editorialBlocks).map(
+      (block) => ({
+        imageUrl: block.imageUrl ?? null,
+        heading: block.heading ?? null,
+        text: block.text ?? null,
+        sortOrder: block.sortOrder,
+      })
+    );
   }
 
   if (Object.keys(data).length === 0) {
