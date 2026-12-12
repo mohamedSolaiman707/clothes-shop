@@ -98,6 +98,9 @@ export interface PlacedOrderSummary {
   subtotal: number;
   shippingCost: number;
   total: number;
+  // Coupons phase: snapshot shown on the confirmation page.
+  couponCode: string | null;
+  discountAmount: number;
   items: Array<{
     productName: string;
     color: string | null;
@@ -121,6 +124,8 @@ export function toPlacedOrderSummary(order: any): PlacedOrderSummary {
     subtotal: Number(order.subtotal ?? 0),
     shippingCost: Number(order.shippingCost ?? 0),
     total: Number(order.total ?? 0),
+    couponCode: order.couponCode ?? null,
+    discountAmount: Number(order.discountAmount ?? 0),
     items: (order.orderItems ?? []).map((item: any) => ({
       productName: item.productName,
       color: item.color ?? null,

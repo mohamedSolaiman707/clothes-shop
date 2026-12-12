@@ -300,6 +300,17 @@ model Order {
   // stock has been returned (on cancellation). Guards the restore so it
   // can never run twice for the same order.
   stockRestored Boolean   @default(false)
+  // Coupons phase (additive): snapshot of the redeemed coupon at
+  // purchase time — code + discount amount never change if the coupon
+  // is edited/deleted later. couponId is a plain string (no relation)
+  // used only to restore one usage on cancellation.
+  couponId            String?
+  couponCode          String?
+  discountAmount      Float   @default(0)
+  // True once this order's coupon usage has been returned (on
+  // cancellation) — guards the restore so it runs exactly once,
+  // mirroring stockRestored.
+  couponUsageRestored Boolean @default(false)
   phone      String      @default("")
   address    String      @default("")
   createdAt  DateTime    @default(now())
@@ -350,4 +361,39 @@ model AiGenerationLog {
 
   @@index([productId, createdAt])
   @@index([createdAt])
+}
+
+// Coupons phase: discount codes managed from the admin. The browser
+// only ever sends the code string; every rule (dates, limits, minimum
+// subtotal, cap) is re-validated on the server at order creation and
+// the discount is recomputed there (AGENTS.md rule 3). usedCount is
+// claimed with a single conditional atomic update (same discipline as
+// the stock guard) so simultaneous orders can never exceed usageLimit.
+enum CouponType {
+  percent
+  fixed
+}
+
+model Coupon {
+  id               String     @id @default(cuid()) @map("_id")
+  // Normalized uppercase, unique — "welcome10" and "WELCOME10" are one code.
+  code             String     @unique
+  type             CouponType @default(percent)
+  // Percent (1-100) for percent coupons, EGP amount for fixed coupons.
+  value            Float
+  // Minimum order subtotal (before discount) for the code to apply.
+  minSubtotal      Float      @default(0)
+  // Cap on the discount amount for percent coupons; null = no cap.
+  maxDiscount      Float?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  // Total redemptions allowed across all customers; null = unlimited.
+  usageLimit       Int?
+  // Redemptions allowed per customer (Clerk userId when signed in,
+  // otherwise the checkout mobile number); null = unlimited.
+  perCustomerLimit Int?
+  usedCount        Int        @default(0)
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 }

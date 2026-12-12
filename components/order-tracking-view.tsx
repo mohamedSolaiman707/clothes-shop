@@ -200,6 +200,14 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
             <span>المجموع الفرعي</span>
             <span>{formatPrice(order.subtotal)}</span>
           </div>
+          {order.discountAmount > 0 ? (
+            <div className="flex items-center justify-between text-green-700">
+              <span>
+                خصم الكوبون{order.couponCode ? ` (${order.couponCode})` : ""}
+              </span>
+              <span>-{formatPrice(order.discountAmount)}</span>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between">
             <span>
               الشحن{order.governorate ? ` — ${order.governorate}` : ""}

@@ -18,6 +18,16 @@ import {
   type CheckoutItemInput,
 } from "@/lib/stock";
 import { createTrackingToken } from "@/lib/tracking-token";
+import {
+  evaluateCoupon,
+  normalizeCouponCode,
+  PER_CUSTOMER_MESSAGE,
+} from "@/lib/coupons";
+import {
+  countCustomerRedemptions,
+  releaseCouponUsage,
+  tryClaimCouponUsage,
+} from "@/lib/coupon-server";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -168,12 +178,6 @@ export async function POST(req: Request) {
       Number.isNaN(parsedThreshold) || parsedThreshold < 0
         ? 0
         : parsedThreshold;
-    const isFreeShipping =
-      freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
-    const shippingCost = isFreeShipping
-      ? 0
-      : roundMoney(Number(rate?.price ?? 0));
-    const total = roundMoney(subtotal + shippingCost);
 
     let userId: string | null = null;
     try {
@@ -183,12 +187,79 @@ export async function POST(req: Request) {
       userId = null;
     }
 
+    // Coupons phase: the browser sends only the code. Every rule is
+    // re-validated here against the server-computed subtotal, and the
+    // discount is recomputed server-side. An invalid/expired/below-
+    // minimum code rejects the order with a clear Arabic message —
+    // never a silent full-price charge.
+    const couponCode = normalizeCouponCode(body?.couponCode);
+    let coupon: Awaited<ReturnType<typeof db.coupon.findUnique>> = null;
+    let discountAmount = 0;
+    if (couponCode) {
+      coupon = await db.coupon.findUnique({ where: { code: couponCode } });
+      const evaluation = evaluateCoupon(coupon, subtotal);
+      if (!evaluation.ok) {
+        return NextResponse.json(
+          { error: evaluation.message, couponError: true },
+          { status: 400 }
+        );
+      }
+      if (coupon && coupon.perCustomerLimit != null) {
+        const used = await countCustomerRedemptions(coupon.id, {
+          userId,
+          phone: customer.customerPhone,
+        });
+        if (used >= coupon.perCustomerLimit) {
+          return NextResponse.json(
+            { error: PER_CUSTOMER_MESSAGE, couponError: true },
+            { status: 400 }
+          );
+        }
+      }
+      discountAmount = evaluation.discountAmount;
+    }
+    const discountedSubtotal = roundMoney(subtotal - discountAmount);
+
+    // Free-shipping threshold is judged AFTER the discount (documented
+    // choice): the threshold is about what the customer actually pays
+    // for goods, so a coupon can move an order below free shipping —
+    // the checkout preview shows the same rule before submitting.
+    const isFreeShipping =
+      freeShippingThreshold > 0 &&
+      discountedSubtotal >= freeShippingThreshold;
+    const shippingCost = isFreeShipping
+      ? 0
+      : roundMoney(Number(rate?.price ?? 0));
+    const total = roundMoney(discountedSubtotal + shippingCost);
+
     const decremented = await tryDecrementStock(resolved.wanted);
     if (!decremented.ok) {
       return NextResponse.json(
         { error: stockConflictMessage(decremented.productTitle) },
         { status: 409 }
       );
+    }
+
+    // Claim one coupon redemption atomically. If the last redemption
+    // was taken between preview and submit, reject with 409 and ask
+    // the customer to remove/retry — never silently charge full price.
+    let couponClaimed = false;
+    if (coupon) {
+      couponClaimed = await tryClaimCouponUsage(
+        coupon.id,
+        coupon.usageLimit
+      );
+      if (!couponClaimed) {
+        await releaseStock(resolved.wanted);
+        return NextResponse.json(
+          {
+            error:
+              "الكوبون ده استنفد عدد مرات الاستخدام من لحظات. شيل الكوبون وحاول تأكيد الطلب تاني.",
+            couponError: true,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     let lastError: unknown = null;
@@ -207,6 +278,9 @@ export async function POST(req: Request) {
             subtotal,
             shippingCost,
             total,
+            couponId: coupon?.id ?? null,
+            couponCode: coupon?.code ?? null,
+            discountAmount,
             paymentMethod: "cod",
             userId,
             orderNumber: generateOrderNumber(),
@@ -240,6 +314,7 @@ export async function POST(req: Request) {
           const winner = await findOrderByIdempotencyKey(idempotencyKey);
           if (winner) {
             await releaseStock(resolved.wanted);
+            if (couponClaimed) await releaseCouponUsage(coupon?.id);
             return NextResponse.json({
               order: {
                 ...toPlacedOrderSummary(winner),
@@ -255,6 +330,7 @@ export async function POST(req: Request) {
     }
 
     await releaseStock(resolved.wanted);
+    if (couponClaimed) await releaseCouponUsage(coupon?.id);
     console.error("Checkout order creation failed:", lastError);
     return NextResponse.json(
       { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },

@@ -64,6 +64,8 @@ type Order = {
   governorate?: string;
   notes?: string | null;
   subtotal?: number;
+  couponCode?: string | null;
+  discountAmount?: number;
   shippingCost?: number;
   total?: number;
   paymentMethod?: string;
@@ -519,6 +521,19 @@ const TableOrders = () => {
                                     </td>
                                   </tr>
                                 ) : null}
+                                {Number(order.discountAmount ?? 0) > 0 ? (
+                                  <tr className="text-green-700">
+                                    <td className="py-1">
+                                      خصم الكوبون
+                                      {order.couponCode
+                                        ? ` (${order.couponCode})`
+                                        : ""}
+                                    </td>
+                                    <td className="py-1 text-end">
+                                      -{formatPrice(order.discountAmount)}
+                                    </td>
+                                  </tr>
+                                ) : null}
                                 {order.total ? (
                                   <tr>
                                     <td className="py-1">الشحن</td>
@@ -610,6 +625,19 @@ const TableOrders = () => {
                               ))}
                             </tbody>
                             <tfoot>
+                              {Number(order.discountAmount ?? 0) > 0 ? (
+                                <tr>
+                                  <td className="py-1">
+                                    خصم الكوبون
+                                    {order.couponCode
+                                      ? ` (${order.couponCode})`
+                                      : ""}
+                                  </td>
+                                  <td className="py-1 text-end">
+                                    -{formatPrice(order.discountAmount)}
+                                  </td>
+                                </tr>
+                              ) : null}
                               <tr className="font-bold">
                                 <td className="py-2">
                                   الإجمالي {isOrderPaid(order) ? "(مدفوع)" : "(يُحصّل عند الاستلام)"}

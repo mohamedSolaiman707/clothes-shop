@@ -27,6 +27,8 @@ export interface TrackingPayload {
   subtotal: number;
   shippingCost: number;
   total: number;
+  couponCode: string | null;
+  discountAmount: number;
   createdAt: string;
   items: Array<{
     productName: string;
@@ -50,6 +52,8 @@ export function toTrackingPayload(order: any): TrackingPayload {
     subtotal: Number(order.subtotal ?? 0),
     shippingCost: Number(order.shippingCost ?? 0),
     total: Number(order.total ?? 0),
+    couponCode: order.couponCode ?? null,
+    discountAmount: Number(order.discountAmount ?? 0),
     createdAt: new Date(order.createdAt).toISOString(),
     items: (order.orderItems ?? []).map((item: any) => ({
       productName: item.productName,

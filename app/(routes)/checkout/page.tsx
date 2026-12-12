@@ -56,6 +56,16 @@ const CheckoutPage = () => {
   });
   const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  // Coupons phase: applied coupon preview from the server (code +
+  // discount). The server re-validates and recomputes at submit; this
+  // state is display only.
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+  } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
   // Saved-address phase: saved delivery details (account mirror or
   // guest localStorage) prefill the form. Fields the customer has
@@ -114,14 +124,74 @@ const CheckoutPage = () => {
     [items]
   );
   const selectedRate = rates.find((rate) => rate.governorate === governorate);
+  const discountAmount = appliedCoupon
+    ? Math.min(appliedCoupon.discountAmount, subtotal)
+    : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  // Same rule as the server: free-shipping threshold is judged after
+  // the coupon discount.
   const isFreeShipping =
-    freeShippingThreshold > 0 && subtotal >= freeShippingThreshold;
+    freeShippingThreshold > 0 &&
+    discountedSubtotal >= freeShippingThreshold;
   const shippingCost = !selectedRate
     ? 0
     : isFreeShipping
     ? 0
     : selectedRate.price;
-  const grandTotal = subtotal + shippingCost;
+  const grandTotal = discountedSubtotal + shippingCost;
+
+  const cartItemsPayload = () =>
+    items.map((item) => ({
+      productId: item.id,
+      color: item.color ?? null,
+      size: item.size ?? null,
+      quantity: item.quantity,
+    }));
+
+  const applyCoupon = async (code: string) => {
+    const trimmed = code.trim();
+    if (!trimmed || applyingCoupon) return;
+    setApplyingCoupon(true);
+    setCouponError(null);
+    try {
+      const { data } = await axios.post("/api/coupons/validate", {
+        code: trimmed,
+        customerPhone: form.customerPhone.trim(),
+        items: cartItemsPayload(),
+      });
+      setAppliedCoupon({
+        code: data.code,
+        discountAmount: Number(data.discountAmount) || 0,
+      });
+      setCouponInput(data.code);
+      toast.success("تم تطبيق كود الخصم 🎉");
+    } catch (error: any) {
+      setAppliedCoupon(null);
+      setCouponError(
+        error?.response?.data?.error ?? "كود الخصم غير صالح."
+      );
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError(null);
+  };
+
+  // Cart changed under an applied coupon: re-validate silently so the
+  // previewed discount (and minimum-subtotal rule) stays truthful.
+  const subtotalRef = useRef(subtotal);
+  useEffect(() => {
+    if (subtotalRef.current === subtotal) return;
+    subtotalRef.current = subtotal;
+    if (appliedCoupon) {
+      applyCoupon(appliedCoupon.code);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal]);
 
   const updateField = (field: keyof typeof form, value: string) => {
     touchedFieldsRef.current.add(field);
@@ -156,6 +226,7 @@ const CheckoutPage = () => {
         address: form.address.trim(),
         notes: form.notes.trim(),
         paymentMethod: "cod",
+        couponCode: appliedCoupon?.code ?? null,
         idempotencyKey: idempotencyKeyRef.current,
         items: items.map((item) => ({
           productId: item.id,
@@ -200,6 +271,12 @@ const CheckoutPage = () => {
       const serverFieldErrors = error?.response?.data?.fieldErrors;
       if (serverFieldErrors && typeof serverFieldErrors === "object") {
         setFieldErrors(serverFieldErrors);
+      }
+      if (error?.response?.data?.couponError) {
+        // Coupon exhausted/invalid between preview and submit: clear
+        // it so the customer consciously retries at the shown total.
+        setAppliedCoupon(null);
+        setCouponError(error.response.data.error);
       }
       toast.error(
         error?.response?.data?.error ??
@@ -426,11 +503,68 @@ const CheckoutPage = () => {
                 ))}
               </ul>
 
+              <div className="mt-5 border-t border-ink/10 pt-4">
+                <label htmlFor="couponCode" className="font-bold">
+                  كود الخصم{" "}
+                  <span className="text-neutral-500">(اختياري)</span>
+                </label>
+                {appliedCoupon ? (
+                  <div className="mt-2 flex items-center justify-between gap-3 border-2 border-green-700 bg-green-50 px-3 py-2.5 font-black text-green-800">
+                    <span dir="ltr">{appliedCoupon.code}</span>
+                    <span>خصم {formatPrice(discountAmount)}</span>
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-sm font-black text-red-600 underline"
+                    >
+                      إزالة
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="couponCode"
+                      dir="ltr"
+                      placeholder="WELCOME10"
+                      className={`${inputClass(couponError ?? undefined)} text-left uppercase`}
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase());
+                        setCouponError(null);
+                      }}
+                      aria-invalid={!!couponError}
+                    />
+                    <button
+                      type="button"
+                      disabled={applyingCoupon || !couponInput.trim()}
+                      onClick={() => applyCoupon(couponInput)}
+                      className="h-12 shrink-0 border-2 border-ink bg-ink px-5 font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+                    >
+                      {applyingCoupon ? "جاري التحقق…" : "تطبيق"}
+                    </button>
+                  </div>
+                )}
+                {couponError ? (
+                  <p role="alert" className="mt-2 text-sm font-bold text-red-600">
+                    {couponError}
+                  </p>
+                ) : null}
+              </div>
+
               <div className="mt-5 space-y-3">
                 <div className="flex items-center justify-between font-bold">
                   <span>المجموع الفرعي</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
+                {appliedCoupon && discountAmount > 0 ? (
+                  <div className="flex items-center justify-between font-bold text-green-700">
+                    <span>
+                      خصم الكوبون (
+                      <span dir="ltr">{appliedCoupon.code}</span>)
+                    </span>
+                    <span>-{formatPrice(discountAmount)}</span>
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between font-bold">
                   <span>الشحن{governorate ? ` — ${governorate}` : ""}</span>
                   {!selectedRate ? (

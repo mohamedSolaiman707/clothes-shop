@@ -163,6 +163,13 @@ const MyOrdersPage = async () => {
                         : formatPrice(order.shippingCost)}
                       {order.governorate ? ` — ${order.governorate}` : ""}
                     </span>
+                    {Number(order.discountAmount ?? 0) > 0 ? (
+                      <span className="text-green-700">
+                        خصم الكوبون
+                        {order.couponCode ? ` (${order.couponCode})` : ""}: -
+                        {formatPrice(order.discountAmount)}
+                      </span>
+                    ) : null}
                     <span>
                       الدفع: {paymentStateLabel(order)}
                       {paymentStateLabel(order) === "مدفوع"

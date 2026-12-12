@@ -14,6 +14,10 @@ import {
   releaseStock,
   stockConflictMessage,
 } from "@/lib/stock";
+import {
+  releaseCouponUsage,
+  tryClaimCouponUsage,
+} from "@/lib/coupon-server";
 
 // Phase 4: change an order's status from the admin orders screen.
 // Admin-only.
@@ -90,13 +94,26 @@ export async function PATCH(
 
     const currentStatus = effectiveOrderStatus(current.status);
     let stockRestored: boolean = current.stockRestored ?? false;
+    // Coupons phase: coupon usage follows the status exactly like
+    // stock. Cancelling returns one redemption exactly once
+    // (couponUsageRestored guards it); reactivating re-claims it
+    // atomically and is rejected if the coupon has since exhausted.
+    let couponUsageRestored: boolean =
+      (current as any).couponUsageRestored ?? false;
+    const orderCouponId: string | null = (current as any).couponId ?? null;
     const reservations = reservationsFromOrderItems(current.orderItems);
+    let stockRetaken = false;
 
     if (status === "cancelled" && !stockRestored) {
       // Return the reserved pieces exactly once.
       await releaseStock(reservations);
       stockRestored = true;
-    } else if (
+    }
+    if (status === "cancelled" && orderCouponId && !couponUsageRestored) {
+      await releaseCouponUsage(orderCouponId);
+      couponUsageRestored = true;
+    }
+    if (
       status !== undefined &&
       status !== "cancelled" &&
       currentStatus === "cancelled" &&
@@ -116,14 +133,44 @@ export async function PATCH(
         );
       }
       stockRestored = false;
+      stockRetaken = true;
+    }
+    if (
+      status !== undefined &&
+      status !== "cancelled" &&
+      currentStatus === "cancelled" &&
+      orderCouponId &&
+      couponUsageRestored
+    ) {
+      const coupon = await db.coupon.findUnique({
+        where: { id: orderCouponId },
+      });
+      // A deleted/deactivated/expired coupon cannot be re-claimed:
+      // reactivating would resurrect a discount the store withdrew.
+      const claimed = coupon
+        ? await tryClaimCouponUsage(coupon.id, coupon.usageLimit)
+        : false;
+      if (!claimed) {
+        // Roll back the stock re-take above so nothing half-applies.
+        if (stockRetaken) await releaseStock(reservations);
+        return NextResponse.json(
+          {
+            error:
+              "لا يمكن إعادة تفعيل الطلب — كوبون الخصم المستخدم فيه لم يعد متاحًا (موقوف أو منتهي أو مستنفد).",
+          },
+          { status: 409 }
+        );
+      }
+      couponUsageRestored = false;
     }
 
     const data: {
       status?: OrderStatus;
       isPaid?: boolean;
       stockRestored: boolean;
+      couponUsageRestored: boolean;
       statusChangedAt?: Date;
-    } = { stockRestored };
+    } = { stockRestored, couponUsageRestored };
     if (status !== undefined) {
       data.status = status as OrderStatus;
       // Stamp only a real change (raw stored value differs), so saving

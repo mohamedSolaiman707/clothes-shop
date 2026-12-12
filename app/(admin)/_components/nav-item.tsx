@@ -11,6 +11,7 @@ import GroupIcon from "@mui/icons-material/Group";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 
 const routes = [
   {
@@ -52,6 +53,11 @@ const routes = [
     label: "إدارة المستخدمين",
     icon: <GroupIcon className="h-4 w-4 me-2" />,
     href: `/admin/users`,
+  },
+  {
+    label: "كوبونات الخصم",
+    icon: <LocalOfferIcon className="h-4 w-4 me-2" />,
+    href: `/admin/coupons`,
   },
   {
     label: "الشحن",
