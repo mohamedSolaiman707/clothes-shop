@@ -54,10 +54,24 @@ export const FIT_SUMMARY_MIN_SHARE = 0.6;
  */
 export const TOP_RATED_PRIOR_MEAN = 3.5;
 export const TOP_RATED_PRIOR_WEIGHT = 5;
-/** Minimum approved reviews to enter «الأعلى تقييمًا» at all. */
-export const TOP_RATED_MIN_REVIEWS = 3;
+/**
+ * Minimum approved reviews to enter «الأعلى تقييمًا» at all.
+ * الحد الأدنى لدخول قسم «الأعلى تقييمًا»: مخفَّض إلى 1 حاليًا بقرار مو
+ * عشان القسم يظهر في الديمو وهو لسه بيجمع تقييمات. الوضع الصارم
+ * (المفضَّل عند تسليم عميل حقيقي): ارفع الرقم ده لـ3 عشان منتج
+ * بتقييم واحد ميدخلش القسم. الترتيب نفسه لسه بالدرجة الموزونة،
+ * فالتقييم الواحد عمره ما بيتصدر على منتج مجرَّب من ناس كتير.
+ */
+export const TOP_RATED_MIN_REVIEWS = 1;
 /** Homepage section shows only with at least this many eligible products. */
 export const TOP_RATED_SECTION_MIN_PRODUCTS = 4;
+/**
+ * Homepage section cap: at most this many products, however large the
+ * catalog grows — the rest live behind «شوف الكل» (/shop?sort=top-rated).
+ * سقف قسم الرئيسية: أعلى 10 منتجات بس مهما كبر الكتالوج، والباقي
+ * ورا «شوف الكل». متعرضش الكل أبدًا في القسم.
+ */
+export const TOP_RATED_SECTION_MAX_PRODUCTS = 10;
 /** «4 نجوم فأعلى» filter threshold (average, ≥1 approved review). */
 export const RATING_FILTER_MIN_AVERAGE = 4;
 

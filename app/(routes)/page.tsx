@@ -24,6 +24,7 @@ import { getBestSellerProductIds } from "@/lib/home-data";
 import {
   compareByRating,
   isTopRatedEligible,
+  TOP_RATED_SECTION_MAX_PRODUCTS,
   TOP_RATED_SECTION_MIN_PRODUCTS,
 } from "@/lib/reviews";
 import { resolveImageUrl } from "@/lib/images";
@@ -114,15 +115,19 @@ const HomePage = async () => {
   );
 
   // Top-rated phase: «الأعلى تقييمًا» — Bayesian-weighted score from
-  // APPROVED reviews only (lib/reviews.ts), minimum 3 approved reviews
-  // per product. The section hides entirely below 4 eligible products
-  // — no empty or fabricated section, same honesty as «مختارات زيّ».
+  // APPROVED reviews only (lib/reviews.ts; eligibility minimum and
+  // section cap are constants there). The section hides entirely
+  // below TOP_RATED_SECTION_MIN_PRODUCTS eligible products — no empty
+  // or fabricated section, same honesty as «مختارات زيّ» — and shows
+  // at most TOP_RATED_SECTION_MAX_PRODUCTS (10) however large the
+  // catalog grows; the rest live behind «شوف الكل».
   // Rating summaries ride along on the catalog read above (one grouped
-  // query in lib/server-data), so this costs no extra query.
+  // query in lib/server-data), so this costs no extra query: filter +
+  // sort over the already-loaded catalog, then slice the cap.
   const topRated = products
     .filter((p) => isTopRatedEligible(p.ratingSummary))
     .sort((a, b) => compareByRating(a.ratingSummary, b.ratingSummary))
-    .slice(0, 8);
+    .slice(0, TOP_RATED_SECTION_MAX_PRODUCTS);
   const showTopRated = topRated.length >= TOP_RATED_SECTION_MIN_PRODUCTS;
 
   // Editorial campaign image: the store's own imagery only — a billboard
