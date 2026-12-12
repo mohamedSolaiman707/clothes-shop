@@ -9,6 +9,12 @@
 //   with every image treated as generic.
 
 import type { ProductImage } from "@/types";
+import {
+  aiAngleLabel,
+  aiAngleSpinOrder,
+  buildSpinSequence,
+  type SpinFrame,
+} from "@/lib/ai-model-shared";
 
 type ProductImagesSource = {
   imageURLs?: string[] | null;
@@ -39,6 +45,9 @@ export function normalizeProductImages(
     return product.images.map((img) => ({
       url: img.url,
       color: img.color ?? null,
+      isAiGenerated: img.isAiGenerated ?? null,
+      angle: img.angle ?? null,
+      spinOrder: img.spinOrder ?? null,
     }));
   }
   return (product.imageURLs ?? []).map((url) => ({ url, color: null }));
@@ -76,4 +85,36 @@ export function coerceImageColor(
   const trimmed = value.trim();
   if (!trimmed) return null;
   return declaredColors.includes(trimmed) ? trimmed : null;
+}
+
+/** Same color filtering as filterImageUrlsForColor, keeping metadata. */
+export function filterImagesForColor(
+  images: ProductImage[],
+  color: string | null | undefined
+): ProductImage[] {
+  if (!color) return images;
+  const matching = images.filter(
+    (img) => img.color === color || img.color === null || img.color === ""
+  );
+  return matching.length > 0 ? matching : images;
+}
+
+/**
+ * Drag-to-rotate frames from the (color-filtered) gallery: approved
+ * AI images that carry an angle, expanded into a continuous rotation
+ * sequence. Empty unless at least 3 distinct angles exist — below
+ * that the normal gallery is the honest presentation.
+ */
+export function spinFramesFromImages(images: ProductImage[]): SpinFrame[] {
+  const frames: SpinFrame[] = images
+    .filter((img) => img.isAiGenerated && img.angle)
+    .map((img) => ({
+      url: img.url,
+      angle: img.angle as string,
+      label: aiAngleLabel(img.angle),
+      spinOrder: img.spinOrder ?? aiAngleSpinOrder(img.angle),
+    }));
+  const distinctAngles = new Set(frames.map((f) => f.angle)).size;
+  if (distinctAngles < 3) return [];
+  return buildSpinSequence(frames);
 }

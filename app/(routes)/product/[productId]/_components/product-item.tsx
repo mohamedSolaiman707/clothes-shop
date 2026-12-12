@@ -10,8 +10,9 @@ import ProductCard from "@/components/ui/product-card";
 import { type Product } from "@/types";
 import { DEFAULT_COLOR, colorOptionsFor } from "@/lib/variants";
 import {
-  filterImageUrlsForColor,
+  filterImagesForColor,
   normalizeProductImages,
+  spinFramesFromImages,
 } from "@/lib/images";
 
 type ProductItemProps = {
@@ -40,10 +41,17 @@ const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
   const effectiveColor = colorOptions.includes(selectedColor)
     ? selectedColor
     : colorOptions[0] ?? DEFAULT_COLOR;
-  const galleryImages = filterImageUrlsForColor(
+  const filteredImages = filterImagesForColor(
     normalizeProductImages(product),
     effectiveColor
   );
+  const galleryImages = filteredImages.map((img) => img.url);
+  // AI model-photo phase: drag-to-rotate frames + honesty-note URLs,
+  // from the same color-filtered set the gallery shows.
+  const spinFrames = spinFramesFromImages(filteredImages);
+  const aiImageUrls = filteredImages
+    .filter((img) => img.isAiGenerated)
+    .map((img) => img.url);
 
   return (
     <div>
@@ -75,7 +83,13 @@ const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
           <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
             {/* Remounting on color change resets the gallery to the
                 first image of the newly filtered set. */}
-            <Gallery key={effectiveColor} images={galleryImages} alt={product.title} />
+            <Gallery
+              key={effectiveColor}
+              images={galleryImages}
+              alt={product.title}
+              spinFrames={spinFrames}
+              aiImageUrls={aiImageUrls}
+            />
             <div className="mt-6 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
               <Info
                 data={product}

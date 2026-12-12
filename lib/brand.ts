@@ -45,3 +45,8 @@ export const CONTACT_EMAIL = "zayy@gmail.com";
 // Leave empty until the client confirms the real handle — while empty,
 // no handle text is shown anywhere.
 export const INSTAGRAM_HANDLE: string = "";
+
+// AI model-photo phase: show a small «صورة مولّدة بالذكاء الاصطناعي»
+// note in the product gallery when an AI-generated photo is on screen.
+// Default ON (honest presentation); flip to false here to hide it.
+export const SHOW_AI_IMAGE_NOTE = true;

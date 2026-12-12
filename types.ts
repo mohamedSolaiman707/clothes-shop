@@ -17,6 +17,12 @@ export interface ProductVariant {
 export interface ProductImage {
   url: string;
   color?: string | null;
+  /** AI model-photo phase: true only on owner-approved generated photos. */
+  isAiGenerated?: boolean | null;
+  /** AI spin angle: front | three-quarter | side | back. */
+  angle?: string | null;
+  /** Drag-to-rotate frame order (0=front … 3=back). */
+  spinOrder?: number | null;
 }
 
 export interface Product {

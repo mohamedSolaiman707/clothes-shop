@@ -215,7 +215,7 @@ export async function PUT(
       finalPrice: number;
       discount?: number;
       imageURLs?: string[];
-      images?: { url: string; color: string | null }[];
+      images?: { url: string; color: string | null; isAiGenerated?: boolean | null; angle?: string | null; spinOrder?: number | null }[];
       colors?: string[];
 
       productSizes?: {
@@ -249,14 +249,14 @@ export async function PUT(
 
     // Per-color images: upload the new files first (in submission order),
     // pairing each with its submitted color tag.
-    const uploadedImages: { url: string; color: string | null }[] = [];
+    const uploadedImages: { url: string; color: string | null; isAiGenerated?: boolean | null; angle?: string | null; spinOrder?: number | null }[] = [];
     if (files) {
       // Image tags are validated against the colors the product will have
       // after this edit: the submitted list when provided, else the
       // colors already stored on the product.
       const currentProduct = await db.product.findUnique({
         where: { id },
-        select: { colors: true, imageURLs: true },
+        select: { colors: true, imageURLs: true, images: true },
       });
       const imageAllowedColors =
         submittedColors !== null
@@ -287,12 +287,30 @@ export async function PUT(
         // New form: the final gallery is exactly the kept existing images
         // (only URLs that already belong to this product are honored)
         // followed by the newly uploaded ones.
+        // AI model-photo phase: kept images retain their stored AI
+        // tags (isAiGenerated/angle/spinOrder) by URL — the form only
+        // submits url+color, and dropping the tags here would silently
+        // break the spin viewer on the next ordinary product edit.
+        const storedImageMeta = new Map(
+          ((currentProduct?.images ?? []) as {
+            url: string;
+            isAiGenerated?: boolean | null;
+            angle?: string | null;
+            spinOrder?: number | null;
+          }[]).map((img) => [img.url, img])
+        );
         const keptImages = submittedExistingImages
           .filter((img) => img && currentImageURLs.has(String(img.url)))
-          .map((img) => ({
-            url: String(img.url),
-            color: coerceImageColor(img.color ?? null, imageAllowedColors),
-          }));
+          .map((img) => {
+            const meta = storedImageMeta.get(String(img.url));
+            return {
+              url: String(img.url),
+              color: coerceImageColor(img.color ?? null, imageAllowedColors),
+              isAiGenerated: meta?.isAiGenerated ?? null,
+              angle: meta?.angle ?? null,
+              spinOrder: meta?.spinOrder ?? null,
+            };
+          });
         const finalImages = [...keptImages, ...uploadedImages];
         updateData.imageURLs = finalImages.map((img) => img.url);
         updateData.images = finalImages;

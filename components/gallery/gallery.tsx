@@ -6,11 +6,20 @@ import { TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import GalleryTab from "./gallery-tab";
+import { SHOW_AI_IMAGE_NOTE } from "@/lib/brand";
+import {
+  spinIndexFromDrag,
+  type SpinFrame,
+} from "@/lib/ai-model-shared";
 
 interface GalleryProps {
   images: string[];
   /** Product name for meaningful Arabic alt text (SEO phase). */
   alt?: string;
+  /** AI model-photo phase: approved spin frames (≥3 enables drag-to-rotate). */
+  spinFrames?: SpinFrame[];
+  /** URLs in `images` that are AI-generated (for the honesty note). */
+  aiImageUrls?: string[];
 }
 
 // Gallery thumbs phase: the thumbnails used to sit under the tall main
@@ -25,10 +34,53 @@ interface GalleryProps {
 // touch — both just drive the same selectedIndex, so the color-filtered
 // image set, active-thumb ring and color-change reset (the parent remounts
 // this component per color) all behave exactly as before.
-const Gallery: React.FC<GalleryProps> = ({ images = [], alt = "صورة المنتج" }) => {
+const Gallery: React.FC<GalleryProps> = ({
+  images = [],
+  alt = "صورة المنتج",
+  spinFrames = [],
+  aiImageUrls = [],
+}) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const [selectedIndex, setSelectedIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
+
+  // AI spin viewer: frame-sequence rotation (not 3D). Dragging cycles
+  // the approved angle frames; all frames render stacked so they
+  // preload together and switching never shifts layout.
+  const hasSpin = spinFrames.length >= 3;
+  const [mode, setMode] = useState<"spin" | "photos">(
+    hasSpin ? "spin" : "photos"
+  );
+  const [spinIndex, setSpinIndex] = useState(0);
+  const spinDrag = useRef<{ startX: number; startIndex: number } | null>(
+    null
+  );
+  const spinFrame = hasSpin
+    ? spinFrames[Math.min(spinIndex, spinFrames.length - 1)]
+    : null;
+
+  const onSpinPointerDown = (e: React.PointerEvent) => {
+    spinDrag.current = { startX: e.clientX, startIndex: spinIndex };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onSpinPointerMove = (e: React.PointerEvent) => {
+    if (!spinDrag.current || !hasSpin) return;
+    setSpinIndex(
+      spinIndexFromDrag(
+        spinDrag.current.startIndex,
+        e.clientX - spinDrag.current.startX,
+        spinFrames.length
+      )
+    );
+  };
+  const onSpinPointerUp = () => {
+    spinDrag.current = null;
+  };
+
+  const showAiNote =
+    SHOW_AI_IMAGE_NOTE &&
+    ((mode === "spin" && hasSpin) ||
+      (images.length > 0 && aiImageUrls.includes(images[Math.min(selectedIndex, images.length - 1)])));
 
   const count = images.length;
   const multiple = count > 1;
@@ -53,6 +105,71 @@ const Gallery: React.FC<GalleryProps> = ({ images = [], alt = "صورة المن
   };
 
   return (
+    <div className="flex flex-col gap-3">
+      {hasSpin && (
+        <div className="flex gap-2" role="tablist" aria-label="طريقة عرض الصور">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "spin"}
+            onClick={() => setMode("spin")}
+            className={`border-2 border-ink px-3 py-1.5 text-sm font-black transition ${
+              mode === "spin" ? "bg-brand text-white" : "bg-paper text-ink"
+            }`}
+          >
+            اسحب للتدوير
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "photos"}
+            onClick={() => setMode("photos")}
+            className={`border-2 border-ink px-3 py-1.5 text-sm font-black transition ${
+              mode === "photos" ? "bg-brand text-white" : "bg-paper text-ink"
+            }`}
+          >
+            الصور
+          </button>
+        </div>
+      )}
+
+      {hasSpin && mode === "spin" && spinFrame ? (
+        <div
+          className="relative aspect-[4/5] max-h-[56svh] w-full cursor-grab touch-pan-y select-none overflow-hidden border-2 border-ink bg-white active:cursor-grabbing lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:max-h-[780px] lg:min-h-[460px]"
+          onPointerDown={onSpinPointerDown}
+          onPointerMove={onSpinPointerMove}
+          onPointerUp={onSpinPointerUp}
+          onPointerCancel={onSpinPointerUp}
+          role="img"
+          aria-label={`${alt} — اسحب يمينًا أو يسارًا لتدوير الموديل، الزاوية الحالية ${spinFrame.label}`}
+        >
+          {spinFrames.map((frame, i) => (
+            <NextImage
+              key={`${frame.angle}-${i}`}
+              fill
+              src={`${baseUrl}${frame.url}`}
+              alt={`${alt} — ${frame.label}`}
+              priority={i === 0}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              draggable={false}
+              className={`object-cover object-center transition-opacity duration-100 motion-reduce:transition-none ${
+                i === spinIndex ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            />
+          ))}
+          <span className="absolute bottom-3 right-3 z-10 border-2 border-ink bg-paper px-2 py-1 text-xs font-black">
+            {spinFrame.label}
+          </span>
+          <span className="absolute bottom-3 left-3 z-10 border-2 border-ink bg-ink px-2 py-1 text-xs font-black text-white">
+            ↔ اسحب للتدوير
+          </span>
+          {showAiNote && (
+            <span className="absolute top-3 right-3 z-10 bg-black/55 px-2 py-1 text-[11px] font-bold text-white">
+              صورة مولّدة بالذكاء الاصطناعي
+            </span>
+          )}
+        </div>
+      ) : (
     <TabGroup
       as="div"
       selectedIndex={index}
@@ -121,6 +238,13 @@ const Gallery: React.FC<GalleryProps> = ({ images = [], alt = "صورة المن
         </TabList>
       )}
     </TabGroup>
+      )}
+      {mode === "photos" && showAiNote && (
+        <p className="text-xs font-bold text-neutral-500">
+          صورة مولّدة بالذكاء الاصطناعي
+        </p>
+      )}
+    </div>
   );
 };
 

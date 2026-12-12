@@ -1,8 +1,9 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import EditForm from "./edit-form";
+import AiModelPanel from "./ai-model-panel";
 import Spinner from "@/components/Spinner";
 import toast from "react-hot-toast";
 
@@ -32,6 +33,7 @@ export type createData = {
 const EditProduct = () => {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const { productId } = params;
 
@@ -65,8 +67,18 @@ const EditProduct = () => {
   };
 
   return (
-    <div className="flex justify-center items-center max-md:justify-start">
+    <div className="flex flex-col items-center max-md:items-start">
       <EditForm onSubmit={handleFormSubmit} data={data} />
+      {/* AI model-photo phase: generate + approve on-model photos and
+          spin frames for this product, below the edit form. */}
+      <AiModelPanel
+        productId={String(productId)}
+        imageURLs={data.imageURLs ?? []}
+        images={data.images}
+        onApproved={() =>
+          queryClient.invalidateQueries({ queryKey: ["product"] })
+        }
+      />
     </div>
   );
 };

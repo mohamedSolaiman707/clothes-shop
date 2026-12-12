@@ -14,6 +14,13 @@ datasource db {
 type ProductImage {
   url   String
   color String?
+  // AI model-photo phase (additive, optional so pre-existing embedded
+  // images keep loading): set only on owner-approved FASHN-generated
+  // on-model photos. `angle` is front|three-quarter|side|back and
+  // `spinOrder` orders the drag-to-rotate frames (0=front … 3=back).
+  isAiGenerated Boolean?
+  angle         String?
+  spinOrder     Int?
 }
 
 model Product {
@@ -281,4 +288,24 @@ model StoreSetting {
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+}
+
+// AI model-photo phase: one row per generation batch started from the
+// admin panel — cost control + audit (who/when/angles/estimated
+// credits/status). productId is a plain string (no relation) so the
+// log survives product deletion. Failed FASHN predictions consume no
+// credits; creditsEstimate is the pre-flight estimate, not a bill.
+model AiGenerationLog {
+  id              String   @id @default(cuid()) @map("_id")
+  productId       String
+  adminUserId     String
+  preset          String
+  background      String
+  angles          String[]
+  creditsEstimate Int
+  status          String   @default("started")
+  createdAt       DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
 }
