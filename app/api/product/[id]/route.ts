@@ -3,6 +3,8 @@ import { s3Client } from "@/lib/s3";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
+import { getProductDisplayExtrasServer } from "@/lib/server-data";
+import { deleteStoredObjectBestEffort } from "@/lib/s3-upload";
 
 export async function DELETE(
   req: Request,
@@ -59,6 +61,21 @@ export async function DELETE(
     });
 
     const imageKey = product?.imageURLs;
+    // Creative-display phase: the video + editorial images are this
+    // product's own S3 objects too — collect them before the row goes.
+    // (completeLookIds pointing AT this product from other products are
+    // dropped at read time; editorial blocks are embedded and die with
+    // the row.)
+    const creativePaths: string[] = [
+      ...(((product as any)?.videoUrl
+        ? [(product as any).videoUrl]
+        : []) as string[]),
+      ...((((product as any)?.editorialBlocks ?? []) as {
+        imageUrl?: string | null;
+      }[])
+        .map((block) => block.imageUrl)
+        .filter(Boolean) as string[]),
+    ];
 
     const task = await db.product.delete({
       where: {
@@ -78,6 +95,10 @@ export async function DELETE(
         });
         await s3Client.send(deleteCommand);
       }
+    }
+
+    for (const path of creativePaths) {
+      await deleteStoredObjectBestEffort(path);
     }
 
     return NextResponse.json({});
@@ -110,7 +131,21 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(product);
+    if (!product) return NextResponse.json(product);
+
+    // Creative-display phase: same resolved extras as getProductServer
+    // (completeLook + sizeGuide), additive on the existing shape.
+    // videoUrl/modelInfo/completeLookIds/editorialBlocks already ride
+    // on the row.
+    const extras = await getProductDisplayExtrasServer(
+      product as unknown as {
+        id: string;
+        category: string;
+        categoryId?: string | null;
+        completeLookIds?: string[] | null;
+      }
+    );
+    return NextResponse.json({ ...product, ...extras });
   } catch (error) {
     return NextResponse.json({ error: "Error getting product", status: 500 });
   }

@@ -23,6 +23,19 @@ type ProductImage {
   spinOrder     Int?
 }
 
+// Creative product-display phase (Part 1): one editorial/story block on
+// the product page (optional image + heading + text). Embedded composite
+// list on Product, same pattern as ProductImage — no separate collection,
+// no relation/cascade bookkeeping, and the blocks are written atomically
+// with the product. `sortOrder` is the display order (0-based, rewritten
+// by the admin API from the submitted array order on every save).
+type EditorialBlock {
+  imageUrl  String?
+  heading   String?
+  text      String?
+  sortOrder Int
+}
+
 model Product {
   id           String           @id @default(cuid()) @map("_id")
   title        String
@@ -43,8 +56,26 @@ model Product {
   // Optional/absent on products created before Phase 1 — the storefront
   // treats those as legacy products with sizes only (see components/gallery/info.tsx).
   colors       String[]
-  productSizes ProductSize[]
-  variants     ProductVariant[]
+  // Creative product-display phase (Part 1, all additive/optional so
+  // pre-existing products keep loading):
+  // - videoUrl: S3 path of the one product video (mp4/webm/mov, admin
+  //   upload capped at 50MB — see lib/creative-display.ts).
+  // - modelInfo: free-text model note shown near the size selector,
+  //   e.g. «الموديل طوله 180 سم ولابس مقاس L». Owner-written, never
+  //   fabricated; null = no note shown.
+  // - completeLookIds: owner-picked «كمّل اللوك» product ids, in display
+  //   order, capped at 8 by the admin API. A plain id list (not a
+  //   relation) matches the embedded-list style of this schema and keeps
+  //   ordering trivial; ids of later-deleted products are dropped at
+  //   read time (lib/server-data.ts), and an empty list falls back to
+  //   same-category suggestions labelled as fallback.
+  // - editorialBlocks: story blocks under the gallery (see type above).
+  videoUrl        String?
+  modelInfo       String?
+  completeLookIds String[]         @default([])
+  editorialBlocks EditorialBlock[]
+  productSizes    ProductSize[]
+  variants        ProductVariant[]
 
   createdAt DateTime    @default(now()) @map("created_at")
   updatedAt DateTime    @default(now()) @updatedAt @map("updated_at")
@@ -115,6 +146,17 @@ model Category {
   billboard     String
   billboardId   String
   category      String
+  // Creative product-display phase (Part 1, additive): admin-editable
+  // size-guide table for this category, shape
+  //   { columns: string[], rows: string[][] }
+  // e.g. columns ["المقاس", "الصدر (سم)", "الطول (سم)"] and one row per
+  // size. Json (not a model) because the table shape is owner-defined —
+  // columns differ per garment type — and it is only ever read/written
+  // whole. Validated/cleaned by lib/creative-display.ts on save and on
+  // read; null = no guide (the storefront shows none rather than
+  // inventing measurements). Per-category only, no global fallback:
+  // measurements genuinely differ between categories.
+  sizeGuide     Json?
   categorySizes CategorySize[]
 
   createdAt DateTime @default(now()) @map("created_at")

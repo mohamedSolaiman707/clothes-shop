@@ -1,16 +1,37 @@
 // Phase 2: single place for price formatting across the whole app.
-// Egyptian pounds with Latin digits, e.g. formatPrice(450) -> "450.00 ج.م".
+// Egyptian pounds with Latin digits.
+//
+// Creative-display phase: prices DISPLAY as whole pounds, rounded UP
+// (1,104.15 -> "1,105 ج.م", 450 -> "450 ج.م"). Display only — no stored
+// value, cart math or checkout total is ever changed by this file; the
+// exact amounts still live in the database and in the JSON-LD offer
+// price (lib/seo.ts). Rounding up (rather than to nearest) is the
+// chosen rule so a displayed price is never below the amount actually
+// charged. Note the honest consequence: displayed line items can sum
+// to a pound or two more than the displayed total (each figure is
+// rounded independently); the total itself is the stored total,
+// rounded the same way.
 const numberFormatter = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
 });
 
-export function formatPrice(value: number | string | null | undefined): string {
+/**
+ * Whole-pound display value of a price: rounded up, with a tiny epsilon
+ * so float dust on an already-whole amount (1105.0000000001 from
+ * discount math) does not display as 1,106. Pure — unit-checked.
+ */
+export function roundPriceDisplay(
+  value: number | string | null | undefined
+): number {
   const num = typeof value === "string" ? Number(value) : value ?? 0;
-  if (typeof num !== "number" || Number.isNaN(num)) {
-    return `0.00 ج.م`;
-  }
-  return `${numberFormatter.format(num)} ج.م`;
+  if (typeof num !== "number" || Number.isNaN(num)) return 0;
+  const rounded = Math.ceil(num - 1e-9);
+  return rounded === 0 ? 0 : rounded; // avoid "-0 ج.م"
+}
+
+export function formatPrice(value: number | string | null | undefined): string {
+  return `${numberFormatter.format(roundPriceDisplay(value))} ج.م`;
 }
 
 /** Quick-fixes phase: correct Arabic plural for a product count —

@@ -1,6 +1,16 @@
 import { db } from "@/lib/db";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
-import type { BillboardRecord, Category, Product } from "@/types";
+import {
+  cleanSizeGuide,
+  selectCompleteLookFallback,
+} from "@/lib/creative-display";
+import type {
+  BillboardRecord,
+  Category,
+  CompleteLook,
+  Product,
+  SizeGuide,
+} from "@/types";
 
 // SEO + speed phase: server-side data layer for storefront pages.
 //
@@ -85,7 +95,94 @@ export async function getCategoryProductsServer(
   return serialize<Product[]>(products);
 }
 
-/** One product with variants+sizes, same shape as GET /api/product/[id]. */
+/**
+ * Creative-display phase: resolve the display extras for one product —
+ * «كمّل اللوك» products and the category size guide.
+ *
+ * Complete look: the owner's picked ids, in picked order, with deleted
+ * products (and self, defensively) dropped. When nothing usable was
+ * picked, fall back to same-category suggestions (in-stock first) with
+ * isFallback=true so the storefront labels them honestly instead of as
+ * a curated look. Size guide: the product's category guide (by
+ * categoryId, falling back to the category name for legacy rows whose
+ * categoryId went stale), cleaned on read; null when unset/invalid.
+ */
+export async function getProductDisplayExtrasServer(product: {
+  id: string;
+  category: string;
+  categoryId?: string | null;
+  completeLookIds?: string[] | null;
+}): Promise<{ completeLook: CompleteLook; sizeGuide: SizeGuide | null }> {
+  const pickedIds = (product.completeLookIds ?? []).filter(
+    (id) => typeof id === "string" && id && id !== product.id
+  );
+
+  const [picked, categoryById] = await Promise.all([
+    pickedIds.length > 0
+      ? db.product.findMany({
+          where: { id: { in: pickedIds } },
+          include: productListInclude,
+        })
+      : Promise.resolve([]),
+    product.categoryId
+      ? db.category.findUnique({
+          where: { id: product.categoryId },
+          select: { sizeGuide: true },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const pickedById = new Map<string, Product>(
+    serialize<Product[]>(picked).map((p) => [p.id, p])
+  );
+  const pickedProducts = pickedIds
+    .map((id) => pickedById.get(id))
+    .filter((p): p is Product => Boolean(p));
+
+  let completeLook: CompleteLook;
+  if (pickedProducts.length > 0) {
+    completeLook = { products: pickedProducts, isFallback: false };
+  } else {
+    const candidates = await db.product.findMany({
+      where: { category: product.category, id: { not: product.id } },
+      include: productListInclude,
+      // A small pool so in-stock-first selection has something to
+      // reorder; the section itself shows COMPLETE_LOOK_FALLBACK_COUNT.
+      take: 24,
+    });
+    completeLook = {
+      products: selectCompleteLookFallback(
+        serialize<Product[]>(candidates),
+        product.id
+      ),
+      isFallback: true,
+    };
+  }
+
+  let sizeGuide = cleanSizeGuide(
+    (categoryById as { sizeGuide?: unknown } | null)?.sizeGuide
+  );
+  // Name lookup only when the id resolved to nothing (stale legacy
+  // categoryId); a found category's empty guide is authoritative.
+  if (!categoryById && product.category) {
+    const categoryByName = await db.category.findFirst({
+      where: { category: product.category },
+      select: { sizeGuide: true },
+    });
+    sizeGuide = cleanSizeGuide(
+      (categoryByName as { sizeGuide?: unknown } | null)?.sizeGuide
+    );
+  }
+
+  return { completeLook, sizeGuide };
+}
+
+/**
+ * One product with variants+sizes, same shape as GET /api/product/[id],
+ * plus the creative-display fields: videoUrl / modelInfo /
+ * completeLookIds / editorialBlocks ride on the row itself, and
+ * completeLook + sizeGuide are attached resolved (additive only).
+ */
 export async function getProductServer(
   productId: string
 ): Promise<Product | null> {
@@ -96,7 +193,10 @@ export async function getProductServer(
       variants: { include: { size: true } },
     },
   });
-  return product ? serialize<Product>(product) : null;
+  if (!product) return null;
+  const serialized = serialize<Product>(product);
+  const extras = await getProductDisplayExtrasServer(serialized);
+  return { ...serialized, ...extras };
 }
 
 /**

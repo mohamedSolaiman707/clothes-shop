@@ -2,6 +2,8 @@
 
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
+import { formatPrice } from "@/lib/format";
+
 type OverviewProps = {
   data: any[];
 };
@@ -24,7 +26,7 @@ export const Overview: React.FC<OverviewProps> = ({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `${value} ج.م`}
+          tickFormatter={(value) => formatPrice(value)}
         />
         <Bar dataKey="total" fill="#16a34a" radius={[4, 4, 0, 0]} />
       </BarChart>

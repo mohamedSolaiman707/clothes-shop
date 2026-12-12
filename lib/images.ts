@@ -100,14 +100,18 @@ export function filterImagesForColor(
 }
 
 /**
- * Drag-to-rotate frames from the (color-filtered) gallery: approved
- * AI images that carry an angle, expanded into a continuous rotation
- * sequence. Empty unless at least 3 distinct angles exist — below
+ * Drag-to-rotate frames from the (color-filtered) gallery: images that
+ * carry an angle tag, expanded into a continuous rotation sequence.
+ * Creative-display phase: the tag may come from an API-approved AI
+ * frame OR from the owner tagging a manually produced photo by hand
+ * (AI-generated or real) — either way it is an owner-confirmed angle.
+ * isAiGenerated stays separate and drives the honesty note, not spin
+ * eligibility. Empty unless at least 3 distinct angles exist — below
  * that the normal gallery is the honest presentation.
  */
 export function spinFramesFromImages(images: ProductImage[]): SpinFrame[] {
   const frames: SpinFrame[] = images
-    .filter((img) => img.isAiGenerated && img.angle)
+    .filter((img) => img.angle)
     .map((img) => ({
       url: img.url,
       angle: img.angle as string,

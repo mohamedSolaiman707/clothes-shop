@@ -6,6 +6,8 @@ import {
   Truck,
   Banknote,
   RefreshCcw,
+  PersonStanding,
+  Ruler,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -28,6 +30,8 @@ import {
 } from "@/lib/variants";
 import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
+import { stockLevel } from "@/lib/storefront-display";
+import SizeGuideModal from "./size-guide-modal";
 
 interface InfoProps {
   data: Product;
@@ -41,6 +45,9 @@ interface InfoProps {
    *  when these are not provided. */
   selectedColor?: string;
   onColorChange?: (color: string) => void;
+  /** Creative-display phase: admin-configured free-shipping threshold
+   *  (0/absent = no free shipping — the delivery line omits it). */
+  freeShippingThreshold?: number;
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
@@ -119,11 +126,13 @@ const StickyBar = ({
   disabled,
   onClick,
   visible = true,
+  label = "أضف إلى السلة",
 }: {
   price: number;
   disabled: boolean;
   onClick: () => void;
   visible?: boolean;
+  label?: string;
 }) => (
   <div
     aria-hidden={!visible}
@@ -139,10 +148,10 @@ const StickyBar = ({
     <Button
       disabled={disabled}
       onClick={onClick}
-      className="flex-1 h-12 bg-ink text-paper font-black text-sm border-2 border-ink rounded-none hover:bg-brand hover:text-white disabled:opacity-50"
+      className="flex-1 h-12 bg-brand text-white font-black text-sm border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
     >
-      أضف إلى السلة
-      <ShoppingCart size={20} className="ms-2" />
+      {label}
+      {!disabled && <ShoppingCart size={20} className="ms-2" />}
     </Button>
   </div>
 );
@@ -189,6 +198,7 @@ const Info: React.FC<InfoProps> = ({
   availableSizes,
   selectedColor: controlledColor,
   onColorChange: onColorChangeProp,
+  freeShippingThreshold = 0,
 }) => {
   const cart = useCart();
 
@@ -226,6 +236,96 @@ const Info: React.FC<InfoProps> = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Creative-display phase: CTA polish. The add button stays primary
+  // (brand) and tappable before a size is chosen; tapping it shakes +
+  // highlights the size selector and scrolls it into view (sticky-bar
+  // taps) instead of sitting dead grey. Only a genuinely out-of-stock
+  // state disables it. Shake is disabled under reduced motion in CSS;
+  // the highlight ring + hint remain as the cue.
+  const sizeSectionRef = useRef<HTMLDivElement>(null);
+  const [sizeNudge, setSizeNudge] = useState(0);
+  const [sizeHighlighted, setSizeHighlighted] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const nudgeSizeSelector = () => {
+    setSizeNudge((n) => n + 1);
+    setSizeHighlighted(true);
+    window.setTimeout(() => setSizeHighlighted(false), 1600);
+    const el = sizeSectionRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        el.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "center",
+        });
+      }
+    }
+  };
+  const sizeSectionClass = `mt-3 lg:mt-4 scroll-mt-24 ${
+    sizeHighlighted ? "outline outline-2 outline-brand outline-offset-4" : ""
+  }`;
+  const sizeButtonsClass = sizeNudge > 0 ? "size-shake" : "";
+
+  // Creative-display phase: selling-info fragments shared by the
+  // legacy and variant layouts.
+  const modelInfoLine = data.modelInfo?.trim() ? (
+    <p className="mt-3 flex items-start gap-1.5 text-sm font-bold text-neutral-600 lg:mt-4">
+      <PersonStanding
+        size={18}
+        strokeWidth={2.4}
+        className="mt-0.5 shrink-0 text-brand"
+        aria-hidden
+      />
+      <span>{data.modelInfo.trim()}</span>
+    </p>
+  ) : null;
+
+  const sizeHeader = (
+    <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 lg:py-2">
+      <span className="text-base font-black lg:text-lg">المقاس</span>
+      {data.sizeGuide && (
+        <button
+          type="button"
+          onClick={() => setSizeGuideOpen(true)}
+          className="flex items-center gap-1 text-sm font-black text-brand underline decoration-2 underline-offset-4 hover:text-ink"
+        >
+          <Ruler size={16} strokeWidth={2.6} aria-hidden />
+          دليل المقاسات
+        </button>
+      )}
+    </div>
+  );
+
+  // Honest delivery line: real configured threshold only, no invented
+  // delivery days (those live on /shipping, written by the owner).
+  const deliveryLine = (
+    <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-neutral-600">
+      <Truck size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />
+      <span>
+        الشحن لكل المحافظات
+        {freeShippingThreshold > 0 &&
+          ` — ومجاني للطلبات من ${formatPrice(freeShippingThreshold)}`}
+      </span>
+      <Link
+        href="/shipping"
+        className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+      >
+        تفاصيل الشحن
+      </Link>
+    </p>
+  );
+
+  const sizeGuideModal =
+    sizeGuideOpen && data.sizeGuide ? (
+      <SizeGuideModal
+        guide={data.sizeGuide}
+        onClose={() => setSizeGuideOpen(false)}
+      />
+    ) : null;
 
   const variantsForColor = variants.filter((v) => v.color === selectedColor);
   const selectedVariant = findVariant(variants, selectedColor, selectedSizeId);
@@ -324,9 +424,13 @@ const Info: React.FC<InfoProps> = ({
           {data.title}
         </h1>
         {priceBlock}
-        <div className="mt-3 lg:mt-4">
-          <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">المقاس</span>
-          <div className="flex flex-wrap gap-2">
+        {modelInfoLine}
+        <div ref={sizeSectionRef} className={sizeSectionClass}>
+          {sizeHeader}
+          <div
+            key={sizeNudge}
+            className={`flex flex-wrap gap-2 ${sizeButtonsClass}`}
+          >
             {categories?.map((category: any) => {
               const isSizeAvailableInCategory = isSizeAvailable(category.id);
               return (
@@ -361,9 +465,8 @@ const Info: React.FC<InfoProps> = ({
         <div ref={ctaRef} className="mt-6 lg:mt-8">
           <div className="flex flex-wrap items-center gap-3">
             <Button
-              disabled={!size}
-              onClick={onAddToCart}
-              className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+              onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
+              className="h-12 px-8 bg-brand text-white font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper"
             >
               أضف إلى السلة
               <ShoppingCart size={20} className="ms-2" />
@@ -371,20 +474,23 @@ const Info: React.FC<InfoProps> = ({
             {/* Wishlist phase: save for later, beside the CTA. */}
             <FavoriteButton productId={data.id} variant="page" />
           </div>
-          {/* Quick-fixes phase: explain the disabled button. */}
           {!size && (
-            <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>
+            <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">
+              اختر المقاس أولًا
+            </p>
           )}
+          {deliveryLine}
         </div>
 
         <ProductAccordion description={data?.description} />
         <TrustRow />
         <StickyBar
           price={legacyUnitPrice}
-          disabled={!size}
-          onClick={onAddToCart}
+          disabled={false}
+          onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
           visible={!ctaInView}
         />
+        {sizeGuideModal}
       </div>
     );
   }
@@ -396,6 +502,18 @@ const Info: React.FC<InfoProps> = ({
   const stickyPrice = selectedVariant
     ? effectivePrice(data, selectedVariant)
     : legacyUnitPrice;
+
+  // CTA state: out of stock (nothing selectable, or the selected
+  // combination ran out) is the only disabled state; no size chosen
+  // yet keeps the primary button tappable and nudges the selector.
+  const allOutOfStock = variants.every((v) => v.stock <= 0);
+  const ctaOutOfStock =
+    allOutOfStock || (!!selectedVariant && selectedVariant.stock <= 0);
+  const onCtaClick = () => {
+    if (ctaOutOfStock) return;
+    if (!selectedVariant) nudgeSizeSelector();
+    else onAddVariantToCart();
+  };
 
   return (
     <div>
@@ -446,9 +564,13 @@ const Info: React.FC<InfoProps> = ({
         </div>
       )}
 
-      <div className="mt-3 lg:mt-4">
-        <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">المقاس</span>
-        <div className="flex flex-wrap gap-2">
+      {modelInfoLine}
+      <div ref={sizeSectionRef} className={sizeSectionClass}>
+        {sizeHeader}
+        <div
+          key={sizeNudge}
+          className={`flex flex-wrap gap-2 ${sizeButtonsClass}`}
+        >
           {variantsForColor.map((variant) => {
             const outOfStock = variant.stock <= 0;
             const label = sizeNameFor(variant.sizeId, variant.size?.name);
@@ -474,18 +596,35 @@ const Info: React.FC<InfoProps> = ({
             );
           })}
         </div>
+        {/* Honest stock line from the real selected-variant stock:
+            urgency + count only when genuinely low (≤5). */}
         {selectedVariant &&
-          (selectedVariant.stock > 2 ? (
-            <p className="mt-2 text-sm font-bold text-green-700 lg:mt-3">
-              {`متوفر — باقي ${stockPhrase(selectedVariant.stock)}`}
-            </p>
-          ) : selectedVariant.stock > 0 ? (
-            <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
-              {`بسرعة! باقي ${stockPhrase(selectedVariant.stock)} بس`}
-            </p>
-          ) : (
-            <p className="mt-2 text-sm font-bold text-red-600 lg:mt-3">نفدت الكمية</p>
-          ))}
+          (() => {
+            const level = stockLevel(selectedVariant.stock);
+            if (level === "out")
+              return (
+                <p className="mt-2 text-sm font-bold text-red-600 lg:mt-3">
+                  نفدت الكمية
+                </p>
+              );
+            if (level === "critical")
+              return (
+                <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
+                  {`بسرعة! باقي ${stockPhrase(selectedVariant.stock)} بس`}
+                </p>
+              );
+            if (level === "low")
+              return (
+                <p className="mt-2 text-sm font-black text-brand lg:mt-3">
+                  {`باقي ${stockPhrase(selectedVariant.stock)} بس — اطلب قبل ما يخلص`}
+                </p>
+              );
+            return (
+              <p className="mt-2 text-sm font-bold text-green-700 lg:mt-3">
+                متوفر
+              </p>
+            );
+          })()}
       </div>
 
       {selectedVariant && selectedVariant.stock > 0 && (
@@ -501,30 +640,39 @@ const Info: React.FC<InfoProps> = ({
       <div ref={ctaRef} className="mt-6 lg:mt-8">
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            disabled={!selectedVariant || selectedVariant.stock <= 0}
-            onClick={onAddVariantToCart}
-            className="h-12 px-8 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+            disabled={ctaOutOfStock}
+            onClick={onCtaClick}
+            className="h-12 px-8 bg-brand text-white font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
           >
-            أضف إلى السلة
-            <ShoppingCart size={20} className="ms-2" />
+            {ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
+            {!ctaOutOfStock && <ShoppingCart size={20} className="ms-2" />}
           </Button>
           {/* Wishlist phase: save for later, beside the CTA. */}
           <FavoriteButton productId={data.id} variant="page" />
         </div>
-        {/* Quick-fixes phase: explain the disabled button. */}
-        {!selectedVariant && (
-          <p className="mt-2 text-sm font-bold text-brand">اختر المقاس أولًا</p>
+        {!selectedVariant && !allOutOfStock && (
+          <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">
+            اختر المقاس أولًا
+          </p>
         )}
+        {allOutOfStock && (
+          <p className="mt-2 text-sm font-bold text-red-600">
+            نفدت كمية كل المقاسات حاليًا
+          </p>
+        )}
+        {deliveryLine}
       </div>
 
       <ProductAccordion description={data?.description} />
       <TrustRow />
       <StickyBar
         price={stickyPrice}
-        disabled={!selectedVariant || selectedVariant.stock <= 0}
-        onClick={onAddVariantToCart}
+        disabled={ctaOutOfStock}
+        label={ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
+        onClick={onCtaClick}
         visible={!ctaInView}
       />
+      {sizeGuideModal}
     </div>
   );
 };

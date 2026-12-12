@@ -5,6 +5,9 @@ import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import SizeGuideEditor from "./size-guide-editor";
+import { cleanSizeGuide } from "@/lib/creative-display";
+import type { SizeGuide } from "@/types";
 
 type initialState = {
   category: string;
@@ -38,6 +41,10 @@ const NewCategorie = () => {
   const [formData, setFormData] = useState<initialState>(initialState);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [billboards, setBillboards] = useState<Billboard[]>([]);
+  // Creative-display phase: size-guide table for this category. Kept
+  // OUTSIDE formData so the raw category row loaded below (id, dates…)
+  // never leaks it back uncleaned; the server cleans again on save.
+  const [sizeGuide, setSizeGuide] = useState<SizeGuide | null>(null);
 
   useEffect(() => {
     if (categoryId) {
@@ -47,6 +54,7 @@ const NewCategorie = () => {
           const categoryData = response.data;
 
           setFormData(categoryData);
+          setSizeGuide(cleanSizeGuide(categoryData?.sizeGuide));
         })
         .catch((error) => {
           console.error(error);
@@ -99,17 +107,20 @@ const NewCategorie = () => {
     }
 
     setIsLoading(true);
+    // Creative-display phase: send the size guide alongside the form
+    // (server cleans it; an empty table stores no guide).
+    const payload = { ...formData, sizeGuide };
     try {
       if (categoryId) {
         const res = await axios.put(
           `/api/categories/edit/${categoryId}`,
-          formData
+          payload
         );
         setIsLoading(false);
         toast.success("تم تعديل التصنيف بنجاح.");
         router.push("/admin/categories");
       } else {
-        const res = await axios.post("/api/categories", formData);
+        const res = await axios.post("/api/categories", payload);
         setIsLoading(false);
         toast.success("تم إنشاء التصنيف.");
         router.push("/admin/categories");
@@ -180,6 +191,8 @@ const NewCategorie = () => {
             </select>
           </div>
         </div>
+        {/* Creative-display phase: per-category size-guide table. */}
+        <SizeGuideEditor value={sizeGuide} onChange={setSizeGuide} />
         <Button
           disabled={isLoading}
           type="submit"

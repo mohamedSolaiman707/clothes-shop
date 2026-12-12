@@ -1,12 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import NextImage from "next/image";
-import { TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, ZoomIn } from "lucide-react";
 
 import GalleryTab from "./gallery-tab";
+import Lightbox from "./lightbox";
+import ProductVideo from "./product-video";
+import { useZoomPan } from "./use-zoom-pan";
 import { SHOW_AI_IMAGE_NOTE } from "@/lib/brand";
+import { resolveImageUrl } from "@/lib/images";
+import {
+  buildGallerySlides,
+  zoomTransform,
+} from "@/lib/storefront-display";
 import {
   spinIndexFromDrag,
   type SpinFrame,
@@ -20,29 +27,52 @@ interface GalleryProps {
   spinFrames?: SpinFrame[];
   /** URLs in `images` that are AI-generated (for the honesty note). */
   aiImageUrls?: string[];
+  /** Creative-display phase: stored S3 path of the product video. */
+  videoUrl?: string | null;
 }
 
 // Gallery thumbs phase: the thumbnails used to sit under the tall main
-// image, so switching photos meant scrolling first. Now the TabGroup is
-// controlled (selectedIndex state) and laid out as:
+// image, so switching photos meant scrolling first. Layout:
 //  - Desktop (lg+): a vertical thumbnail rail on the inline-start side
 //    (right in this RTL page) beside the main image, the whole gallery
 //    capped to the viewport height so rail + image fit without scrolling.
 //  - Mobile/tablet (<lg): a horizontal thumbnail strip immediately under
 //    the main image, inside the gallery block itself.
 // Prev/next arrows sit on the main image and a horizontal swipe works on
-// touch — both just drive the same selectedIndex, so the color-filtered
-// image set, active-thumb ring and color-change reset (the parent remounts
-// this component per color) all behave exactly as before.
+// touch — both drive the same selectedIndex, so the color-filtered image
+// set and the color-change reset (the parent remounts this component per
+// color) behave exactly as before.
+//
+// Creative-display phase (Part 2): slides = photos + optional product
+// video (after the first photo). All slides stay mounted stacked, so
+// photos preload and switching never shifts layout. Image slides get a
+// desktop hover magnifier (~2x, follows the cursor), mobile pinch /
+// double-tap zoom with pan, and a fullscreen lightbox (expand button,
+// tap on mobile, click on desktop). Spin mode is untouched: drag still
+// rotates, zoom lives in photos mode + lightbox only.
 const Gallery: React.FC<GalleryProps> = ({
   images = [],
   alt = "صورة المنتج",
   spinFrames = [],
   aiImageUrls = [],
+  videoUrl = null,
 }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const touchStartX = useRef<number | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const slides = buildGallerySlides(images, videoUrl);
+  const count = slides.length;
+  const multiple = count > 1;
+  // Clamp in case the slide set shrank under a stale index.
+  const index = Math.min(selectedIndex, Math.max(count - 1, 0));
+  const currentSlide = slides[index];
+  const currentIsImage = currentSlide?.kind === "image";
+
+  const goTo = (i: number) =>
+    setSelectedIndex(count > 0 ? ((i % count) + count) % count : 0);
+  const next = () => goTo(index + 1);
+  const prev = () => goTo(index - 1);
 
   // AI spin viewer: frame-sequence rotation (not 3D). Dragging cycles
   // the approved angle frames; all frames render stacked so they
@@ -77,32 +107,28 @@ const Gallery: React.FC<GalleryProps> = ({
     spinDrag.current = null;
   };
 
+  // Zoom / swipe / tap for the photos stage (image slides only — the
+  // video slide keeps its native controls and gestures).
+  const { stageRef, zoom, zoomed, animating, handlers, reset } = useZoomPan({
+    enabled: mode === "photos" && currentIsImage,
+    onSwipeNext: multiple ? next : undefined,
+    onSwipePrev: multiple ? prev : undefined,
+    onTap: () => setLightboxOpen(true),
+  });
+
+  // A new slide starts unzoomed.
+  useEffect(() => {
+    reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, mode]);
+
   const showAiNote =
     SHOW_AI_IMAGE_NOTE &&
     ((mode === "spin" && hasSpin) ||
-      (images.length > 0 && aiImageUrls.includes(images[Math.min(selectedIndex, images.length - 1)])));
+      (currentIsImage && aiImageUrls.includes(currentSlide.url)));
 
-  const count = images.length;
-  const multiple = count > 1;
-  // Clamp in case the image set shrank under a stale index.
-  const index = Math.min(selectedIndex, Math.max(count - 1, 0));
-
-  const goTo = (i: number) => setSelectedIndex(((i % count) + count) % count);
-  const next = () => goTo(index + 1);
-  const prev = () => goTo(index - 1);
-
-  // Touch swipe on the main image (same pattern as the hero slider):
-  // in RTL a swipe left moves forward, a swipe right goes back.
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null || !multiple) return;
-    const delta = e.changedTouches[0].clientX - touchStartX.current;
-    if (delta <= -40) next();
-    else if (delta >= 40) prev();
-    touchStartX.current = null;
-  };
+  const slideLabel = (i: number) =>
+    slides[i]?.kind === "video" ? "فيديو المنتج" : `الصورة ${i + 1}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -170,79 +196,193 @@ const Gallery: React.FC<GalleryProps> = ({
           )}
         </div>
       ) : (
-    <TabGroup
-      as="div"
-      selectedIndex={index}
-      onChange={setSelectedIndex}
-      className="flex flex-col gap-3 lg:flex-row lg:gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[460px] lg:max-h-[780px]"
-    >
-      {/* Main image — first in DOM so on mobile it sits above the strip;
-          on desktop it takes order-2 (inline-end), leaving order-1 (the
-          inline-start/right side in RTL) to the thumbnail rail. */}
-      <div
-        className="relative w-full lg:order-2 lg:h-full lg:min-w-0 lg:flex-1"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <TabPanels className="h-full w-full">
-          {images.map((image, i) => (
-            <TabPanel key={i} className="lg:h-full">
-              <div className="group relative aspect-[4/5] max-h-[56svh] w-full overflow-hidden border-2 border-ink bg-white lg:aspect-auto lg:h-full lg:max-h-none">
-                <NextImage
-                  fill
-                  src={`${baseUrl}${image}`}
+        <div className="flex flex-col gap-3 lg:flex-row lg:gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[460px] lg:max-h-[780px]">
+          {/* Main stage — first in DOM so on mobile it sits above the
+              strip; on desktop it takes order-2 (inline-end), leaving
+              order-1 (the inline-start/right side in RTL) to the
+              thumbnail rail. */}
+          <div className="relative w-full lg:order-2 lg:h-full lg:min-w-0 lg:flex-1">
+            <div
+              ref={stageRef}
+              {...handlers}
+              onClick={() => {
+                // Desktop click opens the lightbox; touch taps are
+                // reported by the gesture engine (single vs double).
+                if (
+                  currentIsImage &&
+                  window.matchMedia("(hover: hover) and (pointer: fine)")
+                    .matches
+                ) {
+                  setLightboxOpen(true);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!multiple) return;
+                if (e.key === "ArrowLeft") next();
+                else if (e.key === "ArrowRight") prev();
+              }}
+              tabIndex={0}
+              role="region"
+              aria-label={`معرض صور ${alt} — ${slideLabel(index)} من ${count}`}
+              style={{ touchAction: zoomed ? "none" : "pan-y" }}
+              className={`relative aspect-[4/5] max-h-[56svh] w-full select-none overflow-hidden border-2 border-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:aspect-auto lg:h-full lg:max-h-none ${
+                currentIsImage ? "cursor-zoom-in" : ""
+              } ${zoomed ? "cursor-grab active:cursor-grabbing" : ""}`}
+            >
+              {slides.map((slide, i) => {
+                const activeSlide = i === index;
+                return (
+                  <div
+                    key={`${slide.kind}-${slide.url}-${i}`}
+                    aria-hidden={!activeSlide}
+                    className={`absolute inset-0 ${
+                      activeSlide
+                        ? "z-10 opacity-100"
+                        : "pointer-events-none opacity-0"
+                    }`}
+                  >
+                    {slide.kind === "image" ? (
+                      <div
+                        className={`absolute inset-0 ${
+                          animating
+                            ? "transition-transform duration-200 ease-out motion-reduce:transition-none"
+                            : ""
+                        }`}
+                        style={
+                          activeSlide
+                            ? { transform: zoomTransform(zoom) }
+                            : undefined
+                        }
+                      >
+                        <NextImage
+                          fill
+                          src={`${baseUrl}${slide.url}`}
+                          alt={alt}
+                          // First gallery image is the product page's
+                          // LCP element; the rest preload stacked
+                          // behind it (same box, no layout shift).
+                          priority={i === 0}
+                          sizes="(max-width: 1024px) 100vw, 50vw"
+                          draggable={false}
+                          className="object-cover object-center opacity-0 duration-500 transition-opacity motion-reduce:transition-none"
+                          onLoad={(
+                            event: React.SyntheticEvent<
+                              HTMLImageElement,
+                              Event
+                            >
+                          ) =>
+                            event.currentTarget.classList.remove("opacity-0")
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <ProductVideo
+                        src={resolveImageUrl(slide.url) ?? slide.url}
+                        poster={resolveImageUrl(slide.poster)}
+                        active={activeSlide && !lightboxOpen}
+                        label={`فيديو ${alt}`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Expand to fullscreen */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxOpen(true);
+                }}
+                aria-label="عرض الصور بملء الشاشة"
+                className="absolute end-3 top-3 z-20 flex h-10 w-10 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white"
+              >
+                <Maximize2 size={18} strokeWidth={2.6} />
+              </button>
+
+              {/* Slide counter */}
+              {multiple && (
+                <span className="absolute bottom-3 start-3 z-20 border-2 border-ink bg-paper px-2 py-0.5 text-xs font-black">
+                  {`${index + 1} / ${count}`}
+                </span>
+              )}
+
+              {/* Zoom hint (image slides, before zooming) */}
+              {currentIsImage && !zoomed && (
+                <span className="pointer-events-none absolute bottom-3 end-3 z-20 flex items-center gap-1 border-2 border-ink bg-ink px-2 py-1 text-[11px] font-black text-white">
+                  <ZoomIn size={13} strokeWidth={2.6} aria-hidden />
+                  <span className="lg:hidden">انقر مرتين للتكبير</span>
+                  <span className="hidden lg:inline">مرّر فوق الصورة للتكبير</span>
+                </span>
+              )}
+            </div>
+
+            {multiple && (
+              <>
+                {/* RTL-native arrows: next sits on the left pointing
+                    left, previous on the right pointing right (same
+                    as hero). */}
+                <button
+                  type="button"
+                  onClick={next}
+                  aria-label="الصورة التالية"
+                  className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:left-4 lg:h-11 lg:w-11"
+                >
+                  <ChevronLeft size={22} strokeWidth={2.6} />
+                </button>
+                <button
+                  type="button"
+                  onClick={prev}
+                  aria-label="الصورة السابقة"
+                  className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:right-4 lg:h-11 lg:w-11"
+                >
+                  <ChevronRight size={22} strokeWidth={2.6} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {multiple && (
+            <div
+              className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
+              role="group"
+              aria-label="صور المنتج المصغّرة"
+            >
+              {slides.map((slide, i) => (
+                <GalleryTab
+                  key={`${slide.kind}-${slide.url}-${i}`}
+                  image={
+                    slide.kind === "image"
+                      ? slide.url
+                      : slide.poster ?? images[0] ?? ""
+                  }
                   alt={alt}
-                  // First gallery image is the product page's LCP
-                  // element; the rest stay lazy.
-                  priority={i === 0}
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center opacity-0 duration-500 transition-all group-hover:scale-110"
-                  onLoad={(
-                    event: React.SyntheticEvent<HTMLImageElement, Event>
-                  ) => event.currentTarget.classList.remove("opacity-0")}
+                  selected={i === index}
+                  onClick={() => goTo(i)}
+                  isVideo={slide.kind === "video"}
+                  label={slideLabel(i)}
                 />
-              </div>
-            </TabPanel>
-          ))}
-        </TabPanels>
-
-        {multiple && (
-          <>
-            {/* RTL-native arrows: next sits on the left pointing left,
-                previous on the right pointing right (same as hero). */}
-            <button
-              type="button"
-              onClick={next}
-              aria-label="الصورة التالية"
-              className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:left-4 lg:h-11 lg:w-11"
-            >
-              <ChevronLeft size={22} strokeWidth={2.6} />
-            </button>
-            <button
-              type="button"
-              onClick={prev}
-              aria-label="الصورة السابقة"
-              className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-ink bg-paper text-ink shadow-hard transition hover:bg-brand hover:text-white lg:right-4 lg:h-11 lg:w-11"
-            >
-              <ChevronRight size={22} strokeWidth={2.6} />
-            </button>
-          </>
-        )}
-      </div>
-
-      {multiple && (
-        <TabList className="flex flex-nowrap gap-2.5 overflow-x-auto p-1 lg:order-1 lg:gap-3 lg:h-full lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
-          {images.map((image, i) => (
-            <GalleryTab image={image} alt={alt} key={i} />
-          ))}
-        </TabList>
-      )}
-    </TabGroup>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       {mode === "photos" && showAiNote && (
         <p className="text-xs font-bold text-neutral-500">
           صورة مولّدة بالذكاء الاصطناعي
         </p>
+      )}
+
+      {lightboxOpen && count > 0 && (
+        <Lightbox
+          slides={slides}
+          index={index}
+          onIndexChange={goTo}
+          onClose={() => setLightboxOpen(false)}
+          alt={alt}
+          aiImageUrls={aiImageUrls}
+          showAiNote={SHOW_AI_IMAGE_NOTE}
+        />
       )}
     </div>
   );

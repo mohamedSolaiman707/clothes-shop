@@ -25,6 +25,34 @@ export interface ProductImage {
   spinOrder?: number | null;
 }
 
+/** Creative-display phase: one editorial/story block on the product
+ *  page. All content fields optional; sortOrder is the 0-based display
+ *  order. imageUrl is a stored S3 path (resolve via resolveImageUrl). */
+export interface EditorialBlock {
+  imageUrl?: string | null;
+  heading?: string | null;
+  text?: string | null;
+  sortOrder: number;
+}
+
+/** Creative-display phase: admin-editable size-guide table of a
+ *  category. columns[0] is the size label column; each row aligns with
+ *  columns by index. Null/absent = no guide for the category. */
+export interface SizeGuide {
+  columns: string[];
+  rows: string[][];
+}
+
+/** Creative-display phase: resolved «كمّل اللوك» section for a product.
+ *  isFallback=true means the owner picked nothing (or every pick was
+ *  deleted) and `products` are same-category suggestions instead — the
+ *  storefront must label them honestly (e.g. «منتجات مشابهة»), never as
+ *  a curated look. */
+export interface CompleteLook {
+  products: Product[];
+  isFallback: boolean;
+}
+
 export interface Product {
   id: string;
   category: string;
@@ -62,6 +90,23 @@ export interface Product {
   variantId?: string;
   /** Set on cart items: stock cap of the chosen variant (undefined = no cap). */
   stock?: number;
+  /** Category id (returned by every product query; used for sizes/guide). */
+  categoryId?: string;
+  /** Creative-display phase: S3 path of the product video, if any. */
+  videoUrl?: string | null;
+  /** Creative-display phase: owner-written model note, if any. */
+  modelInfo?: string | null;
+  /** Creative-display phase: owner-picked complete-the-look product ids. */
+  completeLookIds?: string[];
+  /** Creative-display phase: editorial blocks in display order. */
+  editorialBlocks?: EditorialBlock[];
+  /** Creative-display phase: resolved complete-the-look products.
+   *  Attached ONLY by the product-detail reads (getProductServer and
+   *  GET /api/product/[id]) — list reads omit it to avoid N+1 queries. */
+  completeLook?: CompleteLook;
+  /** Creative-display phase: the product category's size guide.
+   *  Attached ONLY by the product-detail reads (see completeLook). */
+  sizeGuide?: SizeGuide | null;
 }
 
 export interface Image {
@@ -92,6 +137,8 @@ export interface Category {
   /** Additive from GET /api/categories: first product image of the
    *  category, or its billboard image when it has no products. */
   imageURL?: string | null;
+  /** Creative-display phase: size-guide table, null when unset. */
+  sizeGuide?: SizeGuide | null;
 }
 
 export interface SelectedSize {

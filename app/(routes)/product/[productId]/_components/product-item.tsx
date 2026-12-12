@@ -5,6 +5,8 @@ import Link from "next/link";
 
 import Gallery from "@/components/gallery/gallery";
 import Info from "@/components/gallery/info";
+import CompleteLook from "./complete-look";
+import EditorialSections from "./editorial-sections";
 import Container from "@/components/ui/container";
 import ProductCard from "@/components/ui/product-card";
 import { type Product } from "@/types";
@@ -19,6 +21,8 @@ type ProductItemProps = {
   product: Product;
   related: Product[];
   categorySizes: { id: string; name: string }[];
+  /** Creative-display phase: configured free-shipping threshold (0 = none). */
+  freeShippingThreshold?: number;
 };
 
 // SEO + speed phase: product, related products and category sizes
@@ -27,7 +31,12 @@ type ProductItemProps = {
 // page paints with real content, crawlers see it, and there is no
 // loading skeleton on the normal path. Only the selected color
 // remains client state, exactly as before.
-const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
+const ProductItem = ({
+  product,
+  related,
+  categorySizes,
+  freeShippingThreshold = 0,
+}: ProductItemProps) => {
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
   const [selectedColor, setSelectedColor] = useState<string>("");
@@ -52,6 +61,20 @@ const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
   const aiImageUrls = filteredImages
     .filter((img) => img.isAiGenerated)
     .map((img) => img.url);
+
+  // Creative-display phase: complete-the-look + editorial ride on the
+  // product detail read. When the look fell back to same-category
+  // suggestions it IS the «منتجات مشابهة» section, so the old related
+  // rail hides instead of duplicating heading and products; with
+  // owner picks, related stays but never repeats a picked product.
+  const completeLook = product.completeLook;
+  const completeLookIds = new Set(
+    (completeLook?.products ?? []).map((p) => p.id)
+  );
+  const showRelated =
+    related.length > 0 &&
+    !(completeLook?.isFallback && completeLook.products.length > 0);
+  const relatedToShow = related.filter((p) => !completeLookIds.has(p.id));
 
   return (
     <div>
@@ -89,6 +112,7 @@ const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
               alt={product.title}
               spinFrames={spinFrames}
               aiImageUrls={aiImageUrls}
+              videoUrl={product.videoUrl}
             />
             <div className="mt-6 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
               <Info
@@ -97,26 +121,35 @@ const ProductItem = ({ product, related, categorySizes }: ProductItemProps) => {
                 availableSizes={product.productSizes ?? []}
                 selectedColor={effectiveColor}
                 onColorChange={setSelectedColor}
+                freeShippingThreshold={freeShippingThreshold}
               />
             </div>
           </div>
 
-          {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
-          <div className="h-16 lg:hidden" />
+          {/* Creative-display phase: كمّل اللوك, then editorial rows,
+              then the related rail (when it isn't the fallback). */}
+          <CompleteLook completeLook={completeLook} />
+          <EditorialSections
+            blocks={product.editorialBlocks}
+            productTitle={product.title}
+          />
 
-          {related.length > 0 && (
+          {showRelated && relatedToShow.length > 0 && (
             <div className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
               <h3 className="font-black text-2xl lg:text-3xl">
                 منتجات مشابهة
                 <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-                {related.map((item: Product) => {
+                {relatedToShow.map((item: Product) => {
                   return <ProductCard key={item.id} data={item} />;
                 })}
               </div>
             </div>
           )}
+
+          {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
+          <div className="h-16 lg:hidden" />
         </div>
       </Container>
     </div>

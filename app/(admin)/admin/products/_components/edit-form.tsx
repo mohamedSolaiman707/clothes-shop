@@ -82,6 +82,42 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       color: img.color ?? "",
     }))
   );
+  // Creative-display phase: the panels below the form (AI approval,
+  // manual angle tagging) can ADD gallery images and then refetch the
+  // product. Without this sync the form's image list would stay stale
+  // and the next ordinary form save would silently drop those new
+  // images. Only URLs never seen before are appended — an image the
+  // owner removed in the form (but has not saved yet) is in the known
+  // set, so it is not resurrected by a refetch.
+  const knownImageUrlsRef = useRef<Set<string>>(
+    new Set(
+      normalizeProductImages({
+        imageURLs: data.imageURLs,
+        images: data.images,
+      }).map((img) => img.url)
+    )
+  );
+  useEffect(() => {
+    const serverImages = normalizeProductImages({
+      imageURLs: data.imageURLs,
+      images: data.images,
+    });
+    const added = serverImages.filter(
+      (img) => !knownImageUrlsRef.current.has(img.url)
+    );
+    serverImages.forEach((img) => knownImageUrlsRef.current.add(img.url));
+    if (added.length > 0) {
+      setImageEntries((prev) => [
+        ...prev,
+        ...added.map((img) => ({
+          kind: "existing" as const,
+          url: img.url,
+          color: img.color ?? "",
+        })),
+      ]);
+    }
+  }, [data.imageURLs, data.images]);
+
   const [dataForm, setDataForm] = useState<InitialType>(initialState);
   // Phase 1: colors + per-combination rows, prefilled from the product.
   const [colors, setColors] = useState<string[]>(data.colors ?? []);

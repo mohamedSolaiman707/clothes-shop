@@ -145,3 +145,33 @@
     animation: none;
   }
 }
+/* Creative-display phase: size-selector nudge when the shopper taps
+   «أضف إلى السلة» before choosing a size (info.tsx). The highlight
+   ring stays as the non-motion cue under reduced motion. */
+@keyframes size-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-4px);
+  }
+  40%,
+  60% {
+    transform: translateX(4px);
+  }
+}
+.size-shake {
+  animation: size-shake 0.45s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .size-shake {
+    animation: none;
+  }
+}

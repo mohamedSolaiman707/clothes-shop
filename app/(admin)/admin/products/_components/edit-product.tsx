@@ -4,6 +4,7 @@ import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import EditForm from "./edit-form";
 import AiModelPanel from "./ai-model-panel";
+import CreativeDisplayPanel from "./creative-display-panel";
 import Spinner from "@/components/Spinner";
 import toast from "react-hot-toast";
 
@@ -29,6 +30,11 @@ export type createData = {
   // Per-color images phase: gallery images with color tags (absent on
   // products created before this phase — all images are generic then).
   images?: import("@/types").ProductImage[];
+  // Creative-display phase (absent/null on older products).
+  videoUrl?: string | null;
+  modelInfo?: string | null;
+  completeLookIds?: string[];
+  editorialBlocks?: import("@/types").EditorialBlock[];
 };
 const EditProduct = () => {
   const params = useParams();
@@ -76,6 +82,23 @@ const EditProduct = () => {
         imageURLs={data.imageURLs ?? []}
         images={data.images}
         onApproved={() =>
+          queryClient.invalidateQueries({ queryKey: ["product"] })
+        }
+      />
+      {/* Creative-display phase: manual angle tagging, video, model
+          note, complete-the-look and editorial blocks. Each section
+          saves through its own route; onSaved refetches the product so
+          the gallery above (and the form's image list) stay in sync. */}
+      <CreativeDisplayPanel
+        productId={String(productId)}
+        imageURLs={data.imageURLs ?? []}
+        images={data.images}
+        colors={data.colors}
+        videoUrl={data.videoUrl}
+        modelInfo={data.modelInfo}
+        completeLookIds={data.completeLookIds}
+        editorialBlocks={data.editorialBlocks}
+        onSaved={() =>
           queryClient.invalidateQueries({ queryKey: ["product"] })
         }
       />

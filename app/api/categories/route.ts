@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
+import { cleanSizeGuide } from "@/lib/creative-display";
 
 export async function POST(req: Request) {
   // Phase 4: creating categories is admin-only (publicMetadata check).
@@ -8,7 +9,7 @@ export async function POST(req: Request) {
   if (unauthorized) return unauthorized;
 
   try {
-    const { category, billboard, billboardId } = await req.json();
+    const { category, billboard, billboardId, sizeGuide } = await req.json();
 
     if (!category || category.length < 2) {
       return NextResponse.json(
@@ -24,6 +25,9 @@ export async function POST(req: Request) {
         category: categoryCase,
         billboard,
         billboardId,
+        // Creative-display phase: optional size guide from day one
+        // (cleaned; empty/half-filled tables store null).
+        sizeGuide: cleanSizeGuide(sizeGuide),
       },
     });
     return NextResponse.json({

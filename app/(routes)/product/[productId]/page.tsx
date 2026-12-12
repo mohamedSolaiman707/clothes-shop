@@ -15,6 +15,7 @@ import {
 } from "@/lib/seo";
 import {
   getCategorySizesServer,
+  getFreeShippingThresholdServer,
   getProductServer,
   getRelatedProductsServer,
 } from "@/lib/server-data";
@@ -59,11 +60,14 @@ const ProductPage = async ({
 
   if (!product) notFound();
 
-  const [related, categorySizes] = await Promise.all([
+  const [related, categorySizes, freeShippingThreshold] = await Promise.all([
     getRelatedProductsServer(product),
     getCategorySizesServer(
       (product as { categoryId?: string }).categoryId ?? ""
     ),
+    // Creative-display phase: honest delivery line on the product page
+    // (real configured threshold; 0 = no free-shipping promise).
+    getFreeShippingThresholdServer(),
   ]);
 
   return (
@@ -90,6 +94,7 @@ const ProductPage = async ({
         product={product}
         related={related}
         categorySizes={categorySizes}
+        freeShippingThreshold={freeShippingThreshold}
       />
       <Footer />
     </div>
