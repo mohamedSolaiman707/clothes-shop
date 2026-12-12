@@ -1,4 +1,5 @@
 import NavBar from "@/components/navbar";
+import BottomNav from "@/components/bottom-nav";
 import Marquee from "@/components/marquee";
 import FavoritesSync from "@/components/favorites-sync";
 import ProfileSync from "@/components/profile-sync";
@@ -28,6 +29,9 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
             migration on sign-in. */}
         <ProfileSync />
         {children}
+        {/* Bottom-nav phase: mobile fixed bottom navigation + its
+            in-flow spacer (renders nothing on product/checkout). */}
+        <BottomNav />
       </div>
     </>
   );
