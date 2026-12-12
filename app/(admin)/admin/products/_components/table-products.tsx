@@ -17,7 +17,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { useState } from "react";
 import ReactPaginate from "react-paginate";
-import formatDate, { sortByDate } from "@/app/utils/formateDate";
+import formatDate from "@/app/utils/formateDate";
 import TitleHeader from "@/app/(admin)/_components/title-header";
 import { formatPrice } from "@/lib/format";
 
@@ -32,21 +32,48 @@ type createData = {
   createdAt: string;
 };
 
+type AdminProductsResponse = {
+  items: createData[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
 export default function ProductTable() {
   const [currentPage, setCurrentPage] = useState(0);
-  const productsPerPage = 5;
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const productsPerPage = 10;
+
+  // Debounce search so typing does not fire a request per keystroke.
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setCurrentPage(0);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const queryClient = useQueryClient();
 
-  const { error, data, isLoading } = useQuery({
-    queryKey: ["products"],
+  // Server-side pagination + search with a narrow select (see
+  // GET /api/product?view=admin): the browser now receives one page of
+  // table columns instead of the whole catalog with variants.
+  const { error, data, isLoading, isFetching } = useQuery({
+    queryKey: ["products", currentPage, debouncedSearch],
     queryFn: async () => {
-      const { data } = await axios.get("/api/product");
-
-      const sortedData = sortByDate(data);
-      return sortedData as createData[];
+      const { data } = await axios.get("/api/product", {
+        params: {
+          view: "admin",
+          page: currentPage + 1,
+          pageSize: productsPerPage,
+          search: debouncedSearch || undefined,
+        },
+      });
+      return data as AdminProductsResponse;
     },
+    placeholderData: (previous) => previous,
   });
 
   const deleteTask = async (id: string) => {
@@ -59,8 +86,7 @@ export default function ProductTable() {
     }
   };
 
-  const offset = currentPage * productsPerPage;
-  const currentProducts = data?.slice(offset, offset + productsPerPage);
+  const currentProducts = data?.items;
 
   const handlePageClick = (selectedPage: { selected: number }) => {
     setCurrentPage(selectedPage.selected);
@@ -77,10 +103,20 @@ export default function ProductTable() {
     <>
       <TitleHeader
         title="المنتجات"
-        count={data?.length}
+        count={data?.total}
         description="إدارة منتجات متجرك"
         url="/admin/products/new"
       />
+      <input
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="ابحث باسم المنتج…"
+        aria-label="ابحث باسم المنتج"
+        className="mb-3 w-full max-w-sm rounded border border-neutral-300 px-3 py-2 text-sm"
+      />
+      {isFetching && !isLoading ? (
+        <p className="mb-2 text-xs text-neutral-500">جارٍ التحديث…</p>
+      ) : null}
       <TableContainer component={Paper}>
         <Table sx={{ minWidth: 650 }} aria-label="simple table">
           <TableHead>
@@ -113,19 +149,31 @@ export default function ProductTable() {
             </TableRow>
           </TableHead>
           <TableBody>
+            {currentProducts && currentProducts.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  لا توجد منتجات مطابقة
+                </TableCell>
+              </TableRow>
+            ) : null}
             {currentProducts?.map((product: createData) => (
               <TableRow
                 key={product.id}
                 sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
               >
                 <TableCell component="th" scope="row">
-                  <Image
-                    src={`${baseUrl}${product.imageURLs[0]}`}
-                    alt="صورة المنتج"
-                    className="border rounded-sm"
-                    width={60}
-                    height={60}
-                  />
+                  {product.imageURLs[0] ? (
+                    <Image
+                      src={`${baseUrl}${product.imageURLs[0]}`}
+                      alt="صورة المنتج"
+                      className="border rounded-sm object-cover"
+                      width={60}
+                      height={60}
+                      sizes="60px"
+                    />
+                  ) : (
+                    <span className="text-xs text-neutral-400">بدون صورة</span>
+                  )}
                 </TableCell>
                 <TableCell align="left">{product.title}</TableCell>
                 <TableCell align="center">{product.category}</TableCell>
@@ -161,7 +209,8 @@ export default function ProductTable() {
           previousLabel={"السابق"}
           nextLabel={"التالي"}
           breakLabel={"..."}
-          pageCount={Math.ceil(data?.length / productsPerPage)}
+          forcePage={currentPage}
+          pageCount={Math.max(1, Math.ceil(data.total / productsPerPage))}
           marginPagesDisplayed={2}
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}

@@ -38,7 +38,9 @@ const NewUser = () => {
   });
 
   const { data } = useQuery({
-    queryKey: ["getUser"],
+    // Per-id key: a constant key showed the previous user's data.
+    queryKey: ["getUser", categoryId],
+    enabled: Boolean(categoryId),
     queryFn: async () => {
       const { data } = await axios.get(`/api/clerk/users/${categoryId}`);
       const mergedData = {

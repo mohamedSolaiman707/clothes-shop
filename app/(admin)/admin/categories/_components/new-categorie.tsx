@@ -47,6 +47,10 @@ const NewCategorie = () => {
   const [sizeGuide, setSizeGuide] = useState<SizeGuide | null>(null);
 
   useEffect(() => {
+    // Clear the previous category immediately so navigating A -> B
+    // never shows (or saves) A's values while B loads.
+    setFormData({ category: "", billboard: "", billboardId: "" });
+    setSizeGuide(null);
     if (categoryId) {
       axios
         .get(`/api/categories/edit/${categoryId}`)

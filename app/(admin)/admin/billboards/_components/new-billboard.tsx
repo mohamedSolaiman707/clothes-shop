@@ -29,7 +29,9 @@ const NewBillboard = () => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const { data } = useQuery({
-    queryKey: ["billboard"],
+    // Per-id key: a constant key showed the previous billboard's data.
+    queryKey: ["billboard", id],
+    enabled: Boolean(id),
     queryFn: async () => {
       const { data } = await axios.get(`/api/billboards/edit/${id}`);
       if (id) setDataForm(data);
@@ -38,7 +40,13 @@ const NewBillboard = () => {
   });
 
   useEffect(() => {
-    if (id) setImagePreview(`${baseUrl}/${data?.imageURL}`);
+    setDataForm(initialState);
+    setImagePreview(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => {
+    if (id && data?.imageURL) setImagePreview(`${baseUrl}/${data.imageURL}`);
   }, [id, data?.imageURL]);
 
   const handleFileChange = (e: any) => {

@@ -43,14 +43,18 @@ const EditProduct = () => {
 
   const { productId } = params;
 
+  // Admin-products-fix: the cache key MUST include productId. With a
+  // constant ["product"] key, React Query served the previous product's
+  // cached data on the next product's edit page (stale form/images
+  // until a manual refresh).
   const { data, isLoading } = useQuery({
-    queryKey: ["product"],
+    queryKey: ["product", productId],
     queryFn: async () => {
       const { data } = await axios.get(`/api/product/edit/${productId}`);
       return data as createData;
     },
   });
-  if (isLoading || !data) {
+  if (isLoading || !data || data.id !== productId) {
     return (
       <div>
         <Spinner />
@@ -74,15 +78,19 @@ const EditProduct = () => {
 
   return (
     <div className="flex flex-col items-center max-md:items-start">
-      <EditForm onSubmit={handleFormSubmit} data={data} />
+      {/* key remounts the form + panels per product so every piece of
+          local state (images, colors, variant rows, AI/editorial
+          drafts) starts from THIS product, never the previous one. */}
+      <EditForm key={String(productId)} onSubmit={handleFormSubmit} data={data} />
       {/* AI model-photo phase: generate + approve on-model photos and
           spin frames for this product, below the edit form. */}
       <AiModelPanel
+        key={`ai-${String(productId)}`}
         productId={String(productId)}
         imageURLs={data.imageURLs ?? []}
         images={data.images}
         onApproved={() =>
-          queryClient.invalidateQueries({ queryKey: ["product"] })
+          queryClient.invalidateQueries({ queryKey: ["product", productId] })
         }
       />
       {/* Creative-display phase: manual angle tagging, video, model
@@ -90,6 +98,7 @@ const EditProduct = () => {
           saves through its own route; onSaved refetches the product so
           the gallery above (and the form's image list) stay in sync. */}
       <CreativeDisplayPanel
+        key={`creative-${String(productId)}`}
         productId={String(productId)}
         imageURLs={data.imageURLs ?? []}
         images={data.images}
@@ -99,7 +108,7 @@ const EditProduct = () => {
         completeLookIds={data.completeLookIds}
         editorialBlocks={data.editorialBlocks}
         onSaved={() =>
-          queryClient.invalidateQueries({ queryKey: ["product"] })
+          queryClient.invalidateQueries({ queryKey: ["product", productId] })
         }
       />
     </div>

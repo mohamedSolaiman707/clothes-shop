@@ -218,7 +218,7 @@ const CreativeDisplayPanel = ({
 
   useEffect(() => {
     axios
-      .get("/api/product")
+      .get("/api/product", { params: { view: "picker" } })
       .then((res) => setCatalog(Array.isArray(res.data) ? res.data : []))
       .catch(() => setCatalog([]));
   }, []);

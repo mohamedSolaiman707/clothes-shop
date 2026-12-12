@@ -158,6 +158,60 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const view = searchParams.get("view");
+
+    // Admin-products-fix: the admin table used to download EVERY
+    // product with all variants/productSizes/descriptions and paginate
+    // 5-per-page in the browser — the page got heavier with every
+    // product added. view=admin is admin-only, server-paginated,
+    // searchable, and selects only the columns the table renders.
+    if (view === "admin") {
+      const unauthorized = await requireAdmin();
+      if (unauthorized) return unauthorized;
+      const page = Math.max(1, Number(searchParams.get("page")) || 1);
+      const pageSize = Math.min(
+        50,
+        Math.max(1, Number(searchParams.get("pageSize")) || 10)
+      );
+      const search = (searchParams.get("search") ?? "").trim();
+      const where = search
+        ? { title: { contains: search, mode: "insensitive" as const } }
+        : undefined;
+      const [total, items] = await Promise.all([
+        db.product.count({ where }),
+        db.product.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            price: true,
+            featured: true,
+            imageURLs: true,
+            category: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+      return NextResponse.json({ items, total, page, pageSize });
+    }
+
+    // Complete-the-look picker: id/title/first images only, capped.
+    if (view === "picker") {
+      const unauthorized = await requireAdmin();
+      if (unauthorized) return unauthorized;
+      const items = await db.product.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        select: { id: true, title: true, imageURLs: true },
+      });
+      return NextResponse.json(items);
+    }
+
     // Design phase: include variants (stock per combination) so storefront
     // product cards can render color dots and the sold-out badge. Additive
     // only — existing consumers (admin tables) ignore the extra field.
