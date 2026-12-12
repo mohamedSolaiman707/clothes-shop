@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
+import type { ReviewStatus } from "@/lib/reviews";
 
 // Reviews phase: admin moderation list. TRUST BOUNDARY: the admin can
 // approve / reject / delete a review but can NEVER edit its stars or
@@ -11,7 +12,11 @@ export async function GET(req: Request) {
   if (unauthorized) return unauthorized;
 
   const status = new URL(req.url).searchParams.get("status");
-  const where =
+  // Validate against the enum's allowed values and type the filter
+  // with the structural mirror of Prisma's ReviewStatus (lib/reviews)
+  // — an untyped { status } widens to string and the real Prisma
+  // client rejects it. Unknown/absent status = no filter (all rows).
+  const where: { status?: ReviewStatus } =
     status === "pending" || status === "approved" || status === "rejected"
       ? { status }
       : {};

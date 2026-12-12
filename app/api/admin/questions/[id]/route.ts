@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
+import type { QuestionStatus } from "@/lib/reviews";
 
 // Q&A phase: answer+publish, reject, or delete one question. Answering
 // requires a non-empty answer; only answered rows show storefront.
@@ -15,7 +16,9 @@ export async function PATCH(
   const body = await req.json().catch(() => null);
   const action = body?.action;
 
-  let data: Record<string, unknown>;
+  // Typed update payload (structural mirror of the Prisma enum) —
+  // Record<string, unknown> is rejected by the real Prisma client.
+  let data: { answer?: string; status: QuestionStatus; answeredAt?: Date };
   if (action === "answer") {
     const answer = typeof body?.answer === "string" ? body.answer.trim() : "";
     if (answer.length < 2) {

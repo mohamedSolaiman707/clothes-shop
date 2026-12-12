@@ -7,6 +7,7 @@ import {
   fulfillmentStatus,
   isFulfillmentStatus,
   isOrderPaid,
+  type OrderStatus,
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 
@@ -24,7 +25,12 @@ export async function GET(req: Request) {
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
 
-  const where: Record<string, unknown> = {};
+  // Typed filter (structural mirror of Prisma's OrderStatus enum) —
+  // Record<string, unknown> is rejected by the real Prisma client.
+  const where: {
+    status?: OrderStatus | { in: OrderStatus[] };
+    createdAt?: { gte?: Date; lt?: Date };
+  } = {};
   if (statusParam && statusParam !== "all" && isFulfillmentStatus(statusParam)) {
     // Display-status filter: pending_confirmation also matches legacy
     // pending_payment rows, preparing also matches legacy paid rows —
