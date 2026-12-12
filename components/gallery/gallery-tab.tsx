@@ -10,6 +10,11 @@ interface GalleryTabProps {
   alt?: string;
   selected: boolean;
   onClick: () => void;
+  /** Thumb-hover phase: Amazon-style preview — hovering (fine pointer
+   *  only, guarded by the parent) switches the main image without a
+   *  click; keyboard focus switches unconditionally (accessibility). */
+  onHover?: () => void;
+  onFocus?: () => void;
   /** Creative-display phase: this thumb is the product-video slide. */
   isVideo?: boolean;
   /** Arabic aria-label, e.g. «الصورة 2» / «فيديو المنتج». */
@@ -27,6 +32,8 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
   alt = "صورة المنتج",
   selected,
   onClick,
+  onHover,
+  onFocus,
   isVideo = false,
   label,
 }) => {
@@ -36,6 +43,8 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
     <button
       type="button"
       onClick={onClick}
+      onMouseEnter={onHover}
+      onFocus={onFocus}
       aria-label={label}
       aria-current={selected ? "true" : undefined}
       className="relative h-16 w-16 shrink-0 lg:h-20 lg:w-20 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"

@@ -71,6 +71,22 @@ const Gallery: React.FC<GalleryProps> = ({
 
   const goTo = (i: number) =>
     setSelectedIndex(count > 0 ? ((i % count) + count) % count : 0);
+
+  // Thumb-hover phase (Amazon behavior): hovering a thumbnail switches
+  // the main image immediately — no click needed. Guarded to devices
+  // with a real hover-capable fine pointer so touch taps keep their
+  // plain click behavior and never double-trigger or stick. Keyboard
+  // focus uses the same path (focus only fires from tabbing/clicking,
+  // both intentional). Photos mode only: spin mode has no thumbnails
+  // and its drag rotation is untouched.
+  const hoverTo = (i: number) => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      goTo(i);
+    }
+  };
   const next = () => goTo(index + 1);
   const prev = () => goTo(index - 1);
 
@@ -235,7 +251,11 @@ const Gallery: React.FC<GalleryProps> = ({
                   <div
                     key={`${slide.kind}-${slide.url}-${i}`}
                     aria-hidden={!activeSlide}
-                    className={`absolute inset-0 ${
+                    // Thumb-hover phase: short crossfade between the
+                    // stacked preloaded slides (same box, so hover
+                    // switching is instant with no flicker or layout
+                    // shift); reduced-motion gets an instant swap.
+                    className={`absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none ${
                       activeSlide
                         ? "z-10 opacity-100"
                         : "pointer-events-none opacity-0"
@@ -359,6 +379,8 @@ const Gallery: React.FC<GalleryProps> = ({
                   alt={alt}
                   selected={i === index}
                   onClick={() => goTo(i)}
+                  onHover={() => hoverTo(i)}
+                  onFocus={() => goTo(i)}
                   isVideo={slide.kind === "video"}
                   label={slideLabel(i)}
                 />

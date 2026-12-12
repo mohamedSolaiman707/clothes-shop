@@ -74,7 +74,11 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             src={`${baseUrl}${secondImage}`}
             alt={data.title}
             fill
-            className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            // Thumb-hover phase: second-image swap only on devices
+            // with a real hover pointer, so touch taps never stick
+            // on the second image. The image is already rendered
+            // (preloaded) behind the first — no flicker, no shift.
+            className="object-cover opacity-0 transition-opacity duration-300 motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
           />
         )}
@@ -107,7 +111,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
 
         {/* Hover CTA bar */}
         <div
-          className={`absolute inset-x-0 bottom-0 z-10 py-2 text-center text-xs font-black sm:py-2.5 sm:text-sm translate-y-full group-hover:translate-y-0 transition-transform duration-200 ${
+          className={`absolute inset-x-0 bottom-0 z-10 py-2 text-center text-xs font-black sm:py-2.5 sm:text-sm translate-y-full [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 transition-transform duration-200 motion-reduce:transition-none ${
             soldOut ? "bg-neutral-500 text-white" : "bg-ink text-paper"
           }`}
         >
