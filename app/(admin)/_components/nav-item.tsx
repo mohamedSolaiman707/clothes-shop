@@ -6,6 +6,7 @@ import CategoryIcon from "@mui/icons-material/Category";
 import GradingIcon from "@mui/icons-material/Grading";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import ArtTrackIcon from "@mui/icons-material/ArtTrack";
 import GroupIcon from "@mui/icons-material/Group";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
@@ -74,6 +75,23 @@ const routes = [
 const NavItem = () => {
   const router = useRouter();
   const pathname = usePathname();
+  // Admin analytics phase: needs-attention badge on the dashboard
+  // link (pending-old + shipped-old + low-stock + featured-out).
+  const [alertCount, setAlertCount] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/alerts")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.count === "number") {
+          setAlertCount(data.count);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   const onClickHandler = (href: string) => {
     router.push(href);
@@ -95,6 +113,11 @@ const NavItem = () => {
         >
           {route.icon}
           {route.label}
+          {route.href === "/admin" && alertCount > 0 && (
+            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
+              {alertCount}
+            </span>
+          )}
         </Button>
       ))}
     </div>

@@ -113,6 +113,8 @@ const TableOrders = () => {
     useState<FulfillmentStatus>("pending_confirmation");
   const [savingPayment, setSavingPayment] = useState(false);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [exportFrom, setExportFrom] = useState("");
+  const [exportTo, setExportTo] = useState("");
   const productsPerPage = 5;
   const queryClient = useQueryClient();
 
@@ -256,6 +258,35 @@ const TableOrders = () => {
             </button>
           );
         })}
+      </div>
+
+      {/* Admin analytics phase: CSV export for shipping companies,
+          respecting the status filter above + optional date range. */}
+      <div className="flex flex-wrap items-end gap-2 mb-4 text-sm">
+        <label className="flex flex-col gap-1">
+          <span className="text-gray-600">من تاريخ</span>
+          <input
+            type="date"
+            value={exportFrom}
+            onChange={(e) => setExportFrom(e.target.value)}
+            className="border rounded px-2 py-1.5 bg-white"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-gray-600">إلى تاريخ</span>
+          <input
+            type="date"
+            value={exportTo}
+            onChange={(e) => setExportTo(e.target.value)}
+            className="border rounded px-2 py-1.5 bg-white"
+          />
+        </label>
+        <a
+          href={`/api/admin/orders/export?status=${statusFilter}${exportFrom ? `&from=${exportFrom}` : ""}${exportTo ? `&to=${exportTo}` : ""}`}
+          className="px-4 py-2 rounded bg-neutral-800 text-white font-medium hover:bg-neutral-700"
+        >
+          تصدير CSV لشركة الشحن
+        </a>
       </div>
 
       <TableContainer component={Paper}>
