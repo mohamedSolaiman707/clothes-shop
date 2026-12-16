@@ -124,6 +124,9 @@ export interface Product {
   garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
   /** Fit-simple: "small" | "true" | "large" (null/absent = true). */
   fitDeviation?: string | null;
+  /** Smart-admin: admin-approved SEO copy (null/absent = fallback). */
+  seoTitle?: string | null;
+  seoDescription?: string | null;
   /** Fit-simple: brand weight calibration, attached by product-detail
    *  reads only (null/absent = admin has not calibrated yet). */
   fitCalibration?: import("@/lib/fit-engine").BrandCalibrationEntry[] | null;

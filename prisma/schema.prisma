@@ -93,6 +93,11 @@ model Product {
   // weight kg) lives once in StoreSetting key "fit_brand_calibration"
   // as JSON; no admin ever has to measure a garment.
   fitDeviation        String?
+  // Smart-admin phase (additive/optional): admin-approved SEO copy
+  // from «اكتبلي الوصف» (fact-only template, reviewed before save).
+  // Null = product page falls back to title/description metadata.
+  seoTitle            String?
+  seoDescription      String?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of

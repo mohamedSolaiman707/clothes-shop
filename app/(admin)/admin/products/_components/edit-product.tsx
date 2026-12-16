@@ -6,6 +6,7 @@ import EditForm from "./edit-form";
 import AiModelPanel from "./ai-model-panel";
 import CreativeDisplayPanel from "./creative-display-panel";
 import FitMeasurementsPanel from "./fit-measurements-panel";
+import AutoCopyPanel from "./auto-copy-panel";
 import Spinner from "@/components/Spinner";
 import toast from "react-hot-toast";
 
@@ -41,6 +42,8 @@ export type createData = {
   fabricStretch?: string | null;
   garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
   fitDeviation?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 };
 const EditProduct = () => {
   const params = useParams();
@@ -139,6 +142,32 @@ const EditProduct = () => {
         fabricStretch={data.fabricStretch}
         fitDeviation={data.fitDeviation}
         garmentMeasurements={data.garmentMeasurements}
+        onSaved={() =>
+          queryClient.invalidateQueries({ queryKey: ["product", productId] })
+        }
+      />
+      {/* Smart-admin: fact-only auto copy, admin approves per field. */}
+      <AutoCopyPanel
+        key={`copy-${String(productId)}`}
+        productId={String(productId)}
+        title={data.title}
+        category={data.category}
+        colors={data.colors}
+        sizes={Array.from(
+          new Set(
+            (data.variants ?? [])
+              .map((v) => v.size?.name ?? "")
+              .map((n) => n.trim())
+              .filter(Boolean)
+          )
+        )}
+        price={data.price}
+        description={data.description}
+        seoTitle={data.seoTitle}
+        seoDescription={data.seoDescription}
+        fitType={data.fitType}
+        fabricStretch={data.fabricStretch}
+        fitDeviation={data.fitDeviation}
         onSaved={() =>
           queryClient.invalidateQueries({ queryKey: ["product", productId] })
         }

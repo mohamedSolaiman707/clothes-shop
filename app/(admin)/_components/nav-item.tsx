@@ -16,6 +16,7 @@ import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import StarRateIcon from "@mui/icons-material/StarRate";
 import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import InventoryIcon from "@mui/icons-material/Inventory";
 
 const routes = [
   {
@@ -79,6 +80,11 @@ const routes = [
     href: `/admin/recovery`,
   },
   {
+    label: "المخزون الذكي",
+    icon: <InventoryIcon className="h-4 w-4 me-2" />,
+    href: `/admin/smart-admin`,
+  },
+  {
     label: "الشحن",
     icon: <LocalShippingIcon className="h-4 w-4 me-2" />,
     href: `/admin/shipping`,
@@ -98,6 +104,8 @@ const NavItem = () => {
   const [alertCount, setAlertCount] = useState(0);
   // Smart-recovery phase: ready-to-send opportunities badge.
   const [recoveryCount, setRecoveryCount] = useState(0);
+  // Smart-admin phase: urgent reorder badge.
+  const [urgentCount, setUrgentCount] = useState(0);
   useEffect(() => {
     let cancelled = false;
     fetch("/api/admin/recovery?summary=1")
@@ -105,6 +113,14 @@ const NavItem = () => {
       .then((data) => {
         if (!cancelled && data && typeof data.counts?.total === "number") {
           setRecoveryCount(data.counts.total);
+        }
+      })
+      .catch(() => {});
+    fetch("/api/admin/smart-admin?summary=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.urgentCount === "number") {
+          setUrgentCount(data.urgentCount);
         }
       })
       .catch(() => {});
@@ -144,6 +160,11 @@ const NavItem = () => {
           {route.href === "/admin/recovery" && recoveryCount > 0 && (
             <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
               {recoveryCount}
+            </span>
+          )}
+          {route.href === "/admin/smart-admin" && urgentCount > 0 && (
+            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
+              {urgentCount}
             </span>
           )}
           {route.href === "/admin" && alertCount > 0 && (

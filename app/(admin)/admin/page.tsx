@@ -11,6 +11,7 @@ import {
   SHIPPED_ALERT_DAYS,
 } from "@/lib/analytics-server";
 import { FULFILLMENT_STATUS_LABELS } from "@/lib/order-status";
+import { getSmartAdminDataServer } from "@/lib/smart-admin-server";
 
 // Admin analytics phase: the owner dashboard — every number from
 // real orders only (definitions in lib/analytics.ts), honest empty
@@ -76,9 +77,10 @@ export default async function AdminPage({
   searchParams: Promise<{ period?: string }>;
 }) {
   const period = parsePeriod((await searchParams).period);
-  const [data, alerts] = await Promise.all([
+  const [data, alerts, smart] = await Promise.all([
     getDashboardData(period),
     getAdminAlerts(),
+    getSmartAdminDataServer().catch(() => null),
   ]);
   const m = data.metrics;
   const maxGross = Math.max(1, ...data.chart.map((d) => d.gross));
@@ -139,6 +141,29 @@ export default async function AdminPage({
           hint="تنبيهات تحت في الصفحة"
         />
       </div>
+
+      {smart && (smart.urgentCount > 0 || smart.missingCopy.length > 0) && (
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 mt-4">
+          {smart.urgentCount > 0 && (
+            <Link href="/admin/smart-admin" className="block">
+              <Kpi
+                title="المخزون الذكي — اطلب دلوقتي"
+                value={`${smart.urgentCount} منتج`}
+                hint="هيخلص قبل ما التوريد يوصل — دوس للتفاصيل والطلبية"
+              />
+            </Link>
+          )}
+          {smart.missingCopy.length > 0 && (
+            <Link href="/admin/smart-admin" className="block">
+              <Kpi
+                title="منتجات ناقصها وصف"
+                value={`${smart.missingCopy.length} منتج`}
+                hint="الوصف جاهز للمراجعة والاعتماد بضغطة"
+              />
+            </Link>
+          )}
+        </div>
+      )}
 
       <Section
         title={`المبيعات اليومية${data.chartCappedTo30 ? " (آخر 30 يوم)" : ""}`}

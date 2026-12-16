@@ -49,8 +49,9 @@ export async function generateMetadata({
   }
 
   return buildMetadata({
-    title: product.title,
-    description: productMetaDescription(product),
+    // Smart-admin: admin-approved SEO copy wins when present.
+    title: product.seoTitle?.trim() || product.title,
+    description: product.seoDescription?.trim() || productMetaDescription(product),
     path: productCanonicalPath(product.id),
     image: product.imageURLs?.[0] ?? null,
   });
