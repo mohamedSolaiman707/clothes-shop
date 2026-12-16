@@ -5,7 +5,7 @@
 // The shopper sees the hero piece WITH 2–3 complementary pieces as one
 // pictured outfit, each with its own size (fit-engine recommended
 // when a profile is saved) and an include/exclude checkbox, a live
-// combined total, and one «ضيف اللوك كله للسلة» button — the Zara /
+// combined total, and one «إضافة اللوك كله للسلة» button — the Zara /
 // Amazon pattern, honestly: suggestions are manual owner picks when
 // set, otherwise conservative auto complements ranked by real sales
 // (lib/complete-look), scarcity text only from real stock, no fake
@@ -249,8 +249,8 @@ const CompleteLook = ({
         </h2>
         <p className="mt-2 text-sm font-bold text-neutral-500">
           {source === "manual"
-            ? "قطع مختارة تكمل إطلالتك مع المنتج ده — شيل أي قطعة مش عايزها"
-            : "قطع تكمل إطلالتك مع المنتج ده — شيل أي قطعة مش عايزها"}
+            ? "قطع مختارة تكمل الإطلالة مع المنتج ده — إلغاء أي قطعة غير مطلوبة متاح"
+            : "قطع تكمل الإطلالة مع المنتج ده — إلغاء أي قطعة غير مطلوبة متاح"}
         </p>
       </div>
 
@@ -296,7 +296,7 @@ const CompleteLook = ({
           disabled={includedCount === 0}
           className="flex h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-6 text-base font-black text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
         >
-          ضيف اللوك كله للسلة
+          إضافة اللوك كله للسلة
           <ShoppingCart size={19} aria-hidden />
         </button>
       </div>

@@ -13,6 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), "review-fixes-"));
 async function loadLib(name) {
   let source = readFileSync(join(root, "lib", `${name}.ts`), "utf8");
   source = source.split('"./checkout"').join('"./checkout.mjs"');
+  source = source.split('"@/lib/governorates"').join('"./governorates.mjs"');
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
   });
@@ -26,6 +27,8 @@ const look = await loadLib("complete-look");
 const search = await loadLib("smart-search");
 await loadLib("checkout");
 const recovery = await loadLib("smart-recovery");
+await loadLib("governorates");
+const shipping = await loadLib("shipping");
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -84,6 +87,37 @@ check("recovery fresh", !recovery.isRecoveryExpired(new Date("2026-12-10T12:00:0
 check("recovery 14d edge fresh", !recovery.isRecoveryExpired(new Date("2026-12-02T12:00:00Z"), now));
 check("recovery expired", recovery.isRecoveryExpired(new Date("2026-11-20T12:00:00Z"), now));
 check("recovery bad date expired", recovery.isRecoveryExpired("nope", now));
+
+// Round 2: delivery estimate units + Arabic pluralization.
+check("delivery 1 يوم", shipping.formatDeliveryEstimate("1") === "1 يوم");
+check("delivery 2 يومين", shipping.formatDeliveryEstimate("2") === "2 يومين");
+check("delivery 3 أيام", shipping.formatDeliveryEstimate("3") === "3 أيام");
+check("delivery range 2-5 أيام", shipping.formatDeliveryEstimate("2-5") === "2-5 أيام");
+check("delivery 14 يوم", shipping.formatDeliveryEstimate("14") === "14 يوم");
+check("delivery text untouched", shipping.formatDeliveryEstimate("3 أيام عمل") === "3 أيام عمل");
+check("delivery empty", shipping.formatDeliveryEstimate("") === "");
+
+// Round 2: underwear excluded from intent search unless explicit.
+const summerCatalog = [
+  { id: "boxer", title: "بكسر شورت رجالي قطن", category: "بكسرات", variants: [{ color: "أسود", stock: 5 }] },
+  { id: "tee", title: "تيشيرت قطن صيفي", category: "تيشيرتات", variants: [{ color: "أبيض", stock: 5 }] },
+];
+const summer = search.smartSearch(summerCatalog, "حاجه للصيف");
+check("summer excludes boxer", !summer.results.some((r) => r.id === "boxer"));
+check("summer includes tee", summer.results.some((r) => r.id === "tee"));
+const explicit = search.smartSearch(summerCatalog, "بوكسر");
+check("explicit boxer search works", explicit.results.some((r) => r.id === "boxer"));
+check("isUnderwearProduct", search.isUnderwearProduct(summerCatalog[0]) && !search.isUnderwearProduct(summerCatalog[1]));
+
+// Round 2: sold-out dropped from strong results when in-stock exists,
+// shown honestly when everything matching is out.
+check("sold-out dropped when in-stock strong", res.results.length === 1 && res.results[0].id === "in");
+const allOut = search.smartSearch([products[0]], "تيشرت اسود");
+check("all sold-out still shown", allOut.results.length === 1);
+
+// Round 2: saved fit profile values validate as-is (prefilled state).
+const saved = fit.validateFitProfile({ mode: "height_weight", preference: "exact", heightCm: 165, weightKg: 60 });
+check("saved profile validates", saved.ok && saved.profile.heightCm === 165 && saved.profile.weightKg === 60);
 
 console.log(`review-fixes: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

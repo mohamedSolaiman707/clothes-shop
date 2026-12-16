@@ -66,11 +66,11 @@ export function validateExchangeRequestInput(
   const orderItemId =
     typeof raw.orderItemId === "string" ? raw.orderItemId.trim() : "";
   if (!orderItemId || orderItemId.length > 64) {
-    return { ok: false, error: "اختار القطعة اللي عايز تبدّل مقاسها." };
+    return { ok: false, error: "القطعة المطلوب تبديل مقاسها مطلوبة." };
   }
   const toSize = typeof raw.toSize === "string" ? raw.toSize.trim() : "";
   if (!toSize || toSize.length > 20) {
-    return { ok: false, error: "اختار المقاس اللي عايز تبدّل ليه." };
+    return { ok: false, error: "المقاس المطلوب التبديل ليه مطلوب." };
   }
   const noteRaw = typeof raw.note === "string" ? raw.note.trim() : "";
   if (noteRaw.length > 500) {

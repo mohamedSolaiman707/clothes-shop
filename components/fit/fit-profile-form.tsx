@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   BODY_SHAPE_LABELS,
@@ -81,7 +81,7 @@ export interface FitProfileFormProps {
 export default function FitProfileForm({
   initial,
   sizeOptions = [],
-  submitLabel = "احسبي مقاسي",
+  submitLabel = "حساب المقاس",
   showSaveToggle = false,
   onSubmit,
 }: FitProfileFormProps) {
@@ -121,6 +121,27 @@ export default function FitProfileForm({
   );
   const [save, setSave] = useState(true);
   const [errors, setErrors] = useState<FitProfileFieldErrors>({});
+  // Review-fixes-2: saved profile may hydrate after mount (guest
+  // localStorage / account fetch). Displayed values must equal state,
+  // so sync once when initial arrives — unless typing already began.
+  const dirtyRef = useRef(false);
+  const initialKey = initial ? JSON.stringify(initial) : "";
+  useEffect(() => {
+    if (!initial || dirtyRef.current) return;
+    setMode(initial.mode);
+    setHeightCm(initial.heightCm ? String(initial.heightCm) : "");
+    setWeightKg(initial.weightKg ? String(initial.weightKg) : "");
+    setUsualSize(initial.usualSize ?? "");
+    setUsualFit(initial.usualFit ?? "");
+    setBodyShape(initial.bodyShape ?? "");
+    setAgeYears(initial.ageYears ? String(initial.ageYears) : "");
+    setKidHeightCm(initial.kidHeightCm ? String(initial.kidHeightCm) : "");
+    setChestCircCm(initial.chestCircCm ? String(initial.chestCircCm) : "");
+    setWaistCircCm(initial.waistCircCm ? String(initial.waistCircCm) : "");
+    setMoreAccuracyOpen(Boolean(initial.chestCircCm || initial.waistCircCm));
+    setPreference(initial.preference ?? "exact");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialKey]);
 
   const usualSizeOptions = Array.from(
     new Set([...sizeOptions, ...COMMON_SIZES].map((s) => s.trim()).filter(Boolean))
@@ -159,7 +180,7 @@ export default function FitProfileForm({
     ) : null;
 
   return (
-    <div>
+    <div onChange={() => { dirtyRef.current = true; }} onClick={() => { dirtyRef.current = true; }}>
       {/* Path tabs */}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="طريقة حساب المقاس">
         {MODES.map((item) => (
@@ -187,7 +208,7 @@ export default function FitProfileForm({
                 id="fitHeight"
                 inputMode="numeric"
                 dir="ltr"
-                placeholder="165"
+                placeholder="مثال: 165"
                 className={`${inputClass(errors.heightCm)} text-left`}
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
@@ -202,7 +223,7 @@ export default function FitProfileForm({
                 id="fitWeight"
                 inputMode="numeric"
                 dir="ltr"
-                placeholder="60"
+                placeholder="مثال: 60"
                 className={`${inputClass(errors.weightKg)} text-left`}
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value.replace(/[^\d.]/g, ""))}
@@ -220,14 +241,13 @@ export default function FitProfileForm({
               onClick={() => setMoreAccuracyOpen((value) => !value)}
               className="text-sm font-black text-brand underline decoration-2 underline-offset-4"
             >
-              عايز دقة أعلى؟ {moreAccuracyOpen ? "▴" : "▾"}
+              دقة أعلى (اختياري) {moreAccuracyOpen ? "▴" : "▾"}
             </button>
             {moreAccuracyOpen ? (
               <div className="mt-3">
                 <p className="mb-3 text-sm font-semibold leading-relaxed text-neutral-600">
-                  لو تعرفي محيط صدرك ووسطك بالمازورة اكتبيهم — الترشيح
-                  هيبقى أدق. مش عارفهم؟ سيبهم فاضيين، الطول والوزن
-                  كفاية.
+                  إدخال محيط الصدر والوسط بالمازورة بيخلي الترشيح أدق.
+                  الحقلين اختياريين، والطول والوزن كفاية.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -238,7 +258,7 @@ export default function FitProfileForm({
                       id="fitChest"
                       inputMode="numeric"
                       dir="ltr"
-                      placeholder="92"
+                      placeholder="مثال: 92"
                       className={`${inputClass(errors.chestCircCm)} text-left`}
                       value={chestCircCm}
                       onChange={(e) =>
@@ -255,7 +275,7 @@ export default function FitProfileForm({
                       id="fitWaist"
                       inputMode="numeric"
                       dir="ltr"
-                      placeholder="74"
+                      placeholder="مثال: 74"
                       className={`${inputClass(errors.waistCircCm)} text-left`}
                       value={waistCircCm}
                       onChange={(e) =>
@@ -289,7 +309,7 @@ export default function FitProfileForm({
             </div>
             {errorLine(errors.usualSize)}
             <span className="mb-2 mt-4 block text-sm font-black">
-              والمقاس ده بيبقى عليك إزاي؟
+              والمقاس ده بيبقى إزاي؟
             </span>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(USUAL_FIT_LABELS) as UsualFit[]).map((fit) => (
@@ -310,7 +330,7 @@ export default function FitProfileForm({
         {mode === "body_shape" ? (
           <div>
             <span className="mb-2 block text-sm font-black">
-              اختار الشكل الأقرب ليك — من غير أرقام خالص
+              الشكل الأقرب — من غير أرقام خالص
             </span>
             <div className="grid grid-cols-4 gap-2">
               {SHAPES.map((shape) => (
@@ -346,7 +366,7 @@ export default function FitProfileForm({
                 id="fitKidAge"
                 inputMode="numeric"
                 dir="ltr"
-                placeholder="7"
+                placeholder="مثال: 7"
                 className={`${inputClass(errors.ageYears)} text-left`}
                 value={ageYears}
                 onChange={(e) => setAgeYears(e.target.value.replace(/[^\d.]/g, ""))}
@@ -361,7 +381,7 @@ export default function FitProfileForm({
                 id="fitKidHeight"
                 inputMode="numeric"
                 dir="ltr"
-                placeholder="122"
+                placeholder="مثال: 122"
                 className={`${inputClass(errors.kidHeightCm)} text-left`}
                 value={kidHeightCm}
                 onChange={(e) => setKidHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
@@ -374,7 +394,7 @@ export default function FitProfileForm({
 
       {/* Fit preference */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-black">بتحبي المقاس:</span>
+        <span className="text-sm font-black">تفضيل المقاس:</span>
         {(Object.keys(FIT_PREFERENCE_LABELS) as FitPreference[]).map((pref) => (
           <button
             key={pref}
@@ -397,8 +417,8 @@ export default function FitProfileForm({
             className="mt-0.5 h-5 w-5 accent-[#FF4D00]"
           />
           <span>
-            احفظ بياناتي عشان نرشّحلك مقاسك على طول في كل منتج — تقدر
-            تعدّلها أو تمسحها في أي وقت من «بياناتي».
+            حفظ البيانات لترشيح المقاس في كل منتج — التعديل أو المسح
+            متاح في أي وقت من «بياناتي».
           </span>
         </label>
       ) : null}

@@ -102,8 +102,8 @@ export default function FitProfileSection() {
       </h2>
       <p className="mt-2 font-semibold text-neutral-600">
         {profile
-          ? "دي البيانات اللي بنرشّحلك بيها مقاسك في كل منتج. عدّلها أو امسحها في أي وقت."
-          : "احفظ بيانات مقاسك مرة واحدة وهنرشّحلك المقاس الأنسب في كل منتج — البيانات اختيارية وتقدر تمسحيها في أي وقت."}
+          ? "دي البيانات اللي بنرشّح بيها المقاس في كل منتج. التعديل أو المسح متاح في أي وقت."
+          : "حفظ بيانات المقاس مرة واحدة لترشيح المقاس الأنسب في كل منتج — البيانات اختيارية والمسح متاح في أي وقت."}
         {!isSignedIn
           ? " وانتِ كزائرة، البيانات بتتحفظ على جهازك بس."
           : ""}
@@ -122,7 +122,7 @@ export default function FitProfileSection() {
               className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-ink px-5 font-black text-paper shadow-hard transition hover:bg-brand hover:text-white disabled:opacity-60"
             >
               <Pencil size={16} aria-hidden />
-              تعديل بياناتي
+              تعديل البيانات
             </button>
             <button
               type="button"
@@ -131,7 +131,7 @@ export default function FitProfileSection() {
               className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-white px-5 font-black shadow-hard transition hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
             >
               <Trash2 size={16} aria-hidden />
-              حذف بياناتي نهائيًا
+              حذف البيانات نهائيًا
             </button>
           </div>
         </div>
@@ -140,7 +140,7 @@ export default function FitProfileSection() {
           <FitProfileForm
             key={editing ? "edit" : "new"}
             initial={editing ? profile : null}
-            submitLabel={busy ? "جاري الحفظ…" : "حفظ بيانات مقاسي"}
+            submitLabel={busy ? "جاري الحفظ…" : "حفظ بيانات المقاس"}
             onSubmit={(next) => void save(next)}
           />
           {editing ? (

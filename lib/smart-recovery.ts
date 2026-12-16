@@ -182,7 +182,7 @@ export function priceDropPercent(priceAtAdd: number, currentPrice: number): numb
 
 // ---------- Messages (polite Egyptian Arabic, honest, opt-out line) ----------
 
-const OPT_OUT_LINE = "لو مش عايز توصلك تنبيهات مننا تاني، رد بـ «إيقاف» وهنوقفها فورًا.";
+const OPT_OUT_LINE = "لإيقاف التنبيهات نهائيًا، الرد بـ «إيقاف» وهنوقفها فورًا.";
 
 function firstName(name?: string | null): string {
   const clean = (name ?? "").trim().split(/\s+/)[0];
@@ -209,7 +209,7 @@ export function buildCartRecoveryMessage(input: {
     `لاحظنا إن سلة الشراء اتسابت من غير إتمام الطلب، فحفظناها زي ما هي:`,
     items,
     `الإجمالي قبل الشحن: ${input.subtotal.toLocaleString("ar-EG")} ج.م`,
-    `تقدر تكمّل طلبك من هنا في دقيقة: ${input.recoveryUrl}`,
+    `إكمال الطلب من هنا في دقيقة: ${input.recoveryUrl}`,
     `والدفع عند الاستلام زي ما هو. لو محتاج أي مساعدة في المقاس أو الطلب، رد علينا هنا.`,
     OPT_OUT_LINE,
   ].join("\n");

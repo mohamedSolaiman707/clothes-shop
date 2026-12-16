@@ -336,7 +336,13 @@ export function smartSearch<T extends SearchableProduct>(
     }
   }
   const intent = parseIntent(query, Array.from(vocab));
-  const scored = products
+  // Review-fixes-2: underwear never surfaces for season/intent
+  // searches («حاجه للصيف») — only when explicitly asked for.
+  const wantsUnderwear = intent.concepts.some((c) => c.id === "underwear");
+  const pool = wantsUnderwear
+    ? products
+    : products.filter((product) => !isUnderwearProduct(product));
+  const scored = pool
     .map((product) => ({ product, score: scoreProduct(product, intent) }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => {
@@ -352,7 +358,10 @@ export function smartSearch<T extends SearchableProduct>(
   const strong = scored.filter((e) => e.score >= Math.max(20, maxScore * 0.65));
 
   if (strong.length > 0) {
-    return { results: strong.map((e) => e.product), intent, relaxed: false };
+    // Sold-out below ALL in-stock; shown only when nothing in stock.
+    const inStock = strong.filter((e) => !isSoldOut(e.product));
+    const chosen = inStock.length > 0 ? inStock : strong;
+    return { results: chosen.map((e) => e.product), intent, relaxed: false };
   }
   // Closest matches: anything with a real partial match, best first.
   return {
@@ -395,6 +404,14 @@ export function searchSuggestions(
     if (out.length >= limit) break;
   }
   return out;
+}
+
+const UNDERWEAR_TERMS = ["بوكسر", "بكسر", "اندر", "ملابس داخليه", "داخلي", "boxer", "underwear", "brief"].map(normalizeArabic);
+
+/** Underwear by title/category (excluded unless explicitly searched). */
+export function isUnderwearProduct(product: SearchableProduct): boolean {
+  const text = normalizeArabic(`${product.title} ${product.category ?? ""}`);
+  return UNDERWEAR_TERMS.some((term) => text.includes(term));
 }
 
 /** Sold out everywhere (legacy no-variant products count as available). */

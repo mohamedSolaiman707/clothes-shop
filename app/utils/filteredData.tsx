@@ -1,7 +1,7 @@
 import { Product } from "@/types";
 import { compareByRating, passesRatingFilter } from "@/lib/reviews";
 import { compareByBestSelling } from "@/lib/best-selling";
-import { smartSearch } from "@/lib/smart-search";
+import { smartSearch, isSoldOut } from "@/lib/smart-search";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -97,6 +97,11 @@ const filteredData = (params: any, data: Product[]) => {
     } else {
       result = results;
     }
+    // Sold-out always below in-stock, even under an explicit sort.
+    result = [
+      ...result.filter((product) => !isSoldOut(product as any)),
+      ...result.filter((product) => isSoldOut(product as any)),
+    ];
   }
 
   return result;

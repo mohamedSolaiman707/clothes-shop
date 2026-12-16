@@ -19,7 +19,7 @@ import {
 } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
 
-// Fit Engine phase: «مش متأكد من مقاسك؟» card above the size
+// Fit Engine phase: «المقاس المناسب؟» card above the size
 // selector. A saved profile (account or guest localStorage) auto-
 // recommends on every product; otherwise the shopper picks a path
 // (height/weight, usual size, body shape, kids) and may save it.
@@ -148,11 +148,11 @@ export default function FitFinderCard({
           <Ruler size={20} strokeWidth={2.6} aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-black">مش متأكد من مقاسك؟</span>
+          <span className="block font-black">المقاس المناسب؟</span>
           <span className="block text-sm font-bold text-neutral-600">
             {recommendation
               ? `مقاسك المرشّح: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
-              : "جاوب سؤالين وهنقولك المقاس الأنسب في القطعة دي"}
+              : "سؤالين بس لترشيح المقاس الأنسب في القطعة دي"}
           </span>
         </span>
         <ChevronDown
@@ -180,7 +180,7 @@ export default function FitFinderCard({
                 onClick={() => onRecommend(recommendation.size)}
                 className="border-2 border-ink bg-brand px-3 py-1 text-sm font-black text-white shadow-hard"
               >
-                اختار مقاس {recommendation.size}
+                اختيار مقاس {recommendation.size}
               </button>
             ) : null}
           </div>
@@ -217,7 +217,7 @@ export default function FitFinderCard({
           ) : null}
           {recommendation.alternativeSize ? (
             <p className="mt-2 text-sm font-bold text-neutral-700">
-              لو التفضيل أوسع/أضيق شوية، جرّب{" "}
+              لو التفضيل أوسع/أضيق شوية، البديل هو{" "}
               <button
                 type="button"
                 onClick={() => onRecommend(recommendation.alternativeSize!)}
@@ -250,7 +250,7 @@ export default function FitFinderCard({
                 className="inline-flex items-center gap-1 font-black text-brand underline decoration-2 underline-offset-4"
               >
                 <Pencil size={14} aria-hidden />
-                عدّل بياناتي
+                تعديل البيانات
               </button>
               <button
                 type="button"
@@ -258,7 +258,7 @@ export default function FitFinderCard({
                 className="inline-flex items-center gap-1 font-black text-neutral-500 underline decoration-2 underline-offset-4 hover:text-red-600"
               >
                 <Trash2 size={14} aria-hidden />
-                امسح بياناتي
+                مسح البيانات
               </button>
             </div>
           ) : null}
@@ -271,13 +271,13 @@ export default function FitFinderCard({
             key={editing ? "edit" : "new"}
             initial={editing ? profile : null}
             sizeOptions={garment.sizes}
-            submitLabel={editing ? "احفظ واحسب من جديد" : "احسب مقاسي"}
+            submitLabel={editing ? "حفظ وحساب من جديد" : "حساب المقاس"}
             showSaveToggle
             onSubmit={handleSubmit}
           />
           <p className="mt-3 text-xs font-semibold text-neutral-500">
-            بياناتك اختيارية وبتتستخدم بس عشان نرشّحلك المقاس — تقدر
-            تمسحها في أي وقت، ومش بتتشارك مع حد.
+            البيانات اختيارية وبتتستخدم بس لترشيح المقاس — المسح متاح
+            في أي وقت، ومش بتتشارك مع حد.
           </p>
         </div>
       ) : null}

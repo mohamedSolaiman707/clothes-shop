@@ -127,12 +127,27 @@ export type ShippingConfig = {
   freeShippingThreshold: number;
 };
 
+/** Arabic day plural: 1 يوم، 2 يومين، 3-10 أيام، 11+ يوم. */
+export function arabicDaysUnit(n: number): string {
+  if (n === 1) return "يوم";
+  if (n === 2) return "يومين";
+  if (n >= 3 && n <= 10) return "أيام";
+  return "يوم";
+}
+
+const toLatinDigits = (text: string) =>
+  text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
+
 /** Display estimate with a unit: bare «3» / «2-5» become «3 أيام». */
 export function formatDeliveryEstimate(raw: string | null | undefined): string {
   const text = String(raw ?? "").trim();
   if (!text) return "";
-  if (/^[0-9\u0660-\u0669]+(\s*[-–—]\s*[0-9\u0660-\u0669]+)?$/.test(text)) {
-    return `${text} أيام`;
+  const bare = text.match(
+    /^([0-9\u0660-\u0669]+)(\s*[-–—]\s*([0-9\u0660-\u0669]+))?$/
+  );
+  if (bare) {
+    const last = Number(toLatinDigits(bare[3] ?? bare[1]));
+    return `${text} ${arabicDaysUnit(last)}`;
   }
   return text;
 }

@@ -29,6 +29,7 @@ import {
   findVariant,
 } from "@/lib/variants";
 import { formatPrice } from "@/lib/format";
+import { formatDeliveryEstimate } from "@/lib/shipping";
 import { colorHex } from "@/lib/color-map";
 import { stockLevel } from "@/lib/storefront-display";
 import SizeGuideModal from "./size-guide-modal";
@@ -366,7 +367,7 @@ const Info: React.FC<InfoProps> = ({
       {shippingEstimates.length > 0 ? (
         <span className="block w-full text-neutral-500">
           {`مدة التوصيل التقديرية: ${shippingEstimates
-            .map((item) => `${item.zoneName}: ${item.estimate}`)
+            .map((item) => `${item.zoneName}: ${formatDeliveryEstimate(item.estimate)}`)
             .join(" • ")}`}
         </span>
       ) : null}

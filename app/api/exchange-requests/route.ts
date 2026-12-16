@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const orderItemId = searchParams.get("orderItemId") ?? "";
   if (!orderItemId) {
     return NextResponse.json(
-      { error: "اختار القطعة اللي عايز تبدّل مقاسها." },
+      { error: "القطعة المطلوب تبديل مقاسها مطلوبة." },
       { status: 400 }
     );
   }

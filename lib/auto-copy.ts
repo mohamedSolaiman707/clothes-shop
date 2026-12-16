@@ -111,7 +111,7 @@ export function generateCopy(facts: CopyFacts): GeneratedCopy {
   const fabricPrompt = prompts[0];
 
   const sizeHelp = pick(facts.id + "s", [
-    "مش متأكد من مقاسك؟ استخدم مساعد المقاس في الصفحة وهيقولك مقاسك على طول.",
+    "المقاس المناسب؟ مساعد المقاس في الصفحة بيرشّح المقاس على طول.",
     "محتار في المقاس؟ مساعد المقاس عندنا بيحسبهولك من طولك ووزنك.",
   ]);
 

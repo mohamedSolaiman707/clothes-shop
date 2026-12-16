@@ -142,7 +142,7 @@ export interface FitProfile {
   usualSize?: string;
   usualFit?: UsualFit;
   bodyShape?: BodyShape;
-  /** Optional real body circumferences (cm) — «عايز دقة أعلى؟». */
+  /** Optional real body circumferences (cm) — «دقة أعلى (اختياري)». */
   chestCircCm?: number;
   waistCircCm?: number;
   /** Kids path. */
@@ -260,7 +260,7 @@ export function validateFitProfile(input: unknown):
   const fieldErrors: FitProfileFieldErrors = {};
 
   const mode = raw.mode as FitProfileMode;
-  if (!MODES.includes(mode)) fieldErrors.mode = "اختار طريقة الحساب الأول.";
+  if (!MODES.includes(mode)) fieldErrors.mode = "طريقة الحساب مطلوبة الأول.";
 
   const preference: FitPreference =
     raw.preference === "loose" ? "loose" : "exact";
@@ -269,7 +269,7 @@ export function validateFitProfile(input: unknown):
     raw.preference !== "exact" &&
     raw.preference !== "loose"
   ) {
-    fieldErrors.preference = "اختار تفضيل المقاس مظبوط ولا واسع.";
+    fieldErrors.preference = "تفضيل المقاس مطلوب: مظبوط ولا واسع.";
   }
 
   const profile: FitProfile = { mode, preference };
@@ -278,15 +278,15 @@ export function validateFitProfile(input: unknown):
     const heightCm = numInRange(raw.heightCm, 120, 220);
     const weightKg = numInRange(raw.weightKg, 35, 220);
     if (heightCm === undefined)
-      fieldErrors.heightCm = "اكتبي طولك بالسم (من 120 لـ220).";
+      fieldErrors.heightCm = "الطول بالسم مطلوب (من 120 لـ220).";
     else profile.heightCm = heightCm;
     if (weightKg === undefined)
-      fieldErrors.weightKg = "اكتبي وزنك بالكيلو (من 35 لـ220).";
+      fieldErrors.weightKg = "الوزن بالكيلو مطلوب (من 35 لـ220).";
     else profile.weightKg = weightKg;
   } else if (mode === "usual_size") {
     const usualSize =
       typeof raw.usualSize === "string" ? raw.usualSize.trim().slice(0, 20) : "";
-    if (!usualSize) fieldErrors.usualSize = "اختار مقاسك المعتاد.";
+    if (!usualSize) fieldErrors.usualSize = "المقاس المعتاد مطلوب.";
     else profile.usualSize = usualSize;
     if (
       raw.usualFit !== "exact" &&
@@ -304,7 +304,7 @@ export function validateFitProfile(input: unknown):
       raw.bodyShape !== "curvy" &&
       raw.bodyShape !== "full"
     ) {
-      fieldErrors.bodyShape = "اختار الشكل الأقرب ليك.";
+      fieldErrors.bodyShape = "الشكل الأقرب مطلوب.";
     } else {
       profile.bodyShape = raw.bodyShape;
     }
@@ -312,25 +312,25 @@ export function validateFitProfile(input: unknown):
     const ageYears = numInRange(raw.ageYears, 1, 16);
     const kidHeightCm = numInRange(raw.kidHeightCm, 70, 185);
     if (ageYears === undefined)
-      fieldErrors.ageYears = "اكتبي عمر الطفل بالسنين (من 1 لـ16).";
+      fieldErrors.ageYears = "عمر الطفل بالسنين مطلوب (من 1 لـ16).";
     else profile.ageYears = ageYears;
     if (kidHeightCm === undefined)
-      fieldErrors.kidHeightCm = "اكتبي طول الطفل بالسم (من 70 لـ185).";
+      fieldErrors.kidHeightCm = "طول الطفل بالسم مطلوب (من 70 لـ185).";
     else profile.kidHeightCm = kidHeightCm;
   }
 
-  // Optional real circumferences («عايز دقة أعلى؟») — validated when
+  // Optional real circumferences («دقة أعلى (اختياري)») — validated when
   // present, never required.
   if (raw.chestCircCm !== undefined && raw.chestCircCm !== null && raw.chestCircCm !== "") {
     const chestCircCm = numInRange(raw.chestCircCm, 60, 170);
     if (chestCircCm === undefined)
-      fieldErrors.chestCircCm = "محيط الصدر لازم يكون رقم من 60 لـ170 سم، أو سيبيه فاضي.";
+      fieldErrors.chestCircCm = "محيط الصدر لازم يكون رقم من 60 لـ170 سم، أو يفضل فاضي.";
     else profile.chestCircCm = chestCircCm;
   }
   if (raw.waistCircCm !== undefined && raw.waistCircCm !== null && raw.waistCircCm !== "") {
     const waistCircCm = numInRange(raw.waistCircCm, 45, 170);
     if (waistCircCm === undefined)
-      fieldErrors.waistCircCm = "محيط الوسط لازم يكون رقم من 45 لـ170 سم، أو سيبيه فاضي.";
+      fieldErrors.waistCircCm = "محيط الوسط لازم يكون رقم من 45 لـ170 سم، أو يفضل فاضي.";
     else profile.waistCircCm = waistCircCm;
   }
 
@@ -345,7 +345,7 @@ export function isValidFitProfile(value: unknown): value is FitProfile {
 
 /** Short Arabic summary of a saved profile («بياناتي» + fit card). */
 export function fitProfileSummary(profile: FitProfile): string {
-  const pref = `وبتحبيه ${FIT_PREFERENCE_LABELS[profile.preference]}`;
+  const pref = `والتفضيل ${FIT_PREFERENCE_LABELS[profile.preference]}`;
   switch (profile.mode) {
     case "height_weight":
       return `طولك ${profile.heightCm} سم ووزنك ${profile.weightKg} كيلو${
@@ -1243,14 +1243,14 @@ function recommendFromUsualSize(
         ? `مقاسك المعتاد ${profile.usualSize} بيبقى ضيق عليك، فطلعنا مقاس`
         : deviation === "small"
           ? `الموديل ده تلبيسه صغير، فطلعنا مقاس عن مقاسك المعتاد ${profile.usualSize}`
-          : `عايزاه واسع والقصّة سليم، فطلعنا مقاس`
+          : `التفضيل واسع والقصّة سليم، فطلعنا مقاس`
       : shift < 0
         ? profile.usualFit === "loose"
-          ? `مقاسك المعتاد ${profile.usualSize} بيبقى واسع عليكي، فنزلنا مقاس`
+          ? `مقاسك المعتاد ${profile.usualSize} بيبقى واسع، فنزلنا مقاس`
           : deviation === "large"
             ? `الموديل ده تلبيسه واسع، فنزلنا مقاس عن مقاسك المعتاد ${profile.usualSize}`
             : `القطعة أوفرسايز، فنزلنا مقاس عن مقاسك المعتاد`
-        : `ده نفس مقاسك المعتاد ${profile.usualSize} وبيبقى مظبوط عليكي`;
+        : `ده نفس مقاسك المعتاد ${profile.usualSize} وبيبقى مظبوط`;
 
   return {
     size,
@@ -1365,7 +1365,7 @@ function recommendForKids(
       }.`,
       source: "general",
       basisNote:
-        "الحساب على عمر الطفل وطوله وجدول مقاسات أطفال عام — الأطفال بتكبر بسرعة، فلو بين مقاسين اختاري الأكبر.",
+        "الحساب على عمر الطفل وطوله وجدول مقاسات أطفال عام — الأطفال بتكبر بسرعة، فلو بين مقاسين اختيار الأكبر أأمن.",
     };
   }
 
@@ -1417,7 +1417,7 @@ export function recommendSize(
       size: orderedSizes[0],
       alternativeSize: null,
       confidence: 60,
-      reason: `القطعة دي متوفرة بمقاس واحد بس (${orderedSizes[0]}) — لو مش متأكد إنه مناسب، كلّمنا واتساب قبل الطلب.`,
+      reason: `القطعة دي متوفرة بمقاس واحد بس (${orderedSizes[0]}) — لو فيه تردد في مناسبته، التواصل واتساب قبل الطلب أأمن.`,
       source: "general",
       basisNote: BASIS_NOTES.general,
     };

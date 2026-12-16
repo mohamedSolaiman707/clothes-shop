@@ -7,7 +7,7 @@ import { BellRing } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-// Smart-recovery phase: «علّمني لما يرجع» for sold-out sizes of the
+// Smart-recovery phase: «إرسال تنبيه عند الرجوع» for sold-out sizes of the
 // selected color. One size tap + phone + explicit consent checkbox.
 // The alert is stored server-side; when that exact variant has stock
 // again it surfaces in the admin queue for a one-tap WhatsApp message.
@@ -79,14 +79,14 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
         className="mt-3 flex items-center gap-1.5 text-sm font-black text-brand underline decoration-2 underline-offset-4 hover:text-ink"
       >
         <BellRing size={17} strokeWidth={2.6} aria-hidden />
-        مقاسك خلص؟ علّمني لما يرجع
+        المقاس خلص؟ تنبيه عند الرجوع
       </button>
     );
   }
 
   return (
     <div className="mt-3 border-2 border-ink bg-white p-4 shadow-hard">
-      <p className="font-black">علّمني لما المقاس يرجع</p>
+      <p className="font-black">تنبيه عند رجوع المقاس</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {soldOutSizes.map((label) => (
           <button
@@ -126,7 +126,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
         disabled={saving}
         className="mt-3 h-12 w-full border-2 border-ink bg-brand font-black text-white shadow-hard hover:bg-ink"
       >
-        علّمني لما يرجع
+        إرسال تنبيه عند الرجوع
       </Button>
     </div>
   );

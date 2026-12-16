@@ -33,52 +33,42 @@ const NavbarSearchInner = () => {
   const pathname = usePathname();
   const searchStr = searchParams.get("q");
 
-  const goSearch = async (value: string) => {
+  // Review-fixes-2: one submit path. Enter/click/suggestion all push
+  // /shop?q=… (no trailing-slash replace that reverted the typed
+  // query on the shop page), preserving other active filters.
+  const goSearch = (value: string) => {
     setShowSuggestions(false);
     const current = new URLSearchParams(Array.from(searchParams.entries()));
     if (value.trim().length >= 1) current.set("q", value.trim());
     else current.delete("q");
     const query = current.toString();
-    await router.replace(query ? `/shop/?${query}` : "/shop");
+    router.push(query ? `/shop?${query}` : "/shop");
   };
 
-  const handleSearchChange = async () => {
-    const current = new URLSearchParams(Array.from(searchParams.entries()));
-
-    if (search.length >= 1) {
-      current.set("q", search);
-    } else {
-      current.delete("q");
-      await router.replace("/shop");
-    }
-
-    const searchq = current.toString();
-    const query = searchq ? `?${searchq}` : "";
-
-    await router.replace(`/shop/${query}`);
-  };
-
-  const handleKeyDown = (e: any) => {
-    if (e.key === "Enter") {
-      handleSearchChange();
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    goSearch(search);
   };
 
   useEffect(() => {
     if (pathname !== "/shop") setSearch("");
   }, [pathname]);
 
+  // Sync from URL only when not actively typing a different query:
+  // the old unconditional sync reverted typed text to the stale q.
+  const typingRef = useRef(false);
   useEffect(() => {
-    if (searchStr) setSearch(searchStr);
-  }, [searchStr, setSearch]);
+    if (!typingRef.current) setSearch(searchStr ?? "");
+  }, [searchStr]);
 
   return (
-    <div className="flex mx-auto relative">
+    <form onSubmit={handleSubmit} className="flex mx-auto relative" role="search">
       <Input
         size={35}
         className="pl-12 outline-none rounded-xl max-md:text-white bg-transparent"
-        placeholder="ابحث بالعامية… تيشيرت اسود واسع"
+        placeholder="بحث بالعامية… تيشيرت اسود واسع"
         onChange={(e) => {
+          typingRef.current = true;
           setSearch(e.target.value);
           setShowSuggestions(true);
         }}
@@ -86,8 +76,7 @@ const NavbarSearchInner = () => {
           setShowSuggestions(true);
           loadCatalog();
         }}
-        onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-        onKeyDown={handleKeyDown}
+        onBlur={() => setTimeout(() => { setShowSuggestions(false); typingRef.current = false; }, 150)}
         value={search}
       />
       {showSuggestions && searchSuggestions(search, catalog).length > 0 && (
@@ -108,12 +97,14 @@ const NavbarSearchInner = () => {
           ))}
         </div>
       )}
-      <SearchIcon
-        size={20}
-        className="absolute left-0 ml-4 top-1/2 transform -translate-y-1/2"
-        onClick={handleSearchChange}
-      />
-    </div>
+      <button
+        type="submit"
+        aria-label="بحث"
+        className="absolute left-0 ml-4 top-1/2 -translate-y-1/2"
+      >
+        <SearchIcon size={20} />
+      </button>
+    </form>
   );
 };
 

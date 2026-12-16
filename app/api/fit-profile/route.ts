@@ -51,7 +51,7 @@ async function requireUserId(): Promise<string | null> {
 
 function unauthorized() {
   return NextResponse.json(
-    { error: "سجّلي دخولك عشان توصلي لبيانات مقاسك." },
+    { error: "تسجيل الدخول مطلوب للوصول لبيانات المقاس." },
     { status: 401 }
   );
 }

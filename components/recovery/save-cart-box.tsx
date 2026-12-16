@@ -8,7 +8,7 @@ import { MessageCircle } from "lucide-react";
 import useCart from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 
-// Smart-recovery phase: «ابعتلي سلة الشراء واتساب» opt-in on the cart
+// Smart-recovery phase: «إرسال سلة الشراء واتساب» opt-in on the cart
 // page. Explicit consent by design: she types her number and taps the
 // button — nothing is saved before that. The snapshot is resolved
 // server-side; the admin later sends ONE polite WhatsApp reminder
@@ -37,7 +37,7 @@ const SaveCartBox = () => {
         })),
       });
       setSaved(true);
-      toast.success("اتحفظت سلتك، هنبعتلك لينكها واتساب.");
+      toast.success("اتحفظت السلة، واللينك هيتبعت واتساب.");
     } catch (error: any) {
       toast.error(
         error?.response?.data?.error ??
@@ -52,15 +52,15 @@ const SaveCartBox = () => {
     <div className="mt-6 border-2 border-ink bg-white p-4 shadow-hard">
       <p className="flex items-center gap-2 font-black">
         <MessageCircle size={20} className="text-brand" aria-hidden />
-        مش جاهز تكمّل دلوقتي؟
+        إكمال الطلب لاحقًا؟
       </p>
       <p className="mt-1 text-sm font-semibold text-neutral-600">
-        سيب رقمك وهنبعتلك سلة الشراء واتساب بلينك يرجعها زي ما هي،
-        تكمّل طلبك في أي وقت. من غير إزعاج، وتقدر توقفي التنبيهات في أي لحظة.
+        تسجيل رقم الموبايل لإرسال سلة الشراء واتساب بلينك يرجعها زي ما هي،
+        إكمال الطلب في أي وقت. من غير إزعاج، وإيقاف التنبيهات متاح في أي لحظة.
       </p>
       {saved ? (
         <p className="mt-3 font-black text-green-700" aria-live="polite">
-          تمام، سلتك محفوظة ✓
+          تمام، السلة محفوظة ✓
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -79,7 +79,7 @@ const SaveCartBox = () => {
             disabled={saving || phone.trim().length < 11}
             className="h-12 border-2 border-ink bg-brand px-5 font-black text-white shadow-hard hover:bg-ink"
           >
-            ابعتلي سلة الشراء واتساب
+            إرسال سلة الشراء واتساب
           </Button>
         </div>
       )}

@@ -77,11 +77,11 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             </p>
             <div className="flex max-md:justify-end w-full">
               <div className="border-2 border-ink bg-white w-28 p-2 gap-2 flex justify-between items-center font-black">
-                <button onClick={onRemove}>
+                <button type="button" onClick={onRemove} aria-label="تقليل الكمية">
                   <RemoveIcon />
                 </button>
                 <p>{data.quantity}</p>
-                <button onClick={onAdd}>
+                <button type="button" onClick={onAdd} aria-label="زيادة الكمية">
                   <AddIcon />
                 </button>
               </div>
