@@ -71,6 +71,11 @@ const {
   ageLabel,
   isSavedCartStatus,
   isStockAlertStatus,
+  normalizeSizeLabel,
+  isUnspecifiedColor,
+  matchRecoveredVariant,
+  availableVariantOptions,
+  classifyRecoveredItem,
 } = recovery;
 
 // --- Phone ---
@@ -183,6 +188,33 @@ eq("age hour", ageLabel(new Date("2026-12-16T11:00:00Z"), now), "من ساعة")
 eq("age hours", ageLabel(new Date("2026-12-16T07:00:00Z"), now), "من 5 ساعة");
 eq("age day", ageLabel(new Date("2026-12-15T12:00:00Z"), now), "من يوم");
 eq("age days", ageLabel(new Date("2026-12-13T12:00:00Z"), now), "من 3 يوم");
+
+
+// --- Recovery restore matching (recover-fix) ---
+const v = (id, color, size, stock) => ({ id, color, size: { name: size }, stock });
+const polo = [v("a","أحمر","M",0), v("b","أحمر","L",5), v("c","أبيض","M",3)];
+eq("size alias 2XL=XXL", normalizeSizeLabel("2xl"), "XXL");
+eq("size alias spaced", normalizeSizeLabel("2 XL"), "XXL");
+eq("ML stays ML", normalizeSizeLabel("ml"), "ML");
+check("null color unspecified", isUnspecifiedColor(null));
+check("Default unspecified", isUnspecifiedColor(" Default "));
+check("real color specified", !isUnspecifiedColor("أحمر"));
+eq("exact match", matchRecoveredVariant(polo,"أحمر","L")?.id, "b");
+eq("whitespace/case match", matchRecoveredVariant([v("x","Black","xl",2)]," black ","XL")?.id, "x");
+eq("alias size match", matchRecoveredVariant([v("x","أسود","XXL",2)],"أسود","2XL")?.id, "x");
+eq("null saved color sole color", matchRecoveredVariant([v("x","أحمر","M",2),v("y","أحمر","L",1)],null,"L")?.id, "y");
+eq("Default saved color sole color", matchRecoveredVariant([v("x","أحمر","M",2)],"Default","M")?.id, "x");
+eq("null color many colors no guess", matchRecoveredVariant(polo,null,"M"), undefined);
+eq("named saved vs Default variant sole", matchRecoveredVariant([v("x","Default","M",2)],"أحمر","M")?.id, "x");
+eq("no size sole variant", matchRecoveredVariant([v("x","أحمر","M",2)],"أحمر",null)?.id, "x");
+eq("ready state", classifyRecoveredItem(polo,"أحمر","L").state, "ready");
+const alt = classifyRecoveredItem(polo,"أحمر","M");
+eq("sold-out exact -> alternative", alt.state, "alternative");
+eq("alternatives same color first", alt.alternatives.map((o)=>o.id), ["b","c"]);
+eq("missing combo -> alternative", classifyRecoveredItem(polo,"أزرق","M").state, "alternative");
+eq("all zero -> unavailable", classifyRecoveredItem([v("a","أحمر","M",0)],"أحمر","M").state, "unavailable");
+eq("legacy no variants ready", classifyRecoveredItem([],"أحمر","M").state, "ready");
+eq("options dedupe+stock", availableVariantOptions([v("a","أحمر","M",1),v("b","أحمر","M",2),v("c","أحمر","L",0)]).length, 1);
 
 console.log(`smart-recovery: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

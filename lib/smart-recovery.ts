@@ -251,6 +251,172 @@ export function buildPriceDropMessage(input: {
   ].join("\n");
 }
 
+// ---------- Recovery restore matching (recover-fix phase) ----------
+//
+// Mo's live bug: a product with 5 pieces in stock sent the customer to
+// a «القطع دي خلصت» dead-end. Two causes, both handled here:
+//  1. Exact string matching — saved color/size vs variant color/size
+//     differed only by whitespace/case, or the saved color was
+//     null/«Default» while the variant carries a real name (or the
+//     reverse). The piece existed; the strings didn't line up.
+//  2. The exact color+size variant genuinely sold out while other
+//     sizes/colors of the SAME product still have stock. That is not
+//     «خلصت» — the customer picks an available alternative in one tap.
+
+export interface RecoverableVariant {
+  id?: string;
+  color: string;
+  size?: { name: string } | null;
+  sizeName?: string | null;
+  stock: number;
+  price?: number | null;
+}
+
+export function variantSizeName(variant: RecoverableVariant): string {
+  return variant.size?.name ?? variant.sizeName ?? "";
+}
+
+/** Trim + collapse spaces + case-fold, for color/size comparison. */
+export function normalizeVariantLabel(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const SIZE_ALIASES: Record<string, string> = {
+  "2XL": "XXL",
+  "3XL": "XXXL",
+  "4XL": "XXXXL",
+  "5XL": "XXXXXL",
+};
+
+/**
+ * Canonical size key: «2xl» / «2 XL» / «XXL» are the same size.
+ * ML deliberately stays ML (it is its own Egyptian market size,
+ * not M or L).
+ */
+export function normalizeSizeLabel(value: string | null | undefined): string {
+  const compact = (value ?? "").trim().replace(/\s+/g, "").toUpperCase();
+  return SIZE_ALIASES[compact] ?? compact;
+}
+
+/** Null/empty/«Default» all mean «no real color was chosen». */
+export function isUnspecifiedColor(value: string | null | undefined): boolean {
+  const key = normalizeVariantLabel(value);
+  return key === "" || key === "default";
+}
+
+function colorMatches(
+  variantColor: string,
+  savedColor: string | null | undefined,
+  soleVariantColor: string | null
+): boolean {
+  if (isUnspecifiedColor(savedColor)) {
+    // Saved line carries no color: it matches the product's only
+    // color, or an unspecified-color variant — never a guess among
+    // several real colors.
+    return (
+      isUnspecifiedColor(variantColor) ||
+      (soleVariantColor !== null &&
+        normalizeVariantLabel(variantColor) ===
+          normalizeVariantLabel(soleVariantColor))
+    );
+  }
+  if (isUnspecifiedColor(variantColor)) {
+    // Variant has no real color but the saved line names one: only
+    // forgiven when it is the product's sole color (size-only product
+    // whose snapshot picked up a display color).
+    return (
+      soleVariantColor !== null &&
+      isUnspecifiedColor(soleVariantColor)
+    );
+  }
+  return (
+    normalizeVariantLabel(variantColor) ===
+    normalizeVariantLabel(savedColor)
+  );
+}
+
+/**
+ * Find the variant a saved line refers to, tolerating whitespace/case,
+ * size aliases (2XL=XXL) and null/Default color on either side.
+ * Returns the variant regardless of stock (caller checks stock), or
+ * undefined when no variant corresponds to the saved combination.
+ */
+export function matchRecoveredVariant<T extends RecoverableVariant>(
+  variants: T[] | null | undefined,
+  savedColor: string | null | undefined,
+  savedSize: string | null | undefined
+): T | undefined {
+  if (!variants || variants.length === 0) return undefined;
+  const distinctColors = Array.from(
+    new Set(variants.map((v) => normalizeVariantLabel(v.color)))
+  );
+  const soleVariantColor =
+    distinctColors.length === 1 ? variants[0].color : null;
+  const sizeKey = normalizeSizeLabel(savedSize);
+
+  const colorOk = variants.filter((v) =>
+    colorMatches(v.color, savedColor, soleVariantColor)
+  );
+  if (colorOk.length === 0) return undefined;
+  if (!sizeKey) {
+    // No saved size: only unambiguous when one variant fits the color.
+    return colorOk.length === 1 ? colorOk[0] : undefined;
+  }
+  return colorOk.find(
+    (v) => normalizeSizeLabel(variantSizeName(v)) === sizeKey
+  );
+}
+
+/** In-stock color+size combinations of a product, deduped, for the
+ *  «اختاري بديل متاح» picker. Same color first, then the rest. */
+export function availableVariantOptions<T extends RecoverableVariant>(
+  variants: T[] | null | undefined,
+  savedColor?: string | null
+): T[] {
+  if (!variants) return [];
+  const seen = new Set<string>();
+  const options: T[] = [];
+  for (const variant of variants) {
+    if (!(variant.stock > 0)) continue;
+    const key = `${normalizeVariantLabel(variant.color)}|${normalizeSizeLabel(
+      variantSizeName(variant)
+    )}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push(variant);
+  }
+  const savedKey = normalizeVariantLabel(savedColor);
+  return options.sort((a, b) => {
+    const aSame = normalizeVariantLabel(a.color) === savedKey ? 0 : 1;
+    const bSame = normalizeVariantLabel(b.color) === savedKey ? 0 : 1;
+    return aSame - bSame;
+  });
+}
+
+export type RecoveredItemState =
+  | "ready" // exact variant in stock (or legacy product, no variants)
+  | "alternative" // exact variant gone/sold out, other variants in stock
+  | "unavailable"; // product exists but nothing purchasable at all
+
+export function classifyRecoveredItem<T extends RecoverableVariant>(
+  variants: T[] | null | undefined,
+  savedColor: string | null | undefined,
+  savedSize: string | null | undefined
+): { state: RecoveredItemState; variant?: T; alternatives: T[] } {
+  if (!variants || variants.length === 0) {
+    return { state: "ready", alternatives: [] };
+  }
+  const variant = matchRecoveredVariant(variants, savedColor, savedSize);
+  if (variant && variant.stock > 0) {
+    return { state: "ready", variant, alternatives: [] };
+  }
+  const alternatives = availableVariantOptions(variants, savedColor);
+  if (alternatives.length > 0) {
+    return { state: "alternative", variant, alternatives };
+  }
+  return { state: "unavailable", variant, alternatives: [] };
+}
+
 // ---------- Age label for the admin queue ----------
 
 export function ageLabel(createdAt: Date | string, now: Date = new Date()): string {

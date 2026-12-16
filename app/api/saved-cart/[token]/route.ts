@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
-import { cleanSavedCartLines } from "@/lib/smart-recovery";
+import {
+  classifyRecoveredItem,
+  cleanSavedCartLines,
+} from "@/lib/smart-recovery";
 import {
   savedCarts,
   verifyRecoveryToken,
@@ -46,7 +49,7 @@ export async function GET(
     });
     const productById = new Map(products.map((p: any) => [p.id, p]));
 
-    const items = lines
+    const items: any[] = lines
       .filter((line) => productById.has(line.productId))
       .map((line) => ({
         product: productById.get(line.productId),
@@ -55,10 +58,51 @@ export async function GET(
         quantity: line.quantity,
       }));
 
+    // Recover-fix: when a saved piece has NO purchasable variant at
+    // all, never dump her on a bare /shop — attach in-stock similar
+    // products from the same category so the page can suggest them.
+    const unavailableCategoryIds = Array.from(
+      new Set(
+        items
+          .filter(
+            (item) =>
+              classifyRecoveredItem(
+                item.product.variants,
+                item.color,
+                item.size
+              ).state === "unavailable"
+          )
+          .map((item) => item.product.categoryId)
+          .filter(Boolean)
+      )
+    );
+    let similar: any[] = [];
+    if (unavailableCategoryIds.length > 0) {
+      const candidates = await db.product.findMany({
+        where: {
+          categoryId: { in: unavailableCategoryIds },
+          id: { notIn: productIds },
+        },
+        include: {
+          variants: { include: { size: { select: { name: true } } } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 12,
+      });
+      similar = candidates
+        .filter(
+          (p: any) =>
+            !p.variants?.length ||
+            p.variants.some((v: any) => v.stock > 0)
+        )
+        .slice(0, 4);
+    }
+
     return NextResponse.json({
       items,
       missingCount: lines.length - items.length,
       status: row.status,
+      similar,
     });
   } catch (error) {
     console.log("[SAVED_CART_GET]", error);
