@@ -2,6 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
+import { effectivePrice } from "@/lib/variants";
+import { isPriceDrop } from "@/lib/smart-recovery";
 
 // Wishlist phase: account favorites («المفضلة») for signed-in customers.
 // Guests keep favorites in browser localStorage (hooks/use-favorites.tsx)
@@ -23,6 +25,10 @@ interface FavoriteRow {
   id: string;
   userId: string;
   productId: string;
+  // Smart-recovery phase: price snapshot at save time (null on rows
+  // saved before the phase — no drop is ever claimed for them).
+  priceAtAdd: number | null;
+  alertSentPrice: number | null;
   createdAt: Date;
   product: unknown;
 }
@@ -78,9 +84,38 @@ async function listFavorites(userId: string) {
     });
   }
 
+  // Smart-recovery phase: honest «نزل سعره» data for the favorites
+  // page badge — snapshot vs CURRENT selling price, computed here.
+  const priceDrops = alive
+    .filter((row) => {
+      const product = row.product as
+        | { price: number; finalPrice: number | null }
+        | null;
+      return (
+        product &&
+        isPriceDrop({
+          priceAtAdd: row.priceAtAdd,
+          currentPrice: effectivePrice(product, null),
+          alertSentPrice: row.alertSentPrice,
+        })
+      );
+    })
+    .map((row) => {
+      const product = row.product as {
+        price: number;
+        finalPrice: number | null;
+      };
+      return {
+        productId: row.productId,
+        priceAtAdd: Number(row.priceAtAdd),
+        currentPrice: effectivePrice(product, null),
+      };
+    });
+
   return {
     productIds: alive.map((row) => row.productId),
     products: alive.map((row) => row.product),
+    priceDrops,
   };
 }
 
@@ -142,10 +177,20 @@ export async function POST(req: Request) {
     // IDs (deleted products) are silently dropped during merge.
     const existing = await db.product.findMany({
       where: { id: { in: requestedIds } },
-      select: { id: true },
+      select: { id: true, price: true, finalPrice: true },
     });
     const existingIds = new Set(
       existing.map((p: { id: string }) => p.id)
+    );
+    // Smart-recovery phase: snapshot the CURRENT selling price when a
+    // piece first enters the account wishlist (guest merges snapshot
+    // at merge time — that is when the account save happens, stated
+    // honestly in the report). Re-saving never moves the snapshot.
+    const priceById = new Map(
+      existing.map((p: { id: string; price: number; finalPrice: number | null }) => [
+        p.id,
+        effectivePrice(p, null),
+      ])
     );
 
     if (existingIds.size === 0) {
@@ -170,7 +215,11 @@ export async function POST(req: Request) {
           try {
             await favorites.upsert({
               where: { userId_productId: { userId, productId } },
-              create: { userId, productId },
+              create: {
+                userId,
+                productId,
+                priceAtAdd: priceById.get(productId) ?? null,
+              },
               update: { productId },
             });
           } catch (error) {

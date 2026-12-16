@@ -33,6 +33,7 @@ import { colorHex } from "@/lib/color-map";
 import { stockLevel } from "@/lib/storefront-display";
 import SizeGuideModal from "./size-guide-modal";
 import FitFinderCard from "@/components/fit/fit-finder-card";
+import RestockAlert from "@/components/recovery/restock-alert";
 import { cleanGarmentMeasurements } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
 
@@ -682,6 +683,16 @@ const Info: React.FC<InfoProps> = ({
             );
           })}
         </div>
+        {/* Smart-recovery phase: sold-out sizes of this color can
+            subscribe to a one-message WhatsApp restock alert. */}
+        <RestockAlert
+          productId={data.id}
+          color={selectedColor}
+          soldOutSizes={variantsForColor
+            .filter((variant) => variant.stock <= 0)
+            .map((variant) => sizeNameFor(variant.sizeId, variant.size?.name))
+            .filter(Boolean)}
+        />
         {/* Honest stock line from the real selected-variant stock:
             urgency + count only when genuinely low (≤5). */}
         {selectedVariant &&

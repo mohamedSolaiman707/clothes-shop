@@ -75,6 +75,10 @@ const CheckoutPage = () => {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  // Smart-recovery phase: explicit opt-in to save this cart + get ONE
+  // WhatsApp reminder if she does not finish. Unchecked by default;
+  // nothing is stored until she ticks it with a valid mobile.
+  const [recoveryConsent, setRecoveryConsent] = useState(false);
   // Saved-address phase: saved delivery details (account mirror or
   // guest localStorage) prefill the form. Fields the customer has
   // already touched in this session are never overwritten, even if
@@ -222,6 +226,25 @@ const CheckoutPage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtotal]);
+
+  useEffect(() => {
+    if (!recoveryConsent || items.length === 0) return;
+    const phone = form.customerPhone.replace(/[\s-]/g, "");
+    if (!/^01\d{9}$/.test(phone)) return;
+    const timer = window.setTimeout(() => {
+      axios
+        .post("/api/saved-cart", {
+          phone,
+          consent: true,
+          source: "checkout",
+          customerName: form.customerName.trim() || undefined,
+          items: cartItemsPayload(),
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recoveryConsent, form.customerPhone, form.customerName, items]);
 
   const updateField = (field: keyof typeof form, value: string) => {
     touchedFieldsRef.current.add(field);
@@ -399,6 +422,17 @@ const CheckoutPage = () => {
                     </p>
                   ) : null}
                 </div>
+
+                <label className="flex cursor-pointer items-start gap-2 text-sm font-semibold text-neutral-700 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={recoveryConsent}
+                    onChange={(e) => setRecoveryConsent(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF4D00]"
+                  />
+                  لو ما كملتش الطلب، ابعتولي تذكير واتساب واحد بلينك
+                  سلة الشراء عشان أكملها.
+                </label>
 
                 <div className="flex flex-col gap-2">
                   <label htmlFor="checkoutGovernorate" className="font-bold">

@@ -15,6 +15,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import StarRateIcon from "@mui/icons-material/StarRate";
 import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 
 const routes = [
   {
@@ -73,6 +74,11 @@ const routes = [
     href: `/admin/questions`,
   },
   {
+    label: "الاسترجاع والتنبيهات",
+    icon: <RestartAltIcon className="h-4 w-4 me-2" />,
+    href: `/admin/recovery`,
+  },
+  {
     label: "الشحن",
     icon: <LocalShippingIcon className="h-4 w-4 me-2" />,
     href: `/admin/shipping`,
@@ -90,8 +96,18 @@ const NavItem = () => {
   // Admin analytics phase: needs-attention badge on the dashboard
   // link (pending-old + shipped-old + low-stock + featured-out).
   const [alertCount, setAlertCount] = useState(0);
+  // Smart-recovery phase: ready-to-send opportunities badge.
+  const [recoveryCount, setRecoveryCount] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    fetch("/api/admin/recovery?summary=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.counts?.total === "number") {
+          setRecoveryCount(data.counts.total);
+        }
+      })
+      .catch(() => {});
     fetch("/api/admin/alerts")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -125,6 +141,11 @@ const NavItem = () => {
         >
           {route.icon}
           {route.label}
+          {route.href === "/admin/recovery" && recoveryCount > 0 && (
+            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
+              {recoveryCount}
+            </span>
+          )}
           {route.href === "/admin" && alertCount > 0 && (
             <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
               {alertCount}

@@ -128,6 +128,15 @@ model Favorite {
   // Clerk user id of the account that saved the product.
   userId    String
   productId String
+  // Smart-recovery phase (additive/optional): selling price when the
+  // piece was saved to the account, so a later price drop can be
+  // detected honestly («نزل سعره» badge + admin alert queue). Null on
+  // rows saved before this phase — no drop is ever claimed for them.
+  // alertSentPrice = the price last notified about, so one drop is
+  // never announced twice; a further drop below it re-arms the alert.
+  priceAtAdd     Float?
+  alertSentPrice Float?
+  alertSentAt    DateTime?
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -607,4 +616,70 @@ model ExchangeRequest {
   @@index([orderId, createdAt])
   @@index([orderItemId, status])
   @@index([status, createdAt])
+}
+
+// Smart-recovery phase («استرجاع السلة والتنبيهات», additive only):
+// a cart snapshot a shopper EXPLICITLY consented to save (cart opt-in
+// «ابعتلي سلة الشراء واتساب» or the checkout reminder checkbox), so
+// the admin can send one polite WhatsApp reminder with a signed
+// recovery link. FREE constraint: no WhatsApp Business API / paid
+// email exists, so nothing sends automatically — the admin taps the
+// wa.me link and sends from their own WhatsApp. `items` is the
+// server-resolved snapshot (titles/prices recomputed from the DB at
+// save time, never trusted from the browser). status:
+// "pending" | "contacted" | "recovered" | "dismissed" (string, like
+// ExchangeRequest.status, validated in lib/smart-recovery.ts).
+// Auto-marked "recovered" when an order is placed with the same phone.
+model SavedCart {
+  id                   String    @id @default(cuid()) @map("_id")
+  phone                String
+  customerName         String?
+  // Clerk user id when saved signed-in; null for guests.
+  userId               String?
+  // "cart" | "checkout" — where the consent was given.
+  source               String    @default("cart")
+  items                Json
+  subtotal             Float     @default(0)
+  // Stable signature of the lines: re-saving the same cart updates the
+  // one pending row instead of piling up duplicates.
+  signature            String
+  status               String    @default("pending")
+  contactedAt          DateTime?
+  recoveredAt          DateTime?
+  recoveredOrderNumber String?
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  @@index([phone, status])
+  @@index([status, createdAt])
+}
+
+// Smart-recovery phase: «علّمني لما يرجع» subscription for one
+// sold-out (product, color, size). Consent is explicit (checkbox +
+// phone). When that exact variant has stock again the row surfaces in
+// the admin «تنبيهات جاهزة للإرسال» queue with a one-tap wa.me
+// message; marking sent/dismissed is the admin's record. dedupeKey
+// (phone|productId|color|size) is unique so re-subscribing is a no-op
+// instead of a duplicate row. productName is a snapshot so the queue
+// stays readable; productId is a plain string (no relation) so the
+// row survives product deletion and simply never becomes ready.
+model StockAlert {
+  id          String    @id @default(cuid()) @map("_id")
+  productId   String
+  productName String
+  variantId   String?
+  color       String?
+  size        String?
+  phone       String
+  userId      String?
+  dedupeKey   String    @unique
+  // "waiting" | "sent" | "dismissed" — validated in lib/smart-recovery.ts.
+  status      String    @default("waiting")
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([productId, status])
+  @@index([phone])
 }

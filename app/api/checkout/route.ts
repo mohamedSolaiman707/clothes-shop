@@ -20,6 +20,7 @@ import {
   type CheckoutItemInput,
 } from "@/lib/stock";
 import { createTrackingToken } from "@/lib/tracking-token";
+import { markSavedCartsRecovered } from "@/lib/smart-recovery-server";
 import {
   evaluateCoupon,
   normalizeCouponCode,
@@ -300,6 +301,13 @@ export async function POST(req: Request) {
           },
           include: { orderItems: true },
         });
+        // Smart-recovery phase: she bought — close any open saved
+        // carts for this phone so the admin never reminders someone
+        // who already ordered. Best-effort, never fails the order.
+        markSavedCartsRecovered(
+          customer.customerPhone,
+          order.orderNumber
+        ).catch(() => {});
         return NextResponse.json(
           {
             order: {

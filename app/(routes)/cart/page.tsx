@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import useCart from "@/hooks/use-cart";
 import CartItem from "./_components/cart-item";
 import LookSuggestion from "./_components/look-suggestion";
+import SaveCartBox from "@/components/recovery/save-cart-box";
 import Footer from "@/components/footer";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import Summary from "./_components/summary";
@@ -43,6 +44,7 @@ const CartPage = () => {
                 ))}
               </ul>
               {cart.items.length > 0 && <LookSuggestion />}
+              {cart.items.length > 0 && <SaveCartBox />}
             </div>
             {cart.items.length > 0 && <Summary />}
           </div>

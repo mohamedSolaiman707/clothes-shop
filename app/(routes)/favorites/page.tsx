@@ -27,6 +27,39 @@ const FavoritesPage = () => {
 
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Smart-recovery phase: «نزل سعره» badges for signed-in customers
+  // (price snapshot at save vs current price, computed server-side).
+  // Guests get no badge — no snapshot exists for them, never invented.
+  const [priceDrops, setPriceDrops] = useState<
+    Map<string, { priceAtAdd: number; currentPrice: number }>
+  >(new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/favorites")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.priceDrops)) return;
+        setPriceDrops(
+          new Map(
+            data.priceDrops.map(
+              (drop: {
+                productId: string;
+                priceAtAdd: number;
+                currentPrice: number;
+              }) => [
+                drop.productId,
+                { priceAtAdd: drop.priceAtAdd, currentPrice: drop.currentPrice },
+              ]
+            )
+          )
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,9 +144,19 @@ const FavoritesPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {favorites.map((product) => (
-              <ProductCard key={product.id} data={product} />
-            ))}
+            {favorites.map((product) => {
+              const drop = priceDrops.get(product.id);
+              return (
+                <div key={product.id} className="relative">
+                  {drop && (
+                    <span className="absolute start-2 top-2 z-10 -rotate-3 border-2 border-ink bg-brand px-2 py-0.5 text-xs font-black text-white shadow-hard">
+                      نزل سعره 🎉
+                    </span>
+                  )}
+                  <ProductCard data={product} />
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
