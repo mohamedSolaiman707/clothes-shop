@@ -43,6 +43,8 @@ function eq(name, actual, expected) {
 
 const {
   classifyGarment,
+  classifySubtype,
+  isExcludedFromLook,
   classifyAudience,
   complementKinds,
   audiencesCompatible,
@@ -114,28 +116,29 @@ check("auto look never kids for men", !auto.some((p) => p.id === "kids-pants"));
 check("auto look never sold out", !auto.some((p) => p.id === "soldout"));
 check("auto look never hero itself", !auto.some((p) => p.id === "hero"));
 
-// Ranking tie-breaks: rating, then newest.
+// Ranking tie-breaks: rating, then newest. All one complement kind
+// (bottom), so the look caps at 2 strong items — never padded to 3.
 const tiePool = [
   cand("old", "بنطلون أ", "رجالي", {
     soldQuantity: 5,
     ratingSummary: { score: 4 },
     createdAt: "2026-01-01T00:00:00Z",
   }),
-  cand("new", "بنطلون ب", "رجالي", {
+  cand("new", "شورت ب", "رجالي", {
     soldQuantity: 5,
     ratingSummary: { score: 4 },
     createdAt: "2026-12-01T00:00:00Z",
   }),
-  cand("rated", "بنطلون ج", "رجالي", {
+  cand("rated", "جيبة ج", "رجالي", {
     soldQuantity: 5,
     ratingSummary: { score: 4.8 },
     createdAt: "2026-01-01T00:00:00Z",
   }),
 ];
 eq(
-  "ranking: sales > rating > newest",
+  "ranking: sales > rating > newest, one kind caps at 2",
   selectAutoLook(hero, tiePool, 3).map((p) => p.id),
-  ["rated", "new", "old"]
+  ["rated", "new"]
 );
 
 // Unknown hero kind → no auto look (honest similar fallback upstream).
@@ -164,6 +167,67 @@ eq(
     { id: "legacy", title: "بنطلون", category: "رجالي" },
   ]).map((p) => p.id),
   ["legacy"]
+);
+
+// --- Underwear/loungewear exclusion + subtype dedupe (Mo screenshot:
+// sweatshirt hero suggested jeans + slim jeans + boxer shorts) ---
+check("boxer excluded", isExcludedFromLook("رجالي", "بوكسر قطن"));
+check("misspelled بكسر excluded", isExcludedFromLook("رجالي", "بكسر شورت رجالي"));
+check("pajama excluded", isExcludedFromLook("حريمي", "بيجامة شتوي"));
+check("underwear excluded", isExcludedFromLook("Men", "Cotton underwear"));
+check("briefs excluded", isExcludedFromLook("Men", "Briefs pack"));
+check("pyjama excluded", isExcludedFromLook("Women", "Pyjama set"));
+check("jeans not excluded", !isExcludedFromLook("رجالي", "بنطلون جينز"));
+eq("jeans subtype", classifySubtype("رجالي", "بنطلون جينز سليم فيت"), "long-bottom");
+eq("fabric pants same subtype as jeans", classifySubtype("رجالي", "بنطلون قماش"), "long-bottom");
+eq("shorts own subtype", classifySubtype("رجالي", "شورت صيفي"), "shorts");
+eq("denim jacket is jacket not bottom", classifySubtype("رجالي", "جاكيت جينز"), "jacket");
+eq(
+  "screenshot case: one jeans only, no boxer, no padding",
+  selectAutoLook(
+    { id: "sweat", title: "Sweatshirts Relaxed fit printed", category: "رجالي" },
+    [
+      cand("jeans1", "بنطلون جينز", "رجالي", { soldQuantity: 50 }),
+      cand("jeans2", "بنطلون جينز سليم فيت", "رجالي", { soldQuantity: 40 }),
+      cand("boxer", "بكسر شورت رجالي", "رجالي", { soldQuantity: 99 }),
+    ]
+  ).map((p) => p.id),
+  ["jeans1"]
+);
+eq(
+  "underwear never in look even as best seller",
+  selectAutoLook(hero, [
+    cand("boxer", "بوكسر", "رجالي", { soldQuantity: 99 }),
+    cand("pajama", "بيجامة رجالي", "رجالي", { soldQuantity: 98 }),
+    cand("jeans", "بنطلون جينز", "رجالي", { soldQuantity: 1 }),
+  ]).map((p) => p.id),
+  ["jeans"]
+);
+eq(
+  "boxer hero gets no look",
+  selectAutoLook({ id: "b", title: "بوكسر قطن", category: "رجالي" }, pool),
+  []
+);
+eq(
+  "two long bottoms deduped, shorts fills instead",
+  selectAutoLook(hero, [
+    cand("jeans", "بنطلون جينز", "رجالي", { soldQuantity: 50 }),
+    cand("pants", "بنطلون قماش", "رجالي", { soldQuantity: 49 }),
+    cand("shorts", "شورت", "رجالي", { soldQuantity: 1 }),
+    cand("jacket", "جاكيت", "رجالي", { soldQuantity: 1 }),
+  ]).map((p) => p.id),
+  ["jeans", "jacket", "shorts"]
+);
+eq(
+  "cart suggestion never underwear",
+  selectCartSuggestion(
+    [{ id: "tee", title: "تيشيرت", category: "رجالي" }],
+    [
+      cand("boxer", "بوكسر", "رجالي", { soldQuantity: 99 }),
+      cand("jeans", "بنطلون جينز", "رجالي", { soldQuantity: 1 }),
+    ]
+  )?.id,
+  "jeans"
 );
 
 // --- Cart suggestion ---

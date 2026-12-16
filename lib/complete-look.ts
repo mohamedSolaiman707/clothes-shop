@@ -190,6 +190,124 @@ function haystack(category?: string | null, title?: string | null): string {
   return `${category ?? ""} ${title ?? ""}`.toLowerCase();
 }
 
+// Underwear / loungewear is NEVER an outfit complement: suggesting a
+// boxer next to a sweatshirt (Mo's screenshot) reads as a mistake and
+// kills trust in the whole module. Checked before everything else,
+// for candidates AND for the hero (a boxer hero gets no look).
+// «بكسر» is the common misspelling of «بوكسر» seen in real catalogs.
+const EXCLUDED_KEYWORDS = [
+  "بوكسر",
+  "بكسر",
+  "اندر",
+  "أندر",
+  "ملابس داخلية",
+  "ملابس داخليه",
+  "داخلية",
+  "داخليه",
+  "بيجامة",
+  "بيجاما",
+  "بجامة",
+  "بجاما",
+  "لانجري",
+  "كلسون",
+  "boxer",
+  "underwear",
+  "briefs",
+  "brief",
+  "pajama",
+  "pyjama",
+  "loungewear",
+  "lingerie",
+];
+
+/** True for underwear/loungewear — excluded from every look. */
+export function isExcludedFromLook(
+  category?: string | null,
+  title?: string | null
+): boolean {
+  const text = haystack(category, title);
+  return EXCLUDED_KEYWORDS.some((w) => text.includes(w));
+}
+
+// Garment subtype for diversification: a look holds at most ONE item
+// per subtype, so two jeans (or a jeans + fabric pants) never sit
+// side by side pretending to be an outfit. Long bottoms are one
+// subtype on purpose; shorts/skirt are their own. Order matters:
+// «بنطلون جينز» is long-bottom, «شورت جينز» is shorts (checked
+// first), «جاكيت جينز» is jacket (checked before bottoms).
+const SUBTYPE_KEYWORDS: { subtype: string; words: string[] }[] = [
+  { subtype: "shorts", words: ["شورت", "shorts", "برمودا", "bermuda"] },
+  { subtype: "skirt", words: ["جيبة", "جيبه", "تنورة", "تنوره", "skirt"] },
+  {
+    subtype: "jacket",
+    words: ["جاكيت", "جاكت", "jacket", "بالطو", "coat", "معطف", "بليزر", "blazer"],
+  },
+  {
+    subtype: "cardigan",
+    words: ["كارديجان", "cardigan", "كيمونو", "kimono"],
+  },
+  { subtype: "vest", words: ["فيست", "vest"] },
+  {
+    subtype: "long-bottom",
+    words: [
+      "بنطلون",
+      "جينز",
+      "jeans",
+      "denim",
+      "pants",
+      "trousers",
+      "ليجن",
+      "legging",
+    ],
+  },
+  { subtype: "dress", words: ["فستان", "دريس", "dress"] },
+  {
+    subtype: "abaya",
+    words: ["عباية", "عبايه", "abaya", "اسدال", "إسدال", "جلابية", "جلابيه", "قفطان", "caftan"],
+  },
+  { subtype: "set", words: ["طقم", "سوت", "suit", "تريننج"] },
+  {
+    subtype: "hoodie",
+    words: ["هودي", "hoodie", "سويت شيرت", "sweatshirt", "sweater", "بلوفر"],
+  },
+  { subtype: "polo", words: ["بولو", "polo"] },
+  {
+    subtype: "shirt",
+    words: ["قميص", "shirt", "شميز", "chemise", "بلوزة", "بلوزه", "blouse"],
+  },
+  {
+    subtype: "tshirt",
+    words: ["تيشيرت", "تي شيرت", "t-shirt", "tshirt", "tee", "توب", "top", "كروب", "crop"],
+  },
+  { subtype: "bag", words: ["شنطة", "شنطه", "حقيبة", "bag"] },
+  { subtype: "belt", words: ["حزام", "belt"] },
+  { subtype: "cap", words: ["كاب", "cap", "طاقية"] },
+  {
+    subtype: "scarf",
+    words: ["شال", "scarf", "طرحة", "حجاب", "hijab"],
+  },
+  {
+    subtype: "shoes",
+    words: ["حذاء", "شوز", "shoes", "sneakers"],
+  },
+  { subtype: "socks", words: ["شراب", "socks"] },
+  { subtype: "watch", words: ["ساعة", "watch"] },
+  { subtype: "sunglasses", words: ["نضارة", "sunglasses"] },
+];
+
+/** Subtype key for dedupe; falls back to the garment kind so two
+ *  unclassifiable complements of the same kind still dedupe. */
+export function classifySubtype(
+  category?: string | null,
+  title?: string | null
+): string {
+  const text = haystack(category, title);
+  for (const { subtype, words } of SUBTYPE_KEYWORDS) {
+    if (words.some((w) => text.includes(w))) return subtype;
+  }
+  return classifyGarment(category, title);
+}
+
 /** Classify a garment from its category + title keywords. */
 export function classifyGarment(
   category?: string | null,
@@ -282,16 +400,20 @@ export const AUTO_LOOK_MAX = 3;
 /**
  * Auto complete-the-look for one hero product: complement kinds only,
  * audience-compatible, in stock somewhere, never the hero itself,
- * 2–3 items max, diversified (one per complement kind first, in
- * preference order) so the set reads as an outfit, not three
- * near-duplicates. Returns [] when nothing honestly complements —
- * the caller then shows same-category «منتجات مشابهة» instead.
+ * never underwear/loungewear, at most ONE item per garment subtype
+ * (no two jeans side by side), diversified across complement kinds.
+ * Two strong complements beat three padded ones: when only one
+ * complement kind honestly exists, the look caps at 2 items instead
+ * of filling the third slot with a near-duplicate. Returns [] when
+ * nothing honestly complements — the caller then shows same-category
+ * «منتجات مشابهة» instead.
  */
 export function selectAutoLook<T extends LookCandidate>(
   hero: { id: string; title: string; category: string },
   candidates: T[],
   limit = AUTO_LOOK_MAX
 ): T[] {
+  if (isExcludedFromLook(hero.category, hero.title)) return [];
   const heroKind = classifyGarment(hero.category, hero.title);
   const complements = complementKinds(heroKind);
   if (complements.length === 0 || limit <= 0) return [];
@@ -299,6 +421,7 @@ export function selectAutoLook<T extends LookCandidate>(
 
   const eligible = candidates.filter((candidate) => {
     if (candidate.id === hero.id) return false;
+    if (isExcludedFromLook(candidate.category, candidate.title)) return false;
     if (!candidateHasStock(candidate)) return false;
     const kind = classifyGarment(candidate.category, candidate.title);
     if (!complements.includes(kind)) return false;
@@ -308,30 +431,45 @@ export function selectAutoLook<T extends LookCandidate>(
     );
   });
 
+  // One honest complement kind only → hero + up to 2, never padded.
+  const kindsPresent = new Set(
+    eligible.map((c) => classifyGarment(c.category, c.title))
+  );
+  const effectiveLimit =
+    kindsPresent.size <= 1 ? Math.min(limit, 2) : limit;
+
   const ranked = [...eligible].sort(compareLookCandidates);
   const picked: T[] = [];
   const pickedIds = new Set<string>();
+  const pickedSubtypes = new Set<string>();
+
+  const tryPick = (candidate: T): boolean => {
+    if (picked.length >= effectiveLimit) return false;
+    if (pickedIds.has(candidate.id)) return false;
+    const subtype = classifySubtype(candidate.category, candidate.title);
+    if (pickedSubtypes.has(subtype)) return false;
+    picked.push(candidate);
+    pickedIds.add(candidate.id);
+    pickedSubtypes.add(subtype);
+    return true;
+  };
 
   // First pass: best of each complement kind, in preference order.
   for (const kind of complements) {
-    if (picked.length >= limit) break;
+    if (picked.length >= effectiveLimit) break;
     const best = ranked.find(
       (c) =>
         !pickedIds.has(c.id) &&
+        !pickedSubtypes.has(classifySubtype(c.category, c.title)) &&
         classifyGarment(c.category, c.title) === kind
     );
-    if (best) {
-      picked.push(best);
-      pickedIds.add(best.id);
-    }
+    if (best) tryPick(best);
   }
-  // Second pass: fill any remaining slots by overall ranking.
+  // Second pass: fill remaining slots by overall ranking, still one
+  // per subtype — a slot stays empty rather than repeat a subtype.
   for (const candidate of ranked) {
-    if (picked.length >= limit) break;
-    if (!pickedIds.has(candidate.id)) {
-      picked.push(candidate);
-      pickedIds.add(candidate.id);
-    }
+    if (picked.length >= effectiveLimit) break;
+    tryPick(candidate);
   }
   return picked;
 }
