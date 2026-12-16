@@ -87,6 +87,29 @@ export function coerceImageColor(
   return declaredColors.includes(trimmed) ? trimmed : null;
 }
 
+/**
+ * Single representative image URL for a selected color (look/cart
+ * picker rows): an image explicitly tagged with that color wins over
+ * generic ones regardless of gallery order; when the color has no
+ * tagged image, fall back to the first generic image, then the first
+ * image overall. Null only when the product has no photos at all.
+ * Honest by construction: if the admin never tagged images per color,
+ * every color shows the same generic photo — that is data, not a bug.
+ */
+export function imageUrlForColor(
+  product: ProductImagesSource,
+  color: string | null | undefined
+): string | null {
+  const images = normalizeProductImages(product);
+  if (images.length === 0) return null;
+  if (color) {
+    const tagged = images.find((img) => img.color === color);
+    if (tagged) return tagged.url;
+  }
+  const generic = images.find((img) => !img.color);
+  return (generic ?? images[0]).url;
+}
+
 /** Same color filtering as filterImageUrlsForColor, keeping metadata. */
 export function filterImagesForColor(
   images: ProductImage[],

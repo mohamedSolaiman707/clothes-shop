@@ -280,5 +280,51 @@ eq(
   "look-suggestion-dismissed:abc"
 );
 
+// --- Look picker photo follows selected color (lib/images) ---
+const transpile = (file) =>
+  ts.transpileModule(readFileSync(join(root, "lib", file), "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2020,
+    },
+  }).outputText;
+writeFileSync(join(dir, "ai-model-shared.mjs"), transpile("ai-model-shared.ts"));
+writeFileSync(
+  join(dir, "images.mjs"),
+  transpile("images.ts").replace(
+    "@/lib/ai-model-shared",
+    "./ai-model-shared.mjs"
+  )
+);
+const { imageUrlForColor } = await import(
+  pathToFileURL(join(dir, "images.mjs")).href
+);
+const polo = {
+  imageURLs: ["generic.jpg", "white.jpg", "red.jpg"],
+  images: [
+    { url: "generic.jpg", color: null },
+    { url: "white.jpg", color: "أبيض" },
+    { url: "red.jpg", color: "أحمر" },
+  ],
+};
+eq("tagged color photo wins over generic first", imageUrlForColor(polo, "أحمر"), "red.jpg");
+eq("other tagged color", imageUrlForColor(polo, "أبيض"), "white.jpg");
+eq("untagged color falls back to generic", imageUrlForColor(polo, "أزرق"), "generic.jpg");
+eq("no color selected shows generic", imageUrlForColor(polo, null), "generic.jpg");
+eq(
+  "legacy product without tags stays generic",
+  imageUrlForColor({ imageURLs: ["a.jpg", "b.jpg"] }, "أحمر"),
+  "a.jpg"
+);
+eq(
+  "all tagged, unknown color falls back to first",
+  imageUrlForColor(
+    { images: [{ url: "r.jpg", color: "أحمر" }] },
+    "أزرق"
+  ),
+  "r.jpg"
+);
+eq("no photos is null", imageUrlForColor({ imageURLs: [] }, "أحمر"), null);
+
 console.log(`\ncomplete-look: ${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

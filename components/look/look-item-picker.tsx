@@ -17,7 +17,7 @@ import {
   type FitProfile,
 } from "@/lib/fit-engine";
 import { formatPrice } from "@/lib/format";
-import { resolveImageUrl } from "@/lib/images";
+import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
 import { colorHex } from "@/lib/color-map";
 import { DEFAULT_COLOR, colorOptionsFor, effectivePrice } from "@/lib/variants";
 import type { Product, ProductVariant } from "@/types";
@@ -202,7 +202,11 @@ export default function LookItemPicker({
       : [];
   const showColors = colors.length > 1 || (colors[0] && colors[0] !== DEFAULT_COLOR);
   const sizes = lookSizeLabels(product);
-  const image = resolveImageUrl(product.imageURLs?.[0]);
+  // Photo follows the selected color: an image the admin tagged with
+  // that color wins; untagged (generic) photos show for every color.
+  const image = resolveImageUrl(
+    imageUrlForColor(product, selection?.color)
+  );
   const scarcity = lowStockNote(selection?.stock);
   const dimmed = included === false;
 
