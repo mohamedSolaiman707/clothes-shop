@@ -23,6 +23,7 @@ import {
   type MatchedImage,
 } from "@/lib/easy-import";
 import { s3Client } from "@/lib/s3";
+import { toInputJson } from "@/lib/prisma-json";
 import { normalizeSizeName } from "@/lib/sizes";
 import { DEFAULT_COLOR } from "@/lib/variants";
 
@@ -538,6 +539,13 @@ async function commitImport(context: ImportContext) {
             category: category.category,
             categoryId: category.id,
             importCode: product.codeKey,
+            // Fit Engine optional columns (absent = nulls, honest
+            // general-table fallback until measurements are entered).
+            fitType: product.fitType ?? null,
+            fabricStretch: product.fabricStretch ?? null,
+            garmentMeasurements: product.garmentMeasurements?.length
+              ? toInputJson(product.garmentMeasurements)
+              : null,
             imageURLs: mergedImages.map((i) => i.url),
             images: mergedImages,
             colors,
@@ -577,6 +585,21 @@ async function commitImport(context: ImportContext) {
             imageURLs: mergedImages.map((i) => i.url),
             images: mergedImages,
             colors: mergedColors,
+            // Fit Engine: undefined = column absent/empty in the sheet,
+            // stored fit data stays untouched; filled = replace.
+            ...(product.fitType !== undefined
+              ? { fitType: product.fitType }
+              : {}),
+            ...(product.fabricStretch !== undefined
+              ? { fabricStretch: product.fabricStretch }
+              : {}),
+            ...(product.garmentMeasurements !== undefined
+              ? {
+                  garmentMeasurements: product.garmentMeasurements.length
+                    ? toInputJson(product.garmentMeasurements)
+                    : null,
+                }
+              : {}),
           },
         });
 

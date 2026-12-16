@@ -5,6 +5,7 @@ import { UserRound } from "lucide-react";
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import ProfileForm from "./_components/profile-form";
+import FitProfileSection from "@/components/fit/fit-profile-section";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,10 @@ const ProfilePage = async () => {
         ) : (
           <ProfileForm />
         )}
+
+        {/* Fit Engine phase: saved fit profile — editable/deletable
+            for signed-in (account) and guests (this device) alike. */}
+        <FitProfileSection />
       </div>
       <Footer />
     </div>

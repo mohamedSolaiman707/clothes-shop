@@ -1,0 +1,1047 @@
+// Fit Engine phase («مقاسك مضمون»): pure, client-safe size
+// recommendation logic. No DB, no network, no paid API — the same code
+// runs in the browser (instant recommendation) and is re-validated on
+// the server when a profile is saved (app/api/fit-profile).
+//
+// HONESTY RULES (never fabricate precision):
+// - When the admin entered real garment measurements for THIS product,
+//   the recommendation compares the shopper's estimated body against
+//   those measurements and confidence can be high (source "garment").
+// - Without them it falls back to the category size guide the owner
+//   wrote (source "size_guide"), then to a general size table
+//   (source "general") — each step caps confidence lower and the UI
+//   says plainly which basis was used.
+// - Body measurements are ESTIMATES from height/weight (or a body-shape
+//   pick), never presented as exact. Confidence is capped below 100.
+//
+// Garment measurement convention (admin panel says this in Arabic):
+// chest/waist are the FLAT width of the garment laid out (armpit to
+// armpit), so the full circumference is flat × 2. Length is as-is.
+
+import type { SizeGuide } from "@/types";
+
+export type FitPreference = "exact" | "loose"; // مظبوط / واسع
+export type UsualFit = "exact" | "loose" | "tight"; // مظبوط / واسع / ضيق
+export type BodyShape = "slim" | "balanced" | "curvy" | "full";
+export type FitProfileMode =
+  | "height_weight"
+  | "usual_size"
+  | "body_shape"
+  | "kids";
+export type GarmentFitType = "slim" | "regular" | "oversize";
+export type FabricStretch = "none" | "low" | "high";
+
+export const FIT_PREFERENCE_LABELS: Record<FitPreference, string> = {
+  exact: "مظبوط",
+  loose: "واسع",
+};
+export const USUAL_FIT_LABELS: Record<UsualFit, string> = {
+  exact: "مظبوط عليّا",
+  loose: "واسع عليّا",
+  tight: "ضيق عليّا",
+};
+export const BODY_SHAPE_LABELS: Record<BodyShape, string> = {
+  slim: "رفيعة",
+  balanced: "متوازنة",
+  curvy: "كيرفي",
+  full: "ممتلئة",
+};
+export const GARMENT_FIT_TYPE_LABELS: Record<GarmentFitType, string> = {
+  slim: "سليم",
+  regular: "عادية",
+  oversize: "أوفرسايز",
+};
+export const FABRIC_STRETCH_LABELS: Record<FabricStretch, string> = {
+  none: "من غير مطاطية",
+  low: "مطاطية خفيفة",
+  high: "مطاطية عالية",
+};
+
+export interface FitProfile {
+  mode: FitProfileMode;
+  heightCm?: number;
+  weightKg?: number;
+  usualSize?: string;
+  usualFit?: UsualFit;
+  bodyShape?: BodyShape;
+  /** Kids path. */
+  ageYears?: number;
+  kidHeightCm?: number;
+  preference: FitPreference;
+}
+
+/** One size's garment measurements, cm. chest/waist = flat width. */
+export interface GarmentMeasurement {
+  size: string;
+  chestCm?: number | null;
+  waistCm?: number | null;
+  lengthCm?: number | null;
+}
+
+export interface GarmentFitData {
+  /** Size labels this product is sold in (display order). */
+  sizes: string[];
+  measurements?: GarmentMeasurement[] | null;
+  fitType?: GarmentFitType | string | null;
+  fabricStretch?: FabricStretch | string | null;
+  /** Category size guide fallback (owner-written table). */
+  sizeGuide?: SizeGuide | null;
+}
+
+export type RecommendationSource = "garment" | "size_guide" | "general";
+
+export interface FitRecommendation {
+  size: string;
+  /** Neighbour size worth considering, or null. */
+  alternativeSize: string | null;
+  /** 40–92. Never 100 — body data is an estimate. */
+  confidence: number;
+  /** Egyptian-colloquial reason shown to the shopper. */
+  reason: string;
+  source: RecommendationSource;
+  /** Honesty note about the basis, shown under the result. */
+  basisNote: string;
+}
+
+// ---------------------------------------------------------------------
+// Validation (shared by the form and the server — server re-runs it)
+// ---------------------------------------------------------------------
+
+export type FitProfileFieldErrors = Partial<
+  Record<
+    | "mode"
+    | "heightCm"
+    | "weightKg"
+    | "usualSize"
+    | "usualFit"
+    | "bodyShape"
+    | "ageYears"
+    | "kidHeightCm"
+    | "preference",
+    string
+  >
+>;
+
+const MODES: FitProfileMode[] = [
+  "height_weight",
+  "usual_size",
+  "body_shape",
+  "kids",
+];
+
+function numInRange(
+  value: unknown,
+  min: number,
+  max: number
+): number | undefined {
+  const n = typeof value === "string" ? Number(value) : (value as number);
+  if (typeof n !== "number" || !Number.isFinite(n)) return undefined;
+  if (n < min || n > max) return undefined;
+  return Math.round(n * 10) / 10;
+}
+
+export function validateFitProfile(input: unknown):
+  | { ok: true; profile: FitProfile }
+  | { ok: false; fieldErrors: FitProfileFieldErrors } {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  const fieldErrors: FitProfileFieldErrors = {};
+
+  const mode = raw.mode as FitProfileMode;
+  if (!MODES.includes(mode)) fieldErrors.mode = "اختاري طريقة الحساب الأول.";
+
+  const preference: FitPreference =
+    raw.preference === "loose" ? "loose" : "exact";
+  if (
+    raw.preference !== undefined &&
+    raw.preference !== "exact" &&
+    raw.preference !== "loose"
+  ) {
+    fieldErrors.preference = "اختاري تحبي المقاس مظبوط ولا واسع.";
+  }
+
+  const profile: FitProfile = { mode, preference };
+
+  if (mode === "height_weight") {
+    const heightCm = numInRange(raw.heightCm, 120, 220);
+    const weightKg = numInRange(raw.weightKg, 35, 220);
+    if (heightCm === undefined)
+      fieldErrors.heightCm = "اكتبي طولك بالسم (من 120 لـ220).";
+    else profile.heightCm = heightCm;
+    if (weightKg === undefined)
+      fieldErrors.weightKg = "اكتبي وزنك بالكيلو (من 35 لـ220).";
+    else profile.weightKg = weightKg;
+  } else if (mode === "usual_size") {
+    const usualSize =
+      typeof raw.usualSize === "string" ? raw.usualSize.trim().slice(0, 20) : "";
+    if (!usualSize) fieldErrors.usualSize = "اختاري مقاسك المعتاد.";
+    else profile.usualSize = usualSize;
+    if (
+      raw.usualFit !== "exact" &&
+      raw.usualFit !== "loose" &&
+      raw.usualFit !== "tight"
+    ) {
+      fieldErrors.usualFit = "قولي لنا المقاس ده بيبقى عليكي إزاي.";
+    } else {
+      profile.usualFit = raw.usualFit;
+    }
+  } else if (mode === "body_shape") {
+    if (
+      raw.bodyShape !== "slim" &&
+      raw.bodyShape !== "balanced" &&
+      raw.bodyShape !== "curvy" &&
+      raw.bodyShape !== "full"
+    ) {
+      fieldErrors.bodyShape = "اختاري الشكل الأقرب ليكي.";
+    } else {
+      profile.bodyShape = raw.bodyShape;
+    }
+  } else if (mode === "kids") {
+    const ageYears = numInRange(raw.ageYears, 1, 16);
+    const kidHeightCm = numInRange(raw.kidHeightCm, 70, 185);
+    if (ageYears === undefined)
+      fieldErrors.ageYears = "اكتبي عمر الطفل بالسنين (من 1 لـ16).";
+    else profile.ageYears = ageYears;
+    if (kidHeightCm === undefined)
+      fieldErrors.kidHeightCm = "اكتبي طول الطفل بالسم (من 70 لـ185).";
+    else profile.kidHeightCm = kidHeightCm;
+  }
+
+  if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
+  return { ok: true, profile };
+}
+
+/** True when a stored/loaded value is a usable profile. */
+export function isValidFitProfile(value: unknown): value is FitProfile {
+  return validateFitProfile(value).ok;
+}
+
+/** Short Arabic summary of a saved profile («بياناتي» + fit card). */
+export function fitProfileSummary(profile: FitProfile): string {
+  const pref = `وبتحبيه ${FIT_PREFERENCE_LABELS[profile.preference]}`;
+  switch (profile.mode) {
+    case "height_weight":
+      return `طولك ${profile.heightCm} سم ووزنك ${profile.weightKg} كيلو ${pref}`;
+    case "usual_size":
+      return `مقاسك المعتاد ${profile.usualSize} وبيبقى ${
+        profile.usualFit ? USUAL_FIT_LABELS[profile.usualFit] : ""
+      } ${pref}`;
+    case "body_shape":
+      return `شكل جسمك ${profile.bodyShape ? BODY_SHAPE_LABELS[profile.bodyShape] : ""} ${pref}`;
+    case "kids":
+      return `الطفل عمره ${profile.ageYears} سنة وطوله ${profile.kidHeightCm} سم ${pref}`;
+    default:
+      return "";
+  }
+}
+
+// ---------------------------------------------------------------------
+// Size ordering / equivalence
+// ---------------------------------------------------------------------
+
+const LETTER_RANK: Record<string, number> = {
+  XXXS: 0,
+  XXS: 1,
+  XS: 2,
+  S: 3,
+  M: 4,
+  L: 5,
+  XL: 6,
+  XXL: 7,
+  "2XL": 7,
+  XXXL: 8,
+  "3XL": 8,
+  XXXXL: 9,
+  "4XL": 9,
+  XXXXXL: 10,
+  "5XL": 10,
+};
+
+/** Canonical key for comparing size labels ("2xl" → "XXL", " m " → "M"). */
+export function normalizeFitSizeLabel(label: string): string {
+  const cleaned = String(label ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  const aliases: Record<string, string> = {
+    "2XL": "XXL",
+    "3XL": "XXXL",
+    "4XL": "XXXXL",
+    "5XL": "XXXXXL",
+  };
+  return aliases[cleaned] ?? cleaned;
+}
+
+/**
+ * Sort size labels smallest → largest: letter sizes by rank, numeric
+ * sizes by number, anything else (kids age labels etc.) by first number
+ * then original order. Stable and total — never throws.
+ */
+export function sortFitSizes(sizes: string[]): string[] {
+  const rankOf = (label: string): [number, number] => {
+    const key = normalizeFitSizeLabel(label);
+    if (key in LETTER_RANK) return [0, LETTER_RANK[key]];
+    const num = parseFloat(key.replace(",", "."));
+    if (Number.isFinite(num) && /^[\d.,]+$/.test(key)) return [1, num];
+    const firstNum = key.match(/\d+(?:[.,]\d+)?/);
+    if (firstNum) return [2, parseFloat(firstNum[0].replace(",", "."))];
+    return [3, 0];
+  };
+  return sizes
+    .map((label, index) => ({ label, index, rank: rankOf(label) }))
+    .sort(
+      (a, b) =>
+        a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.index - b.index
+    )
+    .map((entry) => entry.label);
+}
+
+/** EU numeric ↔ letter equivalence used only as a general fallback. */
+const NUMERIC_TO_LETTER: Record<number, string> = {
+  34: "XS",
+  36: "S",
+  38: "S",
+  40: "M",
+  42: "L",
+  44: "XL",
+  46: "XXL",
+  48: "XXXL",
+  50: "XXXXL",
+};
+const LETTER_TO_NUMERIC: Record<string, number> = {
+  XS: 34,
+  S: 38,
+  M: 40,
+  L: 42,
+  XL: 44,
+  XXL: 46,
+  XXXL: 48,
+  XXXXL: 50,
+};
+
+/** General body-chest circumference (cm) a letter size is cut for. */
+const GENERAL_BODY_CHEST: Record<string, number> = {
+  XXS: 78,
+  XS: 84,
+  S: 88,
+  M: 94,
+  L: 102,
+  XL: 110,
+  XXL: 118,
+  XXXL: 126,
+  XXXXL: 134,
+  XXXXXL: 142,
+};
+
+// ---------------------------------------------------------------------
+// Body estimate
+// ---------------------------------------------------------------------
+
+/**
+ * Rough body chest/waist circumference (cm) from height+weight.
+ * Deliberately simple (BMI-driven) and only ever shown as an estimate
+ * behind a capped confidence — never as a measured fact.
+ */
+export function estimateBodyFromHeightWeight(
+  heightCm: number,
+  weightKg: number
+): { chestCm: number; waistCm: number } {
+  const bmi = weightKg / Math.pow(heightCm / 100, 2);
+  const chestCm = 64 + bmi * 1.35 + (heightCm - 165) * 0.05;
+  const waistCm = 40 + bmi * 1.3;
+  return {
+    chestCm: Math.round(chestCm * 10) / 10,
+    waistCm: Math.round(waistCm * 10) / 10,
+  };
+}
+
+/** Implied body chest (cm) per body-shape pick — no numbers asked. */
+const SHAPE_BODY_CHEST: Record<BodyShape, number> = {
+  slim: 84,
+  balanced: 92,
+  curvy: 102,
+  full: 112,
+};
+
+/**
+ * Desired wearing ease (garment minus body, cm circumference) when
+ * comparing against REAL garment measurements. Fit type is NOT added
+ * here: an oversize garment's measurements are already big (and a slim
+ * cut's already small), so adding cut ease would double-count and
+ * recommend a larger size for oversize — the opposite of the truth.
+ * Fit type only adjusts the no-measurements general table and the
+ * usual-size path, where no real measurements exist.
+ */
+function targetEaseCm(preference: FitPreference): number {
+  return preference === "loose" ? 10 : 4;
+}
+
+/** Extra room stretch fabric honestly gives back (cm circumference). */
+function stretchBonusCm(stretch: FabricStretch): number {
+  return stretch === "high" ? 6 : stretch === "low" ? 3 : 0;
+}
+
+function cleanFitType(value: unknown): GarmentFitType {
+  return value === "slim" || value === "oversize" ? value : "regular";
+}
+function cleanStretch(value: unknown): FabricStretch {
+  return value === "low" || value === "high" ? value : "none";
+}
+
+// ---------------------------------------------------------------------
+// Garment measurements: cleaning (admin save) + size-guide parsing
+// ---------------------------------------------------------------------
+
+export const GARMENT_MEASUREMENTS_MAX = 30;
+
+/**
+ * Validate admin-entered garment measurements. Returns cleaned rows
+ * (only sizes with at least one measurement) or Arabic errors.
+ * `allowedSizes`, when given, restricts rows to the product's sizes.
+ */
+export function validateGarmentMeasurements(
+  value: unknown,
+  allowedSizes?: string[]
+):
+  | { ok: true; measurements: GarmentMeasurement[] }
+  | { ok: false; error: string } {
+  if (value === null || value === undefined) return { ok: true, measurements: [] };
+  if (!Array.isArray(value))
+    return { ok: false, error: "قياسات القطعة مش بصيغة صالحة." };
+  if (value.length > GARMENT_MEASUREMENTS_MAX)
+    return { ok: false, error: "عدد صفوف القياسات كبير جدًا." };
+
+  const allowed = allowedSizes
+    ? new Set(allowedSizes.map(normalizeFitSizeLabel))
+    : null;
+  const seen = new Set<string>();
+  const measurements: GarmentMeasurement[] = [];
+
+  const field = (
+    raw: unknown,
+    min: number,
+    max: number,
+    label: string,
+    size: string
+  ): { value: number | null } | { error: string } => {
+    if (raw === null || raw === undefined || raw === "") return { value: null };
+    const n = numInRange(raw, min, max);
+    if (n === undefined)
+      return {
+        error: `قياس ${label} لمقاس ${size} لازم يكون رقم من ${min} لـ${max} سم.`,
+      };
+    return { value: n };
+  };
+
+  for (const entry of value) {
+    const row = (entry ?? {}) as Record<string, unknown>;
+    const size = typeof row.size === "string" ? row.size.trim().slice(0, 20) : "";
+    if (!size) continue;
+    const key = normalizeFitSizeLabel(size);
+    if (allowed && !allowed.has(key))
+      return {
+        ok: false,
+        error: `المقاس «${size}» في القياسات مش من مقاسات المنتج.`,
+      };
+    if (seen.has(key))
+      return { ok: false, error: `المقاس «${size}» متكرر في القياسات.` };
+    seen.add(key);
+
+    const chest = field(row.chestCm, 20, 95, "عرض الصدر", size);
+    if ("error" in chest) return { ok: false, error: chest.error };
+    const waist = field(row.waistCm, 15, 95, "عرض الوسط", size);
+    if ("error" in waist) return { ok: false, error: waist.error };
+    const length = field(row.lengthCm, 25, 170, "الطول", size);
+    if ("error" in length) return { ok: false, error: length.error };
+
+    if (chest.value === null && waist.value === null && length.value === null)
+      continue; // empty row = no measurement for that size
+    measurements.push({
+      size,
+      chestCm: chest.value,
+      waistCm: waist.value,
+      lengthCm: length.value,
+    });
+  }
+  return { ok: true, measurements };
+}
+
+/** Validate the whole admin fit payload (fit type + stretch + rows). */
+export function validateGarmentFitInput(
+  body: Record<string, unknown>,
+  allowedSizes?: string[]
+):
+  | {
+      ok: true;
+      fitType: GarmentFitType | null;
+      fabricStretch: FabricStretch | null;
+      measurements: GarmentMeasurement[];
+    }
+  | { ok: false; error: string } {
+  const fitTypeRaw = body.fitType;
+  if (
+    fitTypeRaw !== null &&
+    fitTypeRaw !== undefined &&
+    fitTypeRaw !== "" &&
+    fitTypeRaw !== "slim" &&
+    fitTypeRaw !== "regular" &&
+    fitTypeRaw !== "oversize"
+  ) {
+    return { ok: false, error: "نوع القصّة مش صالح (سليم/عادية/أوفرسايز)." };
+  }
+  const stretchRaw = body.fabricStretch;
+  if (
+    stretchRaw !== null &&
+    stretchRaw !== undefined &&
+    stretchRaw !== "" &&
+    stretchRaw !== "none" &&
+    stretchRaw !== "low" &&
+    stretchRaw !== "high"
+  ) {
+    return { ok: false, error: "مطاطية القماش مش صالحة." };
+  }
+  const checked = validateGarmentMeasurements(body.measurements, allowedSizes);
+  if (!checked.ok) return checked;
+  return {
+    ok: true,
+    fitType: (fitTypeRaw as GarmentFitType) || null,
+    fabricStretch: (stretchRaw as FabricStretch) || null,
+    measurements: checked.measurements,
+  };
+}
+
+/** Read stored measurements defensively (old/absent rows → []). */
+export function cleanGarmentMeasurements(
+  value: unknown
+): GarmentMeasurement[] {
+  const checked = validateGarmentMeasurements(value);
+  return checked.ok ? checked.measurements : [];
+}
+
+/**
+ * Parse the category size-guide table into measurements. Columns are
+ * matched by Arabic/English keywords (صدر/وسط/طول); a chest/waist value
+ * ≤ 70 is read as flat width, above that as full circumference and
+ * halved back to flat so scoring stays in one convention.
+ */
+export function measurementsFromSizeGuide(
+  guide: SizeGuide | null | undefined
+): GarmentMeasurement[] {
+  if (!guide || !Array.isArray(guide.columns) || !Array.isArray(guide.rows))
+    return [];
+  const findColumn = (keywords: string[]) =>
+    guide.columns.findIndex((col, i) => {
+      if (i === 0) return false;
+      const text = String(col ?? "").toLowerCase();
+      return keywords.some((k) => text.includes(k));
+    });
+  const chestCol = findColumn(["صدر", "chest", "bust"]);
+  const waistCol = findColumn(["وسط", "waist"]);
+  const lengthCol = findColumn(["طول", "length"]);
+  if (chestCol === -1 && waistCol === -1) return [];
+
+  const parseCell = (row: string[], col: number): number | null => {
+    if (col === -1) return null;
+    const match = String(row[col] ?? "").match(/\d+(?:[.,]\d+)?/);
+    if (!match) return null;
+    const n = parseFloat(match[0].replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const toFlat = (n: number | null) =>
+    n === null ? null : n > 70 ? Math.round((n / 2) * 10) / 10 : n;
+
+  const out: GarmentMeasurement[] = [];
+  for (const row of guide.rows) {
+    const size = String(row[0] ?? "").trim();
+    if (!size) continue;
+    const chestCm = toFlat(parseCell(row, chestCol));
+    const waistCm = toFlat(parseCell(row, waistCol));
+    const lengthCm = parseCell(row, lengthCol);
+    if (chestCm === null && waistCm === null) continue;
+    out.push({ size, chestCm, waistCm, lengthCm });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------
+// Recommendation
+// ---------------------------------------------------------------------
+
+interface ScoredSize {
+  size: string;
+  score: number; // lower = better fit
+  chestDiff: number | null; // effective garment − (body + ease)
+  lengthCm: number | null;
+}
+
+function scoreMeasuredSizes(
+  sizes: string[],
+  measurements: GarmentMeasurement[],
+  body: { chestCm: number; waistCm?: number },
+  stretch: FabricStretch,
+  preference: FitPreference
+): ScoredSize[] {
+  const byKey = new Map(
+    measurements.map((m) => [normalizeFitSizeLabel(m.size), m])
+  );
+  const ease = targetEaseCm(preference);
+  const bonus = stretchBonusCm(stretch);
+  const scored: ScoredSize[] = [];
+
+  for (const size of sizes) {
+    const row = byKey.get(normalizeFitSizeLabel(size));
+    if (!row || (row.chestCm == null && row.waistCm == null)) continue;
+    let score = 0;
+    let chestDiff: number | null = null;
+    if (row.chestCm != null) {
+      chestDiff = row.chestCm * 2 + bonus - (body.chestCm + ease);
+      // Too small hurts more than too big.
+      score += chestDiff < 0 ? Math.abs(chestDiff) * 2.2 : chestDiff;
+    }
+    if (row.waistCm != null && body.waistCm !== undefined) {
+      const waistDiff = row.waistCm * 2 + bonus - (body.waistCm + ease * 0.5);
+      // Waist mainly guards against too-tight (bottoms/dresses); a
+      // roomy garment waist on a top must not drag the pick smaller.
+      score +=
+        waistDiff < 0 ? Math.abs(waistDiff) * 2.2 * 0.6 : waistDiff * 0.08;
+    }
+    scored.push({ size, score, chestDiff, lengthCm: row.lengthCm ?? null });
+  }
+  return scored.sort((a, b) => a.score - b.score);
+}
+
+function neighbour(
+  orderedSizes: string[],
+  size: string,
+  direction: 1 | -1
+): string | null {
+  const index = orderedSizes.indexOf(size);
+  if (index === -1) return null;
+  return orderedSizes[index + direction] ?? null;
+}
+
+const BASIS_NOTES: Record<RecommendationSource, string> = {
+  garment: "الحساب ده على قياسات القطعة دي نفسها اللي صاحب المتجر مدخلها.",
+  size_guide:
+    "لسه مفيش قياسات خاصة بالقطعة دي، فحسبنا على دليل مقاسات القسم — عشان كده الثقة أقل شوية.",
+  general:
+    "لسه مفيش قياسات للقطعة دي ولا دليل مقاسات لقسمها، فده ترشيح عام تقريبي — لو بين مقاسين، اختاري الأكبر أأمن.",
+};
+
+function recommendFromBody(
+  profile: FitProfile,
+  garment: GarmentFitData,
+  orderedSizes: string[],
+  body: { chestCm: number; waistCm?: number },
+  bodyReason: string,
+  confidenceCap: number
+): FitRecommendation {
+  const fitType = cleanFitType(garment.fitType);
+  const stretch = cleanStretch(garment.fabricStretch);
+
+  const own = cleanGarmentMeasurements(garment.measurements).filter((m) =>
+    orderedSizes.some(
+      (s) => normalizeFitSizeLabel(s) === normalizeFitSizeLabel(m.size)
+    )
+  );
+  const fromGuide =
+    own.length === 0 ? measurementsFromSizeGuide(garment.sizeGuide) : [];
+  const measurements = own.length > 0 ? own : fromGuide;
+  const source: RecommendationSource =
+    own.length > 0 ? "garment" : fromGuide.length > 0 ? "size_guide" : "general";
+
+  if (measurements.length > 0) {
+    const scored = scoreMeasuredSizes(
+      orderedSizes,
+      measurements,
+      body,
+      stretch,
+      profile.preference
+    );
+    if (scored.length > 0) {
+      const best = scored[0];
+      const second = scored[1];
+      const cap = Math.min(
+        confidenceCap,
+        source === "garment" ? 92 : 76
+      );
+      let confidence = cap - Math.min(30, best.score * 1.6);
+      // A near-tie with the next size honestly lowers confidence.
+      if (second && second.score - best.score < 2) confidence -= 6;
+      if (measurements.length < orderedSizes.length) confidence -= 4;
+      confidence = Math.max(45, Math.round(confidence));
+
+      const alternative =
+        second && second.score - best.score < 6
+          ? second.size
+          : best.chestDiff !== null && best.chestDiff < 0
+            ? neighbour(orderedSizes, best.size, 1)
+            : neighbour(orderedSizes, best.size, -1);
+
+      const fitBits: string[] = [bodyReason];
+      if (fitType === "oversize")
+        fitBits.push("والقطعة قصّتها أوفرسايز فهتبقى واسعة بطبيعتها");
+      else if (fitType === "slim")
+        fitBits.push("والقطعة قصّتها سليم فمقاسها بيبقى على القد");
+      if (stretch !== "none")
+        fitBits.push(
+          stretch === "high"
+            ? "وخامتها مطاطية جدًا فهتستحمل"
+            : "وخامتها فيها مطاطية خفيفة"
+        );
+      if (best.lengthCm)
+        fitBits.push(`وطول المقاس ده ${best.lengthCm} سم`);
+
+      return {
+        size: best.size,
+        alternativeSize:
+          alternative && alternative !== best.size ? alternative : null,
+        confidence,
+        reason: `مقاس ${best.size} هو الأقرب ليكي — ${fitBits.join("، ")}.`,
+        source,
+        basisNote: BASIS_NOTES[source],
+      };
+    }
+  }
+
+  // General table fallback: score letter/numeric sizes by the body
+  // chest they are generally cut for. Here (no real measurements) the
+  // cut DOES adjust: oversize is cut roomy so a smaller size fits,
+  // slim is cut close so it needs the bigger one.
+  const cutAdjustCm =
+    fitType === "oversize" ? -6 : fitType === "slim" ? 3 : 0;
+  const effectiveBodyCm =
+    body.chestCm + cutAdjustCm + (profile.preference === "loose" ? 5 : 0);
+  const generalScored = orderedSizes
+    .map((size) => {
+      const key = normalizeFitSizeLabel(size);
+      const letter =
+        key in GENERAL_BODY_CHEST
+          ? key
+          : NUMERIC_TO_LETTER[parseInt(key, 10)];
+      const cutFor = letter ? GENERAL_BODY_CHEST[letter] : undefined;
+      if (cutFor === undefined) return null;
+      const diff = cutFor - effectiveBodyCm;
+      return {
+        size,
+        score: diff < 0 ? Math.abs(diff) * 2.2 : diff,
+        diff,
+      };
+    })
+    .filter((entry): entry is { size: string; score: number; diff: number } =>
+      Boolean(entry)
+    )
+    .sort((a, b) => a.score - b.score);
+
+  if (generalScored.length > 0) {
+    const best = generalScored[0];
+    const confidence = Math.max(
+      42,
+      Math.round(Math.min(confidenceCap, 64) - Math.min(18, best.score * 1.2))
+    );
+    return {
+      size: best.size,
+      alternativeSize: neighbour(orderedSizes, best.size, 1),
+      confidence,
+      reason: `مقاس ${best.size} هو الأقرب ليكي على جدول المقاسات العام — ${bodyReason}.`,
+      source: "general",
+      basisNote: BASIS_NOTES.general,
+    };
+  }
+
+  // Sizes we cannot interpret at all (e.g. free-text labels): pick the
+  // middle size with low confidence and say so.
+  const middle = orderedSizes[Math.floor(orderedSizes.length / 2)];
+  return {
+    size: middle,
+    alternativeSize: neighbour(orderedSizes, middle, 1),
+    confidence: 40,
+    reason: `مقاسات القطعة دي مكتوبة بصيغة مش معتادة، فده ترشيح تقريبي — راجعي دليل المقاسات أو كلّمينا واتساب قبل الطلب.`,
+    source: "general",
+    basisNote: BASIS_NOTES.general,
+  };
+}
+
+function recommendFromUsualSize(
+  profile: FitProfile,
+  garment: GarmentFitData,
+  orderedSizes: string[]
+): FitRecommendation {
+  const usual = normalizeFitSizeLabel(profile.usualSize ?? "");
+  const fitType = cleanFitType(garment.fitType);
+
+  // Find the usual size (or its numeric/letter equivalent) in this
+  // product's sizes.
+  let index = orderedSizes.findIndex(
+    (s) => normalizeFitSizeLabel(s) === usual
+  );
+  let converted = false;
+  if (index === -1) {
+    const equivalent =
+      NUMERIC_TO_LETTER[parseInt(usual, 10)] ??
+      (LETTER_TO_NUMERIC[usual] ? String(LETTER_TO_NUMERIC[usual]) : null);
+    if (equivalent) {
+      index = orderedSizes.findIndex(
+        (s) => normalizeFitSizeLabel(s) === equivalent
+      );
+      converted = index !== -1;
+    }
+  }
+
+  if (index === -1) {
+    // Cannot map: fall back to the general body estimate for the usual
+    // size, if we know it; otherwise middle size, low confidence.
+    const letter =
+      usual in GENERAL_BODY_CHEST
+        ? usual
+        : NUMERIC_TO_LETTER[parseInt(usual, 10)];
+    if (letter && GENERAL_BODY_CHEST[letter]) {
+      return recommendFromBody(
+        profile,
+        garment,
+        orderedSizes,
+        { chestCm: GENERAL_BODY_CHEST[letter] },
+        `على أساس مقاسك المعتاد ${profile.usualSize}`,
+        62
+      );
+    }
+    const middle = orderedSizes[Math.floor(orderedSizes.length / 2)];
+    return {
+      size: middle,
+      alternativeSize: neighbour(orderedSizes, middle, 1),
+      confidence: 42,
+      reason: `مقاسك المعتاد مش من مقاسات القطعة دي، فده ترشيح تقريبي — لو مترددة اختاري الأكبر.`,
+      source: "general",
+      basisNote: BASIS_NOTES.general,
+    };
+  }
+
+  let shift = 0;
+  if (profile.usualFit === "tight") shift = 1;
+  else if (profile.usualFit === "loose") shift = -1;
+  // Wanting it loose on a slim cut also pushes one size up; an
+  // oversize cut already gives the room, so no shift there.
+  if (profile.preference === "loose" && shift === 0 && fitType === "slim")
+    shift = 1;
+  if (fitType === "oversize" && profile.usualFit === "exact" && profile.preference === "exact")
+    shift = -1;
+
+  const targetIndex = Math.min(
+    orderedSizes.length - 1,
+    Math.max(0, index + shift)
+  );
+  const size = orderedSizes[targetIndex];
+  const clamped = targetIndex !== index + shift;
+
+  const own = cleanGarmentMeasurements(garment.measurements);
+  const source: RecommendationSource = own.length > 0 ? "garment" : "general";
+  let confidence = source === "garment" ? 84 : 74;
+  if (converted) confidence -= 6;
+  if (clamped) confidence -= 8;
+
+  const shiftReason =
+    shift > 0
+      ? profile.usualFit === "tight"
+        ? `مقاسك المعتاد ${profile.usualSize} بيبقى ضيق عليكي، فطلعنا مقاس`
+        : `عايزاه واسع والقصّة سليم، فطلعنا مقاس`
+      : shift < 0
+        ? profile.usualFit === "loose"
+          ? `مقاسك المعتاد ${profile.usualSize} بيبقى واسع عليكي، فنزلنا مقاس`
+          : `القطعة أوفرسايز، فنزلنا مقاس عن مقاسك المعتاد`
+        : `ده نفس مقاسك المعتاد ${profile.usualSize} وبيبقى مظبوط عليكي`;
+
+  return {
+    size,
+    alternativeSize:
+      neighbour(orderedSizes, size, shift >= 0 ? 1 : -1) ??
+      neighbour(orderedSizes, size, shift >= 0 ? -1 : 1),
+    confidence,
+    reason: `مقاس ${size} — ${shiftReason}.`,
+    source,
+    basisNote:
+      source === "garment"
+        ? BASIS_NOTES.garment
+        : "الحساب على مقاسك المعتاد وجدول المقاسات العام، من غير قياسات خاصة بالقطعة دي.",
+  };
+}
+
+/** Typical child height (cm) by age — only to spot tall/short for age. */
+function expectedKidHeightCm(ageYears: number): number {
+  return 75 + ageYears * 6.5;
+}
+
+function recommendForKids(
+  profile: FitProfile,
+  orderedSizes: string[]
+): FitRecommendation {
+  const age = profile.ageYears ?? 0;
+  const height = profile.kidHeightCm ?? 0;
+  const heightDelta = height - expectedKidHeightCm(age);
+  const tallForAge = heightDelta >= 8;
+  const shortForAge = heightDelta <= -8;
+
+  // Parse each label: age range («6-7 سنوات», «8»), height («128 سم»),
+  // or letter. Height labels win when present (most precise for kids).
+  interface KidSize {
+    label: string;
+    minAge?: number;
+    maxAge?: number;
+    heightCm?: number;
+  }
+  const parsed: KidSize[] = orderedSizes.map((label) => {
+    const numbers = (label.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) =>
+      parseFloat(n.replace(",", "."))
+    );
+    if (numbers.length === 0) return { label };
+    if (numbers[0] >= 70) return { label, heightCm: numbers[0] };
+    if (numbers.length >= 2)
+      return { label, minAge: numbers[0], maxAge: numbers[1] };
+    return { label, minAge: numbers[0], maxAge: numbers[0] };
+  });
+
+  const byHeight = parsed.filter((p) => p.heightCm !== undefined);
+  if (byHeight.length > 0) {
+    const sorted = [...byHeight].sort(
+      (a, b) => (a.heightCm ?? 0) - (b.heightCm ?? 0)
+    );
+    // First size whose height label covers the child (+ loose pref
+    // prefers the next one up for growing room).
+    let pick =
+      sorted.find((p) => (p.heightCm ?? 0) >= height) ??
+      sorted[sorted.length - 1];
+    if (profile.preference === "loose") {
+      const idx = sorted.indexOf(pick);
+      if (sorted[idx + 1] && (pick.heightCm ?? 0) - height < 4)
+        pick = sorted[idx + 1];
+    }
+    const idx = sorted.indexOf(pick);
+    return {
+      size: pick.label,
+      alternativeSize: sorted[idx + 1]?.label ?? sorted[idx - 1]?.label ?? null,
+      confidence: 82,
+      reason: `مقاس ${pick.label} — على أساس طول الطفل ${height} سم، وده أدق من العمر لوحده.`,
+      source: "general",
+      basisNote:
+        "مقاسات الأطفال هنا بالطول، فالحساب على طول الطفل اللي كتبتيه.",
+    };
+  }
+
+  const byAge = parsed.filter((p) => p.minAge !== undefined);
+  if (byAge.length > 0) {
+    const sorted = [...byAge].sort(
+      (a, b) => (a.minAge ?? 0) - (b.minAge ?? 0)
+    );
+    let index = sorted.findIndex(
+      (p) => age >= (p.minAge ?? 0) && age <= (p.maxAge ?? p.minAge ?? 0)
+    );
+    if (index === -1) {
+      index =
+        age < (sorted[0].minAge ?? 0) ? 0 : sorted.length - 1;
+    }
+    let shift = 0;
+    if (tallForAge || profile.preference === "loose") shift = 1;
+    if (shortForAge && profile.preference !== "loose") shift = -1;
+    const target = Math.min(sorted.length - 1, Math.max(0, index + shift));
+    const pick = sorted[target];
+    const clamped = target !== index + shift;
+    return {
+      size: pick.label,
+      alternativeSize:
+        sorted[target + 1]?.label ?? sorted[target - 1]?.label ?? null,
+      confidence: clamped ? 62 : 76,
+      reason: `مقاس ${pick.label} — الطفل عمره ${age} سنة وطوله ${height} سم${
+        tallForAge
+          ? "، وهو أطول من المعتاد لعمره فطلعنا مقاس"
+          : shortForAge && shift < 0
+            ? "، وهو أقصر من المعتاد لعمره فنزلنا مقاس"
+            : profile.preference === "loose" && shift > 0
+              ? "، وطلعنا مقاس عشان يبقى واسع ويكفيه وهو بيكبر"
+              : ""
+      }.`,
+      source: "general",
+      basisNote:
+        "الحساب على عمر الطفل وطوله وجدول مقاسات أطفال عام — الأطفال بتكبر بسرعة، فلو بين مقاسين اختاري الأكبر.",
+    };
+  }
+
+  // Letter sizes for a child: rough age → letter mapping, low trust.
+  const letterForAge =
+    age <= 4 ? "XS" : age <= 7 ? "S" : age <= 10 ? "M" : age <= 13 ? "L" : "XL";
+  const index = orderedSizes.findIndex(
+    (s) => normalizeFitSizeLabel(s) === letterForAge
+  );
+  const pick =
+    index === -1
+      ? orderedSizes[Math.floor(orderedSizes.length / 2)]
+      : orderedSizes[
+          Math.min(
+            orderedSizes.length - 1,
+            index + (tallForAge || profile.preference === "loose" ? 1 : 0)
+          )
+        ];
+  return {
+    size: pick,
+    alternativeSize: neighbour(orderedSizes, pick, 1),
+    confidence: 55,
+    reason: `مقاس ${pick} تقريبي لعمر ${age} سنة — مقاسات القطعة دي مش مكتوبة بالعمر، فلو مترددة اختاري الأكبر.`,
+    source: "general",
+    basisNote: BASIS_NOTES.general,
+  };
+}
+
+/**
+ * Main entry: recommend a size for one product from a shopper profile.
+ * Returns null only when the product has no sizes or the profile is
+ * invalid (the form validates first; this stays defensive).
+ */
+export function recommendSize(
+  profile: FitProfile,
+  garment: GarmentFitData
+): FitRecommendation | null {
+  const checked = validateFitProfile(profile);
+  if (!checked.ok) return null;
+  const sizes = Array.from(
+    new Set((garment.sizes ?? []).map((s) => String(s).trim()).filter(Boolean))
+  );
+  if (sizes.length === 0) return null;
+  const orderedSizes = sortFitSizes(sizes);
+  const p = checked.profile;
+
+  if (orderedSizes.length === 1) {
+    return {
+      size: orderedSizes[0],
+      alternativeSize: null,
+      confidence: 60,
+      reason: `القطعة دي متوفرة بمقاس واحد بس (${orderedSizes[0]}) — لو مش متأكدة إنه مناسب، كلّمينا واتساب قبل الطلب.`,
+      source: "general",
+      basisNote: BASIS_NOTES.general,
+    };
+  }
+
+  switch (p.mode) {
+    case "height_weight": {
+      const body = estimateBodyFromHeightWeight(p.heightCm!, p.weightKg!);
+      return recommendFromBody(
+        p,
+        garment,
+        orderedSizes,
+        body,
+        `على أساس طولك ${p.heightCm} سم ووزنك ${p.weightKg} كيلو`,
+        92
+      );
+    }
+    case "body_shape": {
+      const chestCm = SHAPE_BODY_CHEST[p.bodyShape!];
+      return recommendFromBody(
+        p,
+        garment,
+        orderedSizes,
+        { chestCm },
+        `على أساس شكل جسمك (${BODY_SHAPE_LABELS[p.bodyShape!]})`,
+        70
+      );
+    }
+    case "usual_size":
+      return recommendFromUsualSize(p, garment, orderedSizes);
+    case "kids":
+      return recommendForKids(p, orderedSizes);
+    default:
+      return null;
+  }
+}

@@ -24,6 +24,12 @@ const TrackForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<TrackingPayload | null>(null);
+  // Fit Engine: keep the verified pair so «بدّل المقاس» can re-verify
+  // ownership server-side without asking again.
+  const [credentials, setCredentials] = useState<{
+    orderNumber: string;
+    phone: string;
+  } | null>(null);
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -36,6 +42,7 @@ const TrackForm = () => {
         phone,
       });
       setOrder(data.order as TrackingPayload);
+      setCredentials({ orderNumber, phone });
     } catch (err: any) {
       setOrder(null);
       setError(
@@ -110,7 +117,11 @@ const TrackForm = () => {
 
         {order ? (
           <div className="mt-8">
-            <OrderTrackingView order={order} />
+            <OrderTrackingView
+              order={order}
+              orderNumber={credentials?.orderNumber}
+              phone={credentials?.phone}
+            />
           </div>
         ) : null}
       </div>

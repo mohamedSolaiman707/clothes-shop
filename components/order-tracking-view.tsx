@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import ExchangeSizeButton from "@/components/exchange-size-button";
 import { WHATSAPP_NUMBER } from "@/lib/brand";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
@@ -28,7 +29,20 @@ import {
 // Order-tracking phase: the shared status view behind BOTH the secret
 // tracking link (/track/<token>) and the fallback form (/track).
 // Shows status timeline + items + totals only — never name/phone/address.
-const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
+const OrderTrackingView = ({
+  order,
+  trackingToken,
+  orderNumber,
+  phone,
+}: {
+  order: TrackingPayload;
+  /** Fit Engine: credentials for «بدّل المقاس» (guest token, or the
+   *  tracking form's order-number + mobile). Signed-in owners are
+   *  verified by session server-side and need neither. */
+  trackingToken?: string;
+  orderNumber?: string;
+  phone?: string;
+}) => {
   const stepIndex = trackingStepIndex(order.status);
   const terminal = isTerminalTrackingStatus(order.status);
   const fmtDate = (iso: string) =>
@@ -188,6 +202,19 @@ const OrderTrackingView = ({ order }: { order: TrackingPayload }) => {
                     .filter(Boolean)
                     .join(" / ")}
                 </p>
+                {delivered ? (
+                  <ExchangeSizeButton
+                    orderItemId={item.id}
+                    productName={item.productName}
+                    currentSize={item.size}
+                    existing={(order.exchangeRequests ?? []).filter(
+                      (request) => request.orderItemId === item.id
+                    )}
+                    trackingToken={trackingToken}
+                    orderNumber={orderNumber}
+                    phone={phone}
+                  />
+                ) : null}
               </div>
               <p className="shrink-0 font-black">
                 {formatPrice(item.lineTotal)}

@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+
+import { requireAdmin } from "@/lib/admin";
+import { db } from "@/lib/db";
+import { validateGarmentFitInput } from "@/lib/fit-engine";
+import { toInputJson } from "@/lib/prisma-json";
+
+// Fit Engine phase («مقاسك مضمون»): admin save of one product's fit
+// data — cut type, fabric stretch and real garment measurements per
+// size. Separate partial-save route (same pattern as creative/route):
+// the main product edit form never sends these fields, so it can never
+// wipe them, and saving fit data never touches price/stock/images.
+//
+// PUT JSON { fitType, fabricStretch, measurements: [{ size, chestCm,
+// waistCm, lengthCm }] } — chest/waist are FLAT widths in cm.
+// Measurements must belong to sizes this product is actually sold in;
+// empty measurements clear the stored rows (fit engine then honestly
+// falls back to the category size guide / general table).
+
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ productId: string }> }
+) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+  const { productId } = await params;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  }
+
+  const product = await db.product.findUnique({
+    where: { id: productId },
+    include: {
+      variants: { include: { size: { select: { name: true } } } },
+      productSizes: true,
+    },
+  });
+  if (!product) {
+    return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
+  }
+
+  const allowedSizes = Array.from(
+    new Set(
+      [
+        ...((product as any).variants ?? []).map(
+          (v: any) => v.size?.name ?? ""
+        ),
+        ...((product as any).productSizes ?? []).map(
+          (ps: any) => ps.name ?? ""
+        ),
+      ]
+        .map((name: string) => String(name).trim())
+        .filter(Boolean)
+    )
+  );
+
+  const checked = validateGarmentFitInput(body, allowedSizes);
+  if (!checked.ok) {
+    return NextResponse.json({ error: checked.error }, { status: 400 });
+  }
+
+  const updated = await db.product.update({
+    where: { id: productId },
+    data: {
+      fitType: checked.fitType,
+      fabricStretch: checked.fabricStretch,
+      // Json field: always cross via toInputJson (lib/prisma-json.ts);
+      // null clears stored measurements.
+      garmentMeasurements:
+        checked.measurements.length > 0
+          ? toInputJson(checked.measurements)
+          : null,
+    },
+    select: {
+      id: true,
+      fitType: true,
+      fabricStretch: true,
+      garmentMeasurements: true,
+    },
+  });
+  return NextResponse.json(updated);
+}

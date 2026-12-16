@@ -3,6 +3,7 @@
 // everything here is pure and safe to import from client components.
 
 import { roundMoney } from "@/lib/checkout";
+import type { PublicExchangeRequest } from "@/lib/exchange";
 import {
   fulfillmentStatus,
   isOrderPaid,
@@ -31,12 +32,16 @@ export interface TrackingPayload {
   discountAmount: number;
   createdAt: string;
   items: Array<{
+    /** Order line id — needed to file a «بدّل المقاس» request. */
+    id: string;
     productName: string;
     color: string | null;
     size: string | null;
     quantity: number;
     lineTotal: number;
   }>;
+  /** Fit Engine: this order's size-exchange requests (status only). */
+  exchangeRequests: PublicExchangeRequest[];
 }
 
 export function toTrackingPayload(order: any): TrackingPayload {
@@ -56,6 +61,7 @@ export function toTrackingPayload(order: any): TrackingPayload {
     discountAmount: Number(order.discountAmount ?? 0),
     createdAt: new Date(order.createdAt).toISOString(),
     items: (order.orderItems ?? []).map((item: any) => ({
+      id: item.id,
       productName: item.productName,
       color: item.color ?? null,
       size: item.size ?? null,
@@ -63,6 +69,13 @@ export function toTrackingPayload(order: any): TrackingPayload {
       lineTotal: roundMoney(
         Number(item.unitPrice ?? 0) * (item.quantity ?? 1)
       ),
+    })),
+    exchangeRequests: (order.exchangeRequests ?? []).map((row: any) => ({
+      id: row.id,
+      orderItemId: row.orderItemId,
+      toSize: row.toSize,
+      status: row.status ?? "pending",
+      createdAt: new Date(row.createdAt).toISOString(),
     })),
   };
 }

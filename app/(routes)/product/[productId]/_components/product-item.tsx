@@ -136,6 +136,7 @@ const ProductItem = ({
                 onColorChange={setSelectedColor}
                 freeShippingThreshold={freeShippingThreshold}
                 shippingEstimates={shippingEstimates}
+                fitCounts={productReviews?.fitCounts ?? null}
               />
             </div>
           </div>
@@ -167,6 +168,7 @@ const ProductItem = ({
             <ProductReviews
               summary={productReviews.summary}
               fitLabel={productReviews.fitLabel}
+              fitCounts={productReviews.fitCounts}
               reviews={productReviews.reviews}
             />
           ) : null}

@@ -35,7 +35,11 @@ export async function POST(req: Request) {
   try {
     const order = await db.order.findUnique({
       where: { orderNumber },
-      include: { orderItems: true },
+      include: {
+        orderItems: true,
+        // Fit Engine: exchange-request statuses on the tracking view.
+        exchangeRequests: { orderBy: { createdAt: "desc" } },
+      },
     });
 
     const storedPhone = normalizePhoneForTracking(

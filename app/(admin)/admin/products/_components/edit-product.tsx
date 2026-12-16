@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import EditForm from "./edit-form";
 import AiModelPanel from "./ai-model-panel";
 import CreativeDisplayPanel from "./creative-display-panel";
+import FitMeasurementsPanel from "./fit-measurements-panel";
 import Spinner from "@/components/Spinner";
 import toast from "react-hot-toast";
 
@@ -35,6 +36,10 @@ export type createData = {
   modelInfo?: string | null;
   completeLookIds?: string[];
   editorialBlocks?: import("@/types").EditorialBlock[];
+  // Fit Engine phase (absent/null on older products).
+  fitType?: string | null;
+  fabricStretch?: string | null;
+  garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
 };
 const EditProduct = () => {
   const params = useParams();
@@ -107,6 +112,31 @@ const EditProduct = () => {
         modelInfo={data.modelInfo}
         completeLookIds={data.completeLookIds}
         editorialBlocks={data.editorialBlocks}
+        onSaved={() =>
+          queryClient.invalidateQueries({ queryKey: ["product", productId] })
+        }
+      />
+      {/* Fit Engine phase: cut type, fabric stretch and real garment
+          measurements per size for «مقاسك مضمون». Keyed per product
+          like the other panels so drafts never leak between products. */}
+      <FitMeasurementsPanel
+        key={`fit-${String(productId)}`}
+        productId={String(productId)}
+        sizes={Array.from(
+          new Set(
+            [
+              ...(data.variants ?? []).map((v) => v.size?.name ?? ""),
+              ...(data.productSizes ?? []).map(
+                (ps) => (ps as { name?: string | null }).name ?? ""
+              ),
+            ]
+              .map((name) => name.trim())
+              .filter(Boolean)
+          )
+        )}
+        fitType={data.fitType}
+        fabricStretch={data.fabricStretch}
+        garmentMeasurements={data.garmentMeasurements}
         onSaved={() =>
           queryClient.invalidateQueries({ queryKey: ["product", productId] })
         }

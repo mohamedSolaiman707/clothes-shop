@@ -27,7 +27,11 @@ const TrackTokenPage = async ({
   const order = orderNumber
     ? await db.order.findUnique({
         where: { orderNumber },
-        include: { orderItems: true },
+        include: {
+          orderItems: true,
+          // Fit Engine: exchange-request statuses on the tracking view.
+          exchangeRequests: { orderBy: { createdAt: "desc" } },
+        },
       })
     : null;
 
@@ -50,7 +54,10 @@ const TrackTokenPage = async ({
 
         {order ? (
           <div className="mt-8">
-            <OrderTrackingView order={toTrackingPayload(order)} />
+            <OrderTrackingView
+              order={toTrackingPayload(order)}
+              trackingToken={decodeURIComponent(token)}
+            />
             {order.status === "delivered" ? (
               <div className="mt-6 space-y-4 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
                 <h2 className="text-xl font-black">

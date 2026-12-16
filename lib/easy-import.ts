@@ -18,6 +18,12 @@
 // case-insensitive on the code.
 
 import { cleanSizeName, normalizeSizeName } from "./sizes";
+import {
+  validateGarmentMeasurements,
+  type FabricStretch,
+  type GarmentFitType,
+  type GarmentMeasurement,
+} from "./fit-engine";
 
 export const EASY_IMPORT_MAX_PRODUCTS = 500;
 export const EASY_IMPORT_MAX_IMAGES_PER_PRODUCT = 12;
@@ -46,6 +52,11 @@ export type EasyImportProduct = {
   /** normalized size name -> stock (per-size format). */
   stockBySize: Record<string, number>;
   description: string;
+  // Fit Engine phase (optional columns): undefined = column absent or
+  // cell empty — an update then leaves stored fit data untouched.
+  fitType?: GarmentFitType;
+  fabricStretch?: FabricStretch;
+  garmentMeasurements?: GarmentMeasurement[];
 };
 
 export type EasyImportParseResult = {
@@ -92,6 +103,15 @@ const HEADER_ALIASES: Record<string, string[]> = {
   sizes: ["المقاسات", "المقاس", "sizes", "size"],
   stock: ["المخزون", "الكمية", "stock", "quantity"],
   description: ["الوصف", "description"],
+  // Fit Engine phase: optional «مقاسك مضمون» columns.
+  fitType: ["نوع القصة", "نوع القصّة", "القصّة", "القصة", "fit_type", "fit"],
+  fabricStretch: ["مطاطية القماش", "المطاطية", "مطاطية", "stretch"],
+  garmentMeasurements: [
+    "قياسات المقاسات",
+    "قياسات القطعة",
+    "القياسات",
+    "measurements",
+  ],
 };
 
 function normalizeHeader(raw: string): string {
@@ -163,6 +183,73 @@ function parseStock(
     };
   }
   return { defaultStock: qty, stockBySize: {} };
+}
+
+const FIT_TYPE_ALIASES: Record<string, GarmentFitType> = {
+  "سليم": "slim",
+  slim: "slim",
+  "عادية": "regular",
+  "عادي": "regular",
+  regular: "regular",
+  "أوفرسايز": "oversize",
+  "اوفرسايز": "oversize",
+  oversize: "oversize",
+};
+
+const STRETCH_ALIASES: Record<string, FabricStretch> = {
+  "بدون": "none",
+  "لا يوجد": "none",
+  "من غير مطاطية": "none",
+  none: "none",
+  "خفيفة": "low",
+  "مطاطية خفيفة": "low",
+  low: "low",
+  "عالية": "high",
+  "مطاطية عالية": "high",
+  high: "high",
+};
+
+/**
+ * Fit Engine measurements cell: «M:50/42/70، L:53//72» —
+ * size:عرض الصدر/عرض الوسط/الطول (flat widths, cm; waist/length may be
+ * left empty). Split on Arabic/Latin list separators but NOT on "/",
+ * which separates the three numbers inside one size.
+ */
+function parseMeasurementsCell(
+  raw: string,
+  sizes: string[]
+): { measurements: GarmentMeasurement[] } | { error: string } {
+  const rows: GarmentMeasurement[] = [];
+  for (const part of raw.split(/[,،;؛|]+/).map((p) => p.trim()).filter(Boolean)) {
+    const match = part.match(/^(.+?)\s*[:=]\s*(.+)$/);
+    if (!match) {
+      return {
+        error: `صيغة القياسات «${part}» غير مفهومة — اكتبها مثل M:50/42/70`,
+      };
+    }
+    const sizeName = canonicalSizeDisplay(match[1].trim());
+    const numbers = match[2].split("/").map((n) => n.trim());
+    if (numbers.length > 3) {
+      return {
+        error: `قياسات مقاس ${sizeName} فيها أرقام زيادة — الصيغة: صدر/وسط/طول`,
+      };
+    }
+    const value = (index: number): number | null => {
+      const cell = numbers[index];
+      if (!cell) return null;
+      const parsed = parseNumber(cell);
+      return Number.isNaN(parsed) ? NaN : parsed;
+    };
+    rows.push({
+      size: sizeName,
+      chestCm: value(0),
+      waistCm: value(1),
+      lengthCm: value(2),
+    });
+  }
+  const checked = validateGarmentMeasurements(rows, sizes);
+  if (!checked.ok) return { error: checked.error };
+  return { measurements: checked.measurements };
 }
 
 /**
@@ -278,6 +365,31 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       reasons.push("وصف المنتج قصير جدًا (4 أحرف على الأقل)");
     }
 
+    // Fit Engine optional columns: empty cell = leave stored fit data
+    // untouched on update; a filled cell must be valid or the row fails
+    // with an Arabic reason (never silently dropped).
+    let fitType: GarmentFitType | undefined;
+    const fitTypeRaw = get(cells, "fitType");
+    if (fitTypeRaw) {
+      fitType = FIT_TYPE_ALIASES[fitTypeRaw.trim().toLowerCase()];
+      if (!fitType)
+        reasons.push("نوع القصّة غير مفهوم — اكتب: سليم أو عادية أو أوفرسايز");
+    }
+    let fabricStretch: FabricStretch | undefined;
+    const stretchRaw = get(cells, "fabricStretch");
+    if (stretchRaw) {
+      fabricStretch = STRETCH_ALIASES[stretchRaw.trim().toLowerCase()];
+      if (!fabricStretch)
+        reasons.push("مطاطية القماش غير مفهومة — اكتب: بدون أو خفيفة أو عالية");
+    }
+    let garmentMeasurements: GarmentMeasurement[] | undefined;
+    const measurementsRaw = get(cells, "garmentMeasurements");
+    if (measurementsRaw) {
+      const parsed = parseMeasurementsCell(measurementsRaw, sizes);
+      if ("error" in parsed) reasons.push(parsed.error);
+      else garmentMeasurements = parsed.measurements;
+    }
+
     if (reasons.length > 0 || "error" in stock) {
       errors.push({ row: rowNumber, reason: reasons.join("؛ ") });
       return;
@@ -297,6 +409,9 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       defaultStock: stock.defaultStock,
       stockBySize: stock.stockBySize,
       description,
+      fitType,
+      fabricStretch,
+      garmentMeasurements,
     });
   });
 

@@ -8,6 +8,7 @@ import Stars from "./stars";
 import {
   SIZE_FIT_LABELS,
   reviewCountLabel,
+  type FitCounts,
   type PublicReview,
   type RatingSummary,
 } from "@/lib/reviews";
@@ -18,10 +19,13 @@ import {
 export default function ProductReviews({
   summary,
   fitLabel,
+  fitCounts,
   reviews,
 }: {
   summary: RatingSummary | null;
   fitLabel: string | null;
+  /** Fit Engine: exact approved fit counts; hidden when null. */
+  fitCounts?: FitCounts | null;
   reviews: PublicReview[];
 }) {
   const [sort, setSort] = useState<"newest" | "helpful">("newest");
@@ -94,6 +98,15 @@ export default function ProductReviews({
               {fitLabel ? (
                 <p className="mt-2 max-w-[220px] text-sm font-bold text-green-700">
                   {fitLabel}
+                </p>
+              ) : null}
+              {fitCounts && fitCounts.total > 0 ? (
+                <p className="mt-2 max-w-[240px] text-sm font-bold text-neutral-700">
+                  المقاس كان: مظبوط {fitCounts.trueToSize} • واسع{" "}
+                  {fitCounts.large} • ضيق {fitCounts.small}
+                  <span className="block text-xs font-semibold text-neutral-500">
+                    من {fitCounts.total} تقييم موثّق جاوب على سؤال المقاس
+                  </span>
                 </p>
               ) : null}
             </div>

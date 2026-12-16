@@ -308,6 +308,33 @@ export function compareByRating(
  * Fit summary sentence, or null when the sample is too small / split.
  * Needs ≥ FIT_SUMMARY_MIN_ANSWERS answers and ≥60% in one bucket.
  */
+export interface FitCounts {
+  small: number;
+  trueToSize: number;
+  large: number;
+  total: number;
+}
+
+/**
+ * Fit Engine phase: exact مظبوط/واسع/ضيق counts from APPROVED reviews
+ * that answered the fit question. Null when nobody answered — the
+ * product page hides the counts entirely instead of showing zeros
+ * that look like data.
+ */
+export function fitCounts(
+  fits: Array<SizeFit | null | undefined>
+): FitCounts | null {
+  const counts: FitCounts = { small: 0, trueToSize: 0, large: 0, total: 0 };
+  for (const fit of fits) {
+    if (fit === "small") counts.small += 1;
+    else if (fit === "true_to_size") counts.trueToSize += 1;
+    else if (fit === "large") counts.large += 1;
+    else continue;
+    counts.total += 1;
+  }
+  return counts.total > 0 ? counts : null;
+}
+
 export function fitSummaryLabel(
   fits: Array<SizeFit | null | undefined>
 ): string | null {

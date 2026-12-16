@@ -5,6 +5,8 @@ import { useUser } from "@clerk/nextjs";
 import axios from "axios";
 
 import useDeliveryDetails from "@/hooks/use-delivery-details";
+import useFitProfile from "@/hooks/use-fit-profile";
+import { isValidFitProfile, type FitProfile } from "@/lib/fit-engine";
 import {
   isValidDeliveryDetails,
   normalizeDeliveryDetails,
@@ -46,6 +48,23 @@ async function fetchOrMigrateProfile(
   return null;
 }
 
+// Fit Engine phase: same migration for the saved fit profile — guest
+// profile moves into an empty account on sign-in, account wins when
+// present, sign-out clears it (body data never leaks between people).
+async function fetchOrMigrateFitProfile(
+  guestProfile: FitProfile | null
+): Promise<FitProfile | null> {
+  const { data } = await axios.get("/api/fit-profile");
+  if (isValidFitProfile(data?.profile)) return data.profile as FitProfile;
+  if (guestProfile && isValidFitProfile(guestProfile)) {
+    const { data: saved } = await axios.put("/api/fit-profile", guestProfile);
+    return isValidFitProfile(saved?.profile)
+      ? (saved.profile as FitProfile)
+      : guestProfile;
+  }
+  return null;
+}
+
 const ProfileSync = () => {
   const { isLoaded, isSignedIn, user } = useUser();
   const handledFor = useRef<string | null>(null);
@@ -58,6 +77,8 @@ const ProfileSync = () => {
     if (!isSignedIn || !user?.id) {
       handledFor.current = "guest";
       if (store.ownerId !== null) store.clearForSignOut();
+      const fitStore = useFitProfile.getState();
+      if (fitStore.ownerId !== null) fitStore.clearForSignOut();
       return;
     }
 
@@ -66,6 +87,23 @@ const ProfileSync = () => {
     handledFor.current = userId;
 
     const guestDetails = store.ownerId === null ? store.details : null;
+
+    const fitStore = useFitProfile.getState();
+    const guestFitProfile =
+      fitStore.ownerId === null && isValidFitProfile(fitStore.profile)
+        ? fitStore.profile
+        : null;
+    fetchOrMigrateFitProfile(guestFitProfile)
+      .then((accountFitProfile) => {
+        if (handledFor.current === userId) {
+          useFitProfile
+            .getState()
+            .setAccountProfile(userId, accountFitProfile);
+        }
+      })
+      .catch(() => {
+        // Local copy stays; retry happens on next session change.
+      });
 
     fetchOrMigrateProfile(guestDetails)
       .then((accountDetails) => {

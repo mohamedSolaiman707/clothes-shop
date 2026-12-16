@@ -87,6 +87,7 @@ const ProductPage = async ({
     getProductReviewsServer(product.id).catch(() => ({
       summary: null,
       fitLabel: null,
+      fitCounts: null,
       reviews: [],
     })),
     getAnsweredQuestionsServer(product.id).catch(() => []),

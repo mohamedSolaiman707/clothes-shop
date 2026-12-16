@@ -31,6 +31,12 @@ import {
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 import {
+  EXCHANGE_STATUS_BADGE_CLASSES,
+  EXCHANGE_STATUS_LABELS,
+  isExchangeStatus,
+  type ExchangeStatus,
+} from "@/lib/exchange";
+import {
   INVALID_DATE_RANGE_MESSAGE,
   isInvertedDateRange,
   isValidDateKey,
@@ -62,6 +68,18 @@ type OrderItem = {
   } | null;
 };
 
+type ExchangeRequest = {
+  id: string;
+  orderItemId: string;
+  productName: string;
+  color?: string | null;
+  fromSize?: string | null;
+  toSize: string;
+  note?: string | null;
+  status: string;
+  createdAt: string;
+};
+
 type Order = {
   id: string;
   isPaid: boolean;
@@ -83,6 +101,7 @@ type Order = {
   statusChangedAt?: string | null;
   orderNumber?: string;
   userId?: string | null;
+  exchangeRequests?: ExchangeRequest[];
 };
 
 const itemUnitPrice = (item: OrderItem) =>
@@ -128,10 +147,14 @@ const TableOrders = () => {
   const initialTo = searchParams.get("to") ?? "";
 
   const [currentPage, setCurrentPage] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<"all" | FulfillmentStatus>(
-    initialStatus && isFulfillmentStatus(initialStatus)
-      ? initialStatus
-      : "all"
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "exchange" | FulfillmentStatus
+  >(
+    initialStatus === "exchange"
+      ? "exchange"
+      : initialStatus && isFulfillmentStatus(initialStatus)
+        ? initialStatus
+        : "all"
   );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [statusDraft, setStatusDraft] =
@@ -185,12 +208,24 @@ const TableOrders = () => {
     });
   }, [statusFilter, dateFrom, dateTo, pathname, router]);
 
+  const pendingExchangeCount =
+    data?.reduce(
+      (sum, order) =>
+        sum +
+        (order.exchangeRequests ?? []).filter((r) => r.status === "pending")
+          .length,
+      0
+    ) ?? 0;
+
   const filtered =
-    data?.filter(
-      (order) =>
-        statusFilter === "all" ||
-        fulfillmentStatus(order.status) === statusFilter
-    ) ?? [];
+    data?.filter((order) => {
+      if (statusFilter === "all") return true;
+      if (statusFilter === "exchange")
+        return (order.exchangeRequests ?? []).some(
+          (r) => r.status === "pending"
+        );
+      return fulfillmentStatus(order.status) === statusFilter;
+    }) ?? [];
 
   const offset = currentPage * productsPerPage;
   const currentOrders = filtered.slice(offset, offset + productsPerPage);
@@ -242,6 +277,33 @@ const TableOrders = () => {
       );
     } finally {
       setSavingPayment(false);
+    }
+  };
+
+  // Fit Engine: admin decision on a «بدّل المقاس» request. Records the
+  // decision only — stock is never mutated by this flow; the physical
+  // swap and any manual stock adjustment stay with the admin.
+  const [savingExchangeId, setSavingExchangeId] = useState<string | null>(
+    null
+  );
+  const decideExchange = async (
+    request: ExchangeRequest,
+    status: ExchangeStatus
+  ) => {
+    setSavingExchangeId(request.id);
+    try {
+      await axios.patch(`/api/admin/exchange-requests/${request.id}`, {
+        status,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+      toast.success("اتسجل قرار طلب التبديل");
+    } catch (err) {
+      toast.error(
+        (err as any)?.response?.data?.error ??
+          "حدث خطأ أثناء تسجيل قرار التبديل"
+      );
+    } finally {
+      setSavingExchangeId(null);
     }
   };
 
@@ -312,6 +374,17 @@ const TableOrders = () => {
             </button>
           );
         })}
+        {/* Fit Engine: orders with a pending «بدّل المقاس» request. */}
+        <button
+          onClick={() => setStatusFilter("exchange")}
+          className={`px-3 py-1.5 rounded-full border text-sm font-medium transition ${
+            statusFilter === "exchange"
+              ? "bg-amber-500 text-white border-amber-500"
+              : "bg-amber-50 text-amber-900 border-amber-300 hover:border-amber-500"
+          }`}
+        >
+          طلبات تبديل مقاس ({pendingExchangeCount})
+        </button>
       </div>
 
       {/* Date range filters the list + chip counts above and the CSV
@@ -427,6 +500,13 @@ const TableOrders = () => {
                       >
                         {customerPhoneOf(order)}
                       </a>
+                    ) : null}
+                    {(order.exchangeRequests ?? []).some(
+                      (r) => r.status === "pending"
+                    ) ? (
+                      <span className="mt-1 block w-fit rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                        🔄 طلب تبديل مقاس بانتظار المراجعة
+                      </span>
                     ) : null}
                   </TableCell>
                   <TableCell>
@@ -676,6 +756,87 @@ const TableOrders = () => {
                             ) : null}
                           </div>
                         </div>
+
+                        {/* Fit Engine: «بدّل المقاس» requests + decisions.
+                            Decision only — no stock mutation here. */}
+                        {(order.exchangeRequests ?? []).length > 0 ? (
+                          <div className="mt-6 border-t pt-4">
+                            <h3 className="font-bold mb-2">
+                              طلبات تبديل المقاس
+                            </h3>
+                            <ul className="space-y-3">
+                              {(order.exchangeRequests ?? []).map(
+                                (request) => {
+                                  const exchangeStatus: ExchangeStatus =
+                                    isExchangeStatus(request.status)
+                                      ? request.status
+                                      : "pending";
+                                  return (
+                                    <li
+                                      key={request.id}
+                                      className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+                                    >
+                                      <p className="font-bold">
+                                        {request.productName}
+                                        {request.color
+                                          ? ` — ${request.color}`
+                                          : ""}
+                                        {": "}
+                                        من مقاس {request.fromSize || "—"} لمقاس{" "}
+                                        {request.toSize}
+                                        <span
+                                          className={`ms-2 inline-block rounded-full border px-2 py-0.5 text-xs font-semibold ${EXCHANGE_STATUS_BADGE_CLASSES[exchangeStatus]}`}
+                                        >
+                                          {
+                                            EXCHANGE_STATUS_LABELS[
+                                              exchangeStatus
+                                            ]
+                                          }
+                                        </span>
+                                      </p>
+                                      {request.note ? (
+                                        <p className="mt-1 text-gray-700">
+                                          ملاحظة العميل: {request.note}
+                                        </p>
+                                      ) : null}
+                                      <p className="mt-1 text-xs text-gray-500">
+                                        اتطلب يوم{" "}
+                                        {formatDate(request.createdAt)} —
+                                        القرار هنا تسجيل بس، المخزون مش
+                                        بيتعدّل تلقائيًا؛ بدّل القطعة وعدّل
+                                        المخزون يدويًا لو احتجت.
+                                      </p>
+                                      <div className="mt-2 flex flex-wrap gap-2">
+                                        {(
+                                          [
+                                            ["approved", "قبول التبديل"],
+                                            ["rejected", "رفض"],
+                                            ["done", "تم التبديل"],
+                                          ] as [ExchangeStatus, string][]
+                                        ).map(([status, label]) => (
+                                          <button
+                                            key={status}
+                                            disabled={
+                                              savingExchangeId ===
+                                                request.id ||
+                                              exchangeStatus === status
+                                            }
+                                            onClick={() =>
+                                              decideExchange(request, status)
+                                            }
+                                            className="px-3 py-1.5 rounded border border-neutral-800 bg-white text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
+                                          >
+                                            {label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </li>
+                                  );
+                                }
+                              )}
+                            </ul>
+                          </div>
+                        ) : null}
 
                         {/* Shipping slip — printed only */}
                         <div className="order-print-area" dir="rtl">

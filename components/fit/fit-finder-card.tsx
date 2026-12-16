@@ -1,0 +1,253 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import axios from "axios";
+import { useUser } from "@clerk/nextjs";
+import { Check, ChevronDown, Pencil, Ruler, Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
+
+import FitProfileForm from "./fit-profile-form";
+import useFitProfile from "@/hooks/use-fit-profile";
+import {
+  fitProfileSummary,
+  isValidFitProfile,
+  recommendSize,
+  type FitProfile,
+  type GarmentFitData,
+} from "@/lib/fit-engine";
+import type { FitCounts } from "@/lib/reviews";
+
+// Fit Engine phase: «مش متأكدة من مقاسك؟» card above the size
+// selector. A saved profile (account or guest localStorage) auto-
+// recommends on every product; otherwise the shopper picks a path
+// (height/weight, usual size, body shape, kids) and may save it.
+// The recommendation, confidence and basis are always shown honestly
+// — garment measurements vs size guide vs general table.
+
+export interface FitFinderCardProps {
+  garment: GarmentFitData;
+  /** Real approved-review fit counts; null/empty = hidden entirely. */
+  fitCounts?: FitCounts | null;
+  /** Called with the recommended (or alternative-picked) size label. */
+  onRecommend: (size: string) => void;
+}
+
+export default function FitFinderCard({
+  garment,
+  fitCounts,
+  onRecommend,
+}: FitFinderCardProps) {
+  const { isLoaded, isSignedIn, user } = useUser();
+  const storedProfile = useFitProfile((state) => state.profile);
+  const [mounted, setMounted] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [sessionProfile, setSessionProfile] = useState<FitProfile | null>(
+    null
+  );
+
+  useEffect(() => setMounted(true), []);
+
+  const profile =
+    sessionProfile ??
+    (mounted && isValidFitProfile(storedProfile) ? storedProfile : null);
+
+  const sizesKey = garment.sizes.join("|");
+  const measurementsKey = JSON.stringify(garment.measurements ?? null);
+  const sizeGuideKey = JSON.stringify(garment.sizeGuide ?? null);
+  const recommendation = useMemo(
+    () => (profile ? recommendSize(profile, garment) : null),
+    // garment identity changes per render in the parent; sizesKey +
+    // the measurement fields are the real inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      profile,
+      sizesKey,
+      garment.fitType,
+      garment.fabricStretch,
+      measurementsKey,
+      sizeGuideKey,
+    ]
+  );
+
+  // Auto-select the recommended size once per product/profile combo;
+  // the shopper can always tap another size afterwards.
+  const appliedFor = useRef<string>("");
+  useEffect(() => {
+    if (!recommendation) return;
+    const key = `${sizesKey}:${recommendation.size}:${profile?.mode}`;
+    if (appliedFor.current === key) return;
+    appliedFor.current = key;
+    onRecommend(recommendation.size);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recommendation?.size, sizesKey]);
+
+  if (garment.sizes.length === 0) return null;
+
+  const handleSubmit = async (next: FitProfile, save: boolean) => {
+    setSessionProfile(next);
+    setEditing(false);
+    setExpanded(false);
+    if (!save) return;
+    try {
+      if (isLoaded && isSignedIn && user?.id) {
+        await axios.put("/api/fit-profile", next);
+        useFitProfile.getState().setAccountProfile(user.id, next);
+      } else {
+        useFitProfile.getState().setGuestProfile(next);
+      }
+      toast.success("اتحفظت بيانات مقاسك — هنستخدمها في كل منتج");
+    } catch {
+      // Saving failed (offline etc.): keep it on this device so the
+      // recommendation still works; never block the shopper.
+      useFitProfile.getState().setGuestProfile(next);
+      toast.error("معرفناش نحفظها على حسابك، حفظناها على جهازك بس");
+    }
+  };
+
+  const handleDelete = async () => {
+    setSessionProfile(null);
+    setEditing(false);
+    try {
+      if (isLoaded && isSignedIn && user?.id) {
+        await axios.delete("/api/fit-profile");
+        useFitProfile.getState().setAccountProfile(user.id, null);
+      } else {
+        useFitProfile.getState().setGuestProfile(null);
+      }
+      toast.success("اتمسحت بيانات مقاسك");
+    } catch {
+      toast.error("حصلت مشكلة واحنا بنمسح بياناتك. حاولي مرة أخرى.");
+    }
+  };
+
+  const showForm = expanded && (!profile || editing);
+
+  return (
+    <section
+      aria-label="حاسبة المقاس"
+      className="mt-4 border-2 border-ink bg-white shadow-hard lg:mt-5"
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full items-center gap-3 px-4 py-3 text-start"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-brand text-white">
+          <Ruler size={20} strokeWidth={2.6} aria-hidden />
+        </span>
+        <span className="flex-1">
+          <span className="block font-black">مش متأكدة من مقاسك؟</span>
+          <span className="block text-sm font-bold text-neutral-600">
+            {recommendation
+              ? `مقاسك المرشّح: ${recommendation.size} — ثقة ${recommendation.confidence}%`
+              : "جاوبي سؤالين وهنقولك المقاس الأنسب ليكي في القطعة دي"}
+          </span>
+        </span>
+        <ChevronDown
+          size={20}
+          aria-hidden
+          className={`shrink-0 transition ${expanded ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {recommendation && profile ? (
+        <div className="border-t-2 border-ink px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-1 font-black text-paper">
+              <Check size={16} strokeWidth={3} aria-hidden />
+              مقاسك: {recommendation.size}
+            </span>
+            <span className="text-sm font-black">
+              ثقة الترشيح {recommendation.confidence}%
+            </span>
+          </div>
+          <div
+            className="mt-2 h-3 border-2 border-ink bg-paper"
+            role="progressbar"
+            aria-valuenow={recommendation.confidence}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="ثقة الترشيح"
+          >
+            <div
+              className="h-full bg-brand transition-all"
+              style={{ width: `${recommendation.confidence}%` }}
+            />
+          </div>
+          <p className="mt-2 text-sm font-bold leading-relaxed">
+            {recommendation.reason}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-neutral-500">
+            {recommendation.basisNote}
+          </p>
+          {recommendation.alternativeSize ? (
+            <p className="mt-2 text-sm font-bold text-neutral-700">
+              لو بتحبيها أوسع/أضيق شوية، جرّبي{" "}
+              <button
+                type="button"
+                onClick={() => onRecommend(recommendation.alternativeSize!)}
+                className="font-black text-brand underline decoration-2 underline-offset-4"
+              >
+                مقاس {recommendation.alternativeSize}
+              </button>
+            </p>
+          ) : null}
+
+          {fitCounts && fitCounts.total > 0 ? (
+            <p className="mt-3 border-t border-ink/10 pt-2 text-sm font-bold text-neutral-700">
+              من تقييمات عملاء استلموا فعلًا ({fitCounts.total}): مظبوط{" "}
+              {fitCounts.trueToSize} • واسع {fitCounts.large} • ضيق{" "}
+              {fitCounts.small}
+            </p>
+          ) : null}
+
+          {!showForm ? (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <span className="font-semibold text-neutral-500">
+                {fitProfileSummary(profile)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpanded(true);
+                  setEditing(true);
+                }}
+                className="inline-flex items-center gap-1 font-black text-brand underline decoration-2 underline-offset-4"
+              >
+                <Pencil size={14} aria-hidden />
+                عدّلي بياناتي
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="inline-flex items-center gap-1 font-black text-neutral-500 underline decoration-2 underline-offset-4 hover:text-red-600"
+              >
+                <Trash2 size={14} aria-hidden />
+                امسحي بياناتي
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showForm ? (
+        <div className="border-t-2 border-ink px-4 py-4">
+          <FitProfileForm
+            key={editing ? "edit" : "new"}
+            initial={editing ? profile : null}
+            sizeOptions={garment.sizes}
+            submitLabel={editing ? "احفظي واحسبي من جديد" : "احسبي مقاسي"}
+            showSaveToggle
+            onSubmit={handleSubmit}
+          />
+          <p className="mt-3 text-xs font-semibold text-neutral-500">
+            بياناتك اختيارية وبتتستخدم بس عشان نرشّحلك المقاس — تقدري
+            تمسحيها في أي وقت، ومش بتتشارك مع حد.
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}

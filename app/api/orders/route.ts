@@ -31,7 +31,10 @@ export async function GET(req: Request) {
           include: {
             product: true
           }
-        }
+        },
+        // Fit Engine: «بدّل المقاس» requests, shown in the expanded
+        // order details with approve/reject/done decisions.
+        exchangeRequests: { orderBy: { createdAt: "desc" } }
       },
       orderBy: { createdAt: "desc" },
       // Bounded like the CSV export cap; newest first.

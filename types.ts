@@ -107,6 +107,15 @@ export interface Product {
   /** Creative-display phase: the product category's size guide.
    *  Attached ONLY by the product-detail reads (see completeLook). */
   sizeGuide?: SizeGuide | null;
+  /** Fit Engine phase: cut type "slim" | "regular" | "oversize"
+   *  (null/absent = regular). Rides on the product row. */
+  fitType?: string | null;
+  /** Fit Engine phase: "none" | "low" | "high" (null/absent = none). */
+  fabricStretch?: string | null;
+  /** Fit Engine phase: admin-entered garment measurements per size
+   *  (flat chest/waist width + length, cm). Null/absent/empty = none
+   *  entered — the fit engine falls back honestly at lower confidence. */
+  garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
   /** Reviews phase: approved-review summary, attached by list reads.
    *  Absent/null = no approved reviews yet — cards show NO stars. */
   ratingSummary?: { average: number; count: number; score: number } | null;

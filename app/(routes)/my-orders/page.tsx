@@ -15,6 +15,7 @@ import {
 } from "@/lib/order-status";
 import { createTrackingToken } from "@/lib/tracking-token";
 import ReviewForm from "@/components/reviews/review-form";
+import ExchangeSizeButton from "@/components/exchange-size-button";
 import { getReviewsForOrderItemsServer } from "@/lib/reviews-server";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,11 @@ const MyOrdersPage = async () => {
   const orders = userId
     ? await db.order.findMany({
         where: { userId },
-        include: { orderItems: true },
+        include: {
+          orderItems: true,
+          // Fit Engine: exchange-request statuses per order.
+          exchangeRequests: { orderBy: { createdAt: "desc" } },
+        },
         orderBy: { createdAt: "desc" },
       })
     : [];
@@ -173,6 +178,27 @@ const MyOrdersPage = async () => {
                           const existing = reviewsByItem.get(item.id);
                           return (
                             <li key={`review-${item.id}`} className="pt-1">
+                              {/* Fit Engine: «بدّل المقاس» (signed-in
+                                  ownership re-verified server-side). */}
+                              <ExchangeSizeButton
+                                orderItemId={item.id}
+                                productName={item.productName}
+                                currentSize={item.size}
+                                existing={(order.exchangeRequests ?? [])
+                                  .filter(
+                                    (request: any) =>
+                                      request.orderItemId === item.id
+                                  )
+                                  .map((request: any) => ({
+                                    id: request.id,
+                                    orderItemId: request.orderItemId,
+                                    toSize: request.toSize,
+                                    status: request.status ?? "pending",
+                                    createdAt: new Date(
+                                      request.createdAt
+                                    ).toISOString(),
+                                  }))}
+                              />
                               <ReviewForm
                                 orderItemId={item.id}
                                 productName={item.productName}

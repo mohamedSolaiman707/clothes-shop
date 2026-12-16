@@ -32,6 +32,9 @@ import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
 import { stockLevel } from "@/lib/storefront-display";
 import SizeGuideModal from "./size-guide-modal";
+import FitFinderCard from "@/components/fit/fit-finder-card";
+import { cleanGarmentMeasurements } from "@/lib/fit-engine";
+import type { FitCounts } from "@/lib/reviews";
 
 interface InfoProps {
   data: Product;
@@ -51,6 +54,8 @@ interface InfoProps {
   /** Shipping-upgrade phase: admin-entered zone delivery estimates
    *  (empty/absent = line hidden, never invented). */
   shippingEstimates?: { zoneName: string; estimate: string }[];
+  /** Fit Engine: real approved-review fit counts (null = hidden). */
+  fitCounts?: FitCounts | null;
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
@@ -203,6 +208,7 @@ const Info: React.FC<InfoProps> = ({
   onColorChange: onColorChangeProp,
   freeShippingThreshold = 0,
   shippingEstimates = [],
+  fitCounts = null,
 }) => {
   const cart = useCart();
 
@@ -251,6 +257,11 @@ const Info: React.FC<InfoProps> = ({
   const [sizeNudge, setSizeNudge] = useState(0);
   const [sizeHighlighted, setSizeHighlighted] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  // Fit Engine phase: the recommended size label («مقاسك ✓» badge on
+  // the size button). Selecting it is a convenience — the shopper can
+  // always tap another size; out-of-stock recommendations are badged
+  // but never force-selected.
+  const [recommendedSize, setRecommendedSize] = useState<string>("");
   const nudgeSizeSelector = () => {
     setSizeNudge((n) => n + 1);
     setSizeHighlighted(true);
@@ -337,6 +348,55 @@ const Info: React.FC<InfoProps> = ({
         onClose={() => setSizeGuideOpen(false)}
       />
     ) : null;
+
+  // Fit Engine: size labels this product is sold in (variant sizes, or
+  // legacy category sizes), in display order, de-duplicated.
+  const fitSizeLabels: string[] = hasVariants
+    ? Array.from(
+        new Set(
+          variants
+            .map((v) => v.size?.name ?? "")
+            .map((name) => name.trim())
+            .filter(Boolean)
+        )
+      )
+    : (categories ?? [])
+        .filter((category: any) =>
+          availableSizes.some((size: any) => size.sizeId === category.id)
+        )
+        .map((category: any) => String(category.name));
+
+  const onFitRecommend = (sizeLabel: string) => {
+    setRecommendedSize(sizeLabel);
+    if (hasVariants) {
+      const match = variants.find(
+        (v) =>
+          v.color === selectedColor &&
+          (v.size?.name ?? "").trim() === sizeLabel &&
+          v.stock > 0
+      );
+      if (match) {
+        setSelectedSizeId(match.sizeId);
+        setQuantity(1);
+      }
+    } else if (fitSizeLabels.includes(sizeLabel)) {
+      setSize(sizeLabel);
+    }
+  };
+
+  const fitCard = (
+    <FitFinderCard
+      garment={{
+        sizes: fitSizeLabels,
+        measurements: cleanGarmentMeasurements(data.garmentMeasurements),
+        fitType: data.fitType ?? null,
+        fabricStretch: data.fabricStretch ?? null,
+        sizeGuide: data.sizeGuide ?? null,
+      }}
+      fitCounts={fitCounts}
+      onRecommend={onFitRecommend}
+    />
+  );
 
   const variantsForColor = variants.filter((v) => v.color === selectedColor);
   const selectedVariant = findVariant(variants, selectedColor, selectedSizeId);
@@ -436,6 +496,7 @@ const Info: React.FC<InfoProps> = ({
         </h1>
         {priceBlock}
         {modelInfoLine}
+        {fitCard}
         <div ref={sizeSectionRef} className={sizeSectionClass}>
           {sizeHeader}
           <div
@@ -447,18 +508,23 @@ const Info: React.FC<InfoProps> = ({
               return (
                 <button
                   type="button"
-                  className={sizeSquareClass(
+                  className={`${sizeSquareClass(
                     !isSizeAvailableInCategory
                       ? "disabled"
                       : size === category.name
                       ? "selected"
                       : "idle"
-                  )}
+                  )} flex-col gap-0.5 py-1 h-auto min-h-11 lg:min-h-12`}
                   key={category.id}
                   disabled={!isSizeAvailableInCategory}
                   onClick={() => setSize(category.name)}
                 >
                   {category.name}
+                  {recommendedSize === category.name ? (
+                    <span className="bg-brand px-1 text-[10px] font-black leading-tight text-white">
+                      مقاسك ✓
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -576,6 +642,7 @@ const Info: React.FC<InfoProps> = ({
       )}
 
       {modelInfoLine}
+      {fitCard}
       <div ref={sizeSectionRef} className={sizeSectionClass}>
         {sizeHeader}
         <div
@@ -594,15 +661,20 @@ const Info: React.FC<InfoProps> = ({
                   setSelectedSizeId(variant.sizeId);
                   setQuantity(1);
                 }}
-                className={sizeSquareClass(
+                className={`${sizeSquareClass(
                   outOfStock
                     ? "disabled"
                     : selectedSizeId === variant.sizeId
                     ? "selected"
                     : "idle"
-                )}
+                )} flex-col gap-0.5 py-1 h-auto min-h-11 lg:min-h-12`}
               >
                 {label}
+                {recommendedSize === label ? (
+                  <span className="bg-brand px-1 text-[10px] font-black leading-tight text-white">
+                    مقاسك ✓
+                  </span>
+                ) : null}
               </button>
             );
           })}

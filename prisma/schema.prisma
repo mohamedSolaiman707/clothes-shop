@@ -72,6 +72,21 @@ model Product {
   // - editorialBlocks: story blocks under the gallery (see type above).
   videoUrl        String?
   modelInfo       String?
+  // Fit Engine phase («مقاسك مضمون», additive/optional): how this
+  // garment is cut and its real measurements, entered by the admin in
+  // the product edit page (or the Excel import's optional columns).
+  // - fitType: "slim" | "regular" | "oversize" (null = regular).
+  // - fabricStretch: "none" | "low" | "high" (null = none).
+  // - garmentMeasurements: Json array of
+  //   { size, chestCm, waistCm, lengthCm } where chest/waist are the
+  //   FLAT width in cm (garment laid out, armpit to armpit) and length
+  //   is as-is. Validated by lib/fit-engine.ts on every write; written
+  //   via toInputJson() (lib/prisma-json.ts). Null/empty = no real
+  //   measurements — the fit engine then honestly falls back to the
+  //   category size guide, then a general table, at lower confidence.
+  fitType             String?
+  fabricStretch       String?
+  garmentMeasurements Json?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of
@@ -329,6 +344,9 @@ model Order {
   couponUsageRestored Boolean @default(false)
   // Reviews phase (additive back-relation).
   reviews    Review[]
+  // Fit Engine phase (additive back-relation): size-exchange requests
+  // the customer filed from the tracking page / «طلباتي».
+  exchangeRequests ExchangeRequest[]
   phone      String      @default("")
   address    String      @default("")
   createdAt  DateTime    @default(now())
@@ -530,4 +548,57 @@ model Question {
   @@index([productId, status, createdAt])
   @@index([status, createdAt])
   @@index([askerIpHash, createdAt])
+}
+
+// Fit Engine phase («مقاسك مضمون»): the signed-in customer's saved fit
+// profile (height/weight OR usual size OR body shape OR kids age/height
+// + fit preference), so every product page can auto-recommend a size.
+// Body data is OPTIONAL and deletable («بياناتي» + the fit card) — a
+// DELETE removes the row entirely. Guests keep the same profile in
+// browser localStorage only (hooks/use-fit-profile) and it migrates
+// here on sign-in when the account has none. `profile` is the exact
+// FitProfile shape from lib/fit-engine.ts, re-validated server-side on
+// every write and stored via toInputJson().
+model FitProfile {
+  id        String   @id @default(cuid()) @map("_id")
+  // Clerk user id of the account this fit profile belongs to.
+  userId    String   @unique
+  profile   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+// Fit Engine phase: a customer's «بدّل المقاس» request for one delivered
+// order line, filed from the signed tracking link (guest), the
+// order-number+phone tracking form, or «طلباتي» (signed-in) — ownership
+// is re-verified server-side exactly like reviews. Creating a request
+// NEVER touches stock: it only records the ask. The admin approves /
+// rejects / marks done from the orders screen and handles the physical
+// swap (and any manual stock adjustment) themselves — approval here is
+// a decision record, not an inventory mutation.
+model ExchangeRequest {
+  id          String    @id @default(cuid()) @map("_id")
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // The delivered line being exchanged (plain id + snapshots below, so
+  // the request stays readable even if the product is later deleted).
+  orderItemId String
+  productName String
+  color       String?
+  fromSize    String?
+  toSize      String
+  note        String?
+  // "pending" | "approved" | "rejected" | "done" — validated in
+  // lib/exchange.ts on every write (string, like fitType above, so no
+  // enum migration is ever needed to add a state).
+  status      String    @default("pending")
+  // Clerk user id when filed signed-in; null for guest tracking links.
+  userId      String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  decidedAt   DateTime?
+
+  @@index([orderId, createdAt])
+  @@index([orderItemId, status])
+  @@index([status, createdAt])
 }

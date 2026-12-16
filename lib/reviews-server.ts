@@ -19,11 +19,13 @@ import { db } from "@/lib/db";
 import {
   canReviewOrderStatus,
   firstNameOnly,
+  fitCounts,
   fitSummaryLabel,
   isWithinReviewEditWindow,
   summarizeRatings,
   validateQuestionInput,
   validateReviewInput,
+  type FitCounts,
   type PublicQuestion,
   type PublicReview,
   type RatingSummary,
@@ -33,6 +35,8 @@ import { verifyTrackingToken } from "@/lib/tracking-token";
 export interface ProductReviewsData {
   summary: RatingSummary | null;
   fitLabel: string | null;
+  /** Fit Engine: exact approved fit counts, null when none answered. */
+  fitCounts: FitCounts | null;
   reviews: PublicReview[];
 }
 
@@ -68,6 +72,7 @@ export async function getProductReviewsServer(
   return {
     summary: summarizeRatings(rows.map((r: any) => r.rating)),
     fitLabel: fitSummaryLabel(rows.map((r: any) => r.sizeFit)),
+    fitCounts: fitCounts(rows.map((r: any) => r.sizeFit)),
     reviews: rows.map(toPublicReview),
   };
 }
