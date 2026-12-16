@@ -231,7 +231,7 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
 
       <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4 shadow-hard sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base font-black">
-          إجمالي اللوك ({includedCount}{" "}
+          إجمالي اللوك قبل الشحن ({includedCount}{" "}
           {includedCount === 1 ? "قطعة" : "قطع"}):{" "}
           <span className="text-xl text-brand">{formatPrice(total)}</span>
         </p>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import useCart, { type CartItem } from "@/hooks/use-cart";
 import { type Product } from "@/types";
 import { formatPrice } from "@/lib/format";
+import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -13,7 +14,10 @@ interface CartItemProps {
 
 const CartItem: React.FC<CartItemProps> = ({ data }) => {
   const cart = useCart();
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
+  // Cart color-image fix: thumbnail follows the line's chosen color
+  // (admin color-tagged photo wins, generic/first fallback) instead of
+  // always showing imageURLs[0] — black jeans must not show brown.
+  const image = resolveImageUrl(imageUrlForColor(data, data.color));
 
   const onRemoveAll = () => {
     cart.removeAll(data);
@@ -30,13 +34,15 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
   return (
     <li className="flex py-6 border-b-2 border-ink/15">
       <div className="relative h-24 w-24 overflow-hidden sm:h-48 sm:w-48 border-2 border-ink bg-white shrink-0">
-        <Image
-          fill
-          src={`${baseUrl}${data.imageURLs[0]}`}
-          alt={data.title}
-          sizes="(max-width: 640px) 96px, 192px"
-          className="object-cover object-center"
-        />
+        {image ? (
+          <Image
+            fill
+            src={image}
+            alt={data.title}
+            sizes="(max-width: 640px) 96px, 192px"
+            className="object-cover object-center"
+          />
+        ) : null}
       </div>
       <div className="ms-4 flex min-w-0 flex-1 flex-col justify-between sm:ms-6">
         {/* Quick-fixes phase: the remove button used to be absolutely
