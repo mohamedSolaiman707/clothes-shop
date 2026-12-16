@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { cleanSizeGuide } from "@/lib/creative-display";
 import { toInputJson } from "@/lib/prisma-json";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 export async function POST(req: Request) {
   // Phase 4: creating categories is admin-only (publicMetadata check).
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
         sizeGuide: toInputJson(cleanSizeGuide(sizeGuide)),
       },
     });
+    revalidateCatalog();
     return NextResponse.json({
       msg: "Successful create category",
       categoryProduct,

@@ -71,6 +71,45 @@ export function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+export interface OrderTotals {
+  discountedSubtotal: number;
+  isFreeShipping: boolean;
+  shippingCost: number;
+  total: number;
+}
+
+/**
+ * Hardening Group C: the money path as one pure function (unit-tested
+ * in test-hardening). Rules, unchanged from the checkout route:
+ * discount comes off the goods subtotal; the free-shipping threshold
+ * is judged AFTER the discount; shipping is the priced governorate
+ * rate unless free shipping applies; total = discounted + shipping.
+ * Callers must reject unpriced rates BEFORE calling (shippingPrice
+ * here is assumed priced — see isPricedShippingRate).
+ */
+export function computeOrderTotals(input: {
+  subtotal: number;
+  discountAmount: number;
+  shippingPrice: number;
+  freeShippingThreshold: number;
+}): OrderTotals {
+  const discountedSubtotal = roundMoney(
+    Math.max(0, input.subtotal - Math.max(0, input.discountAmount))
+  );
+  const isFreeShipping =
+    input.freeShippingThreshold > 0 &&
+    discountedSubtotal >= input.freeShippingThreshold;
+  const shippingCost = isFreeShipping
+    ? 0
+    : roundMoney(Math.max(0, input.shippingPrice));
+  return {
+    discountedSubtotal,
+    isFreeShipping,
+    shippingCost,
+    total: roundMoney(discountedSubtotal + shippingCost),
+  };
+}
+
 // Unambiguous alphabet (no 0/O, 1/I) for human-readable order numbers.
 const ORDER_NUMBER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 

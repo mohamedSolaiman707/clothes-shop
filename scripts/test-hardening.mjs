@@ -29,7 +29,7 @@ async function loadLib(name) {
   return import(pathToFileURL(modulePath).href);
 }
 const h = await loadLib("hardening");
-await loadLib("checkout");
+const checkout = await loadLib("checkout");
 await loadLib("format");
 await loadLib("order-status");
 const coupons = await loadLib("coupons");
@@ -40,6 +40,7 @@ const fit = await loadLib("fit-engine");
 const look = await loadLib("complete-look");
 const analytics = await loadLib("analytics");
 const forecast = await loadLib("inventory-forecast");
+const cartStorage = await loadLib("cart-storage");
 
 let passed = 0, failed = 0;
 function check(name, cond) {
@@ -298,6 +299,76 @@ check("look total checked only",
     { price: 500, included: true },
     { price: 300, included: false },
   ]) === 500);
+
+
+// --- Group C: money path (order totals / shipping block / coupon) ---
+const totals = (o) => checkout.computeOrderTotals(o);
+check("total = subtotal + shipping",
+  totals({ subtotal: 1000, discountAmount: 0, shippingPrice: 60, freeShippingThreshold: 0 }).total === 1060);
+check("coupon discount off goods only",
+  totals({ subtotal: 1000, discountAmount: 100, shippingPrice: 60, freeShippingThreshold: 0 }).total === 960);
+check("free shipping at threshold",
+  totals({ subtotal: 1500, discountAmount: 0, shippingPrice: 60, freeShippingThreshold: 1500 }).shippingCost === 0);
+check("coupon can drop below free shipping",
+  totals({ subtotal: 1500, discountAmount: 100, shippingPrice: 60, freeShippingThreshold: 1500 }).total === 1460);
+check("no threshold = always paid shipping",
+  totals({ subtotal: 99999, discountAmount: 0, shippingPrice: 60, freeShippingThreshold: 0 }).shippingCost === 60);
+check("discount never negative total",
+  totals({ subtotal: 100, discountAmount: 500, shippingPrice: 60, freeShippingThreshold: 0 }).total === 60);
+check("float dust rounded",
+  totals({ subtotal: 333.33, discountAmount: 33.33, shippingPrice: 49.99, freeShippingThreshold: 0 }).total === 349.99);
+check("unpriced shipping blocks before totals",
+  !h.isPricedShippingRate({ price: 0, enabled: true, priced: true }) &&
+  !h.isPricedShippingRate(undefined));
+const couponBase = { code: "X", minSubtotal: 0, startsAt: null, endsAt: null,
+  usageLimit: null, perCustomerLimit: null, usedCount: 0, isActive: true };
+check("percent coupon capped",
+  coupons.evaluateCoupon({ ...couponBase, type: "percent", value: 50, maxDiscount: 200 }, 1000).discountAmount === 200);
+check("fixed coupon capped at subtotal",
+  coupons.evaluateCoupon({ ...couponBase, type: "fixed", value: 500, maxDiscount: null }, 300).discountAmount === 300);
+check("expired coupon rejected",
+  !coupons.evaluateCoupon({ ...couponBase, type: "percent", value: 10, maxDiscount: null, endsAt: new Date(Date.now() - 1000) }, 1000).ok);
+check("below-minimum coupon rejected",
+  coupons.evaluateCoupon({ ...couponBase, type: "percent", value: 10, maxDiscount: null, minSubtotal: 2000 }, 1000).reason === "min_subtotal");
+check("exhausted coupon rejected",
+  coupons.evaluateCoupon({ ...couponBase, type: "percent", value: 10, maxDiscount: null, usageLimit: 5, usedCount: 5 }, 1000).reason === "exhausted");
+check("inactive coupon looks invalid",
+  coupons.evaluateCoupon({ ...couponBase, type: "percent", value: 10, maxDiscount: null, isActive: false }, 1000).reason === "invalid");
+
+// --- Group C: cancel exactly-once (pure plan) ---
+check("cancel restores stock+coupon once",
+  (() => { const p = h.planCancelRestore({ status: "preparing", stockRestored: false, couponId: "c1", couponUsageRestored: false });
+    return p.shouldCancel && p.restoreStock && p.restoreCoupon; })());
+check("already cancelled restores nothing",
+  (() => { const p = h.planCancelRestore({ status: "cancelled", stockRestored: false, couponId: "c1", couponUsageRestored: false });
+    return !p.shouldCancel && !p.restoreStock && !p.restoreCoupon; })());
+check("restored flags block double restore",
+  (() => { const p = h.planCancelRestore({ status: "preparing", stockRestored: true, couponId: "c1", couponUsageRestored: true });
+    return p.shouldCancel && !p.restoreStock && !p.restoreCoupon; })());
+check("no coupon = no coupon restore",
+  !h.planCancelRestore({ status: "pending_confirmation", stockRestored: false, couponId: null }).restoreCoupon);
+
+// --- Group C: cart versioning guard ---
+const line = { id: "p1", title: "هودي", price: 500, quantity: 2 };
+check("current cart kept",
+  cartStorage.migrateCartState({ items: [line], governorate: "القاهرة" }, 1).items.length === 1);
+check("legacy v0 cart migrated",
+  cartStorage.migrateCartState({ items: [line] }, 0).governorate === "");
+check("bare array adopted",
+  cartStorage.migrateCartState([line], 0).items.length === 1);
+check("junk lines dropped",
+  cartStorage.migrateCartState({ items: [line, null, { id: 5 }, "x", { id: "p2" }] }, 1).items.length === 1);
+check("quantity clamped",
+  cartStorage.migrateCartState({ items: [{ ...line, quantity: 5000 }] }, 1).items[0].quantity === 99 &&
+  cartStorage.migrateCartState({ items: [{ ...line, quantity: 0 }] }, 1).items[0].quantity === 1);
+check("newer unknown version ignored",
+  cartStorage.migrateCartState({ items: [line] }, 99).items.length === 0);
+check("garbage payload = empty cart",
+  cartStorage.migrateCartState("junk", 0).items.length === 0 &&
+  cartStorage.migrateCartState(null, 0).items.length === 0 &&
+  cartStorage.migrateCartState({ items: "nope" }, 1).items.length === 0);
+check("governorate type guarded",
+  cartStorage.migrateCartState({ items: [], governorate: 42 }, 1).governorate === "");
 
 console.log(`test-hardening: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

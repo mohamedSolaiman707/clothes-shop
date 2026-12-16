@@ -1,4 +1,7 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+
+import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
 
 import { db } from "@/lib/db";
 import { getRatingSummariesServer } from "@/lib/reviews-server";
@@ -37,9 +40,21 @@ import type {
 // only the transport disappears.
 //
 // API routes are untouched: client components and the admin still
-// use them. Freshness: every page using this layer is
-// force-dynamic, so an admin edit (price, stock, photo) is visible
-// on the very next storefront request — no stale catalog, ever.
+// use them.
+//
+// Hardening Group C caching (safe subset): page-level ISR is NOT
+// usable here — the storefront layout is force-dynamic and the
+// navbar reads the signed-in user per request, so HTML can never be
+// shared between visitors. Instead the catalog DATA reads (all /
+// category products, categories, billboards) are cached with
+// unstable_cache (revalidate 60s, tag "catalog") and every admin
+// catalog mutation + stock-changing order event calls
+// revalidateCatalog(), so admin edits still show on the next
+// request; 60s is only the worst-case bound if a path forgets to
+// invalidate. Product detail, cart, checkout and auth stay fully
+// dynamic — price/stock are re-read from the DB before money moves.
+// React cache() dedupes repeated reads inside one request (shop
+// page + sidebar, category metadata + page, layout threshold).
 //
 // NEVER import this file from a client component: it pulls Prisma
 // (and DATABASE_URL) into the bundle graph. Client-side fetching
@@ -129,7 +144,7 @@ const productListInclude = {
 } as const;
 
 /** All products, same shape/order as GET /api/product. */
-export async function getAllProductsServer(): Promise<Product[]> {
+async function getAllProductsServerUncached(): Promise<Product[]> {
   const products = await db.product.findMany({
     // Hardening: archived products never reach the storefront.
     where: { archivedAt: null } as never,
@@ -137,18 +152,21 @@ export async function getAllProductsServer(): Promise<Product[]> {
   });
   return attachListExtras(serialize<Product[]>(products));
 }
+const getAllProductsCached = unstable_cache(getAllProductsServerUncached, ["catalog-all-products"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export const getAllProductsServer = cache(async (): Promise<Product[]> => getAllProductsCached());
 
 /** Featured products only (same filter the old apiCalls applied). */
-export async function getFeaturedProductsServer(): Promise<Product[]> {
+async function getFeaturedProductsServerUncached(): Promise<Product[]> {
   const products = await getAllProductsServer();
   return products.filter((product) => product.featured);
 }
+export const getFeaturedProductsServer = cache(getFeaturedProductsServerUncached);
 
 /**
  * Products of one category by category NAME (the /shop/[category]
  * route param), same query as GET /api/product/category/[id].
  */
-export async function getCategoryProductsServer(
+async function getCategoryProductsServerUncached(
   category: string
 ): Promise<Product[]> {
   let name = category;
@@ -163,6 +181,12 @@ export async function getCategoryProductsServer(
   });
   return attachListExtras(serialize<Product[]>(products));
 }
+const getCategoryProductsCached = unstable_cache(getCategoryProductsServerUncached, ["catalog-category-products"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export const getCategoryProductsServer = cache(async (category: string): Promise<Product[]> => {
+  let name = category;
+  try { name = decodeURIComponent(category); } catch { /* already decoded */ }
+  return getCategoryProductsCached(name);
+});
 
 /**
  * Creative-display phase: resolve the display extras for one product —
@@ -356,7 +380,7 @@ export async function getCategorySizesServer(
  * as GET /api/categories — but resolved with two bulk queries
  * instead of the API's per-category lookups.
  */
-export async function getCategoriesServer(): Promise<Category[]> {
+async function getCategoriesServerUncached(): Promise<Category[]> {
   const [categories, firstImages, billboards] = await Promise.all([
     db.category.findMany(),
     db.product.findMany({
@@ -385,9 +409,11 @@ export async function getCategoriesServer(): Promise<Category[]> {
   }));
   return serialize<Category[]>(withImages);
 }
+const getCategoriesCached = unstable_cache(getCategoriesServerUncached, ["catalog-categories"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export const getCategoriesServer = cache(async (): Promise<Category[]> => getCategoriesCached());
 
 /** One category record by name (for category-page metadata), or null. */
-export async function getCategoryByNameServer(
+async function getCategoryByNameServerUncached(
   category: string
 ): Promise<Category | null> {
   let name = category;
@@ -403,14 +429,17 @@ export async function getCategoryByNameServer(
     ) ?? null
   );
 }
+export const getCategoryByNameServer = cache(getCategoryByNameServerUncached);
 
 /** Billboards oldest-first (hero slide order), same as apiCalls sorted. */
-export async function getBillboardsServer(): Promise<BillboardRecord[]> {
+async function getBillboardsServerUncached(): Promise<BillboardRecord[]> {
   const rows = await db.billboard.findMany({
     orderBy: { createdAt: "asc" },
   });
   return serialize<BillboardRecord[]>(rows);
 }
+const getBillboardsCached = unstable_cache(getBillboardsServerUncached, ["catalog-billboards"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export const getBillboardsServer = cache(async (): Promise<BillboardRecord[]> => getBillboardsCached());
 
 /**
  * Admin-configured free-shipping threshold (0 = no free shipping).
@@ -422,7 +451,7 @@ export async function getBillboardsServer(): Promise<BillboardRecord[]> {
  * (only zones where the admin actually wrote one — empty estimates
  * are hidden, never invented). Failures degrade to no estimates.
  */
-export async function getShippingEstimatesServer(): Promise<
+async function getShippingEstimatesServerUncached(): Promise<
   { zoneName: string; estimate: string; governorates: string[] }[]
 > {
   try {
@@ -438,8 +467,9 @@ export async function getShippingEstimatesServer(): Promise<
     return [];
   }
 }
+export const getShippingEstimatesServer = cache(getShippingEstimatesServerUncached);
 
-export async function getFreeShippingThresholdServer(): Promise<number> {
+async function getFreeShippingThresholdServerUncached(): Promise<number> {
   try {
     const setting = await db.storeSetting.findUnique({
       where: { key: FREE_SHIPPING_THRESHOLD_KEY },
@@ -450,6 +480,7 @@ export async function getFreeShippingThresholdServer(): Promise<number> {
     return 0;
   }
 }
+export const getFreeShippingThresholdServer = cache(getFreeShippingThresholdServerUncached);
 
 /**
  * Complete-look phase: ONE complementary suggestion for the cart.

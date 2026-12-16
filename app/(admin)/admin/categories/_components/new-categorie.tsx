@@ -73,7 +73,7 @@ const NewCategorie = () => {
         const data = res.data;
         setBillboards(data);
       } catch (error) {
-        console.log("Error getting categories", error);
+        console.error("Error getting categories", error);
       }
     };
 

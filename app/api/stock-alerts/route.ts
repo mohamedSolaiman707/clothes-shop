@@ -142,7 +142,7 @@ export async function POST(req: Request) {
       message: "تمام، هنعلمك على واتساب أول ما المقاس يرجع.",
     });
   } catch (error) {
-    console.log("[STOCK_ALERT_POST]", error);
+    console.error("[STOCK_ALERT_POST]", error);
     return NextResponse.json(
       { error: "معرفناش نسجل التنبيه دلوقتي. حاول مرة أخرى." },
       { status: 500 }
@@ -166,7 +166,7 @@ export async function DELETE(req: Request) {
     await stockAlerts.deleteMany({ where: { dedupeKey } });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.log("[STOCK_ALERT_DELETE]", error);
+    console.error("[STOCK_ALERT_DELETE]", error);
     return NextResponse.json(
       { error: "معرفناش نلغي التنبيه دلوقتي. حاول مرة أخرى." },
       { status: 500 }

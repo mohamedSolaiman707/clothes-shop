@@ -41,6 +41,7 @@ const CategoryTile = ({ category }: CategoryTileProps) => {
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+            loading="lazy"
           />
         )}
         {/* Header-categories phase: the repeated «تسوّق الآن» chip on

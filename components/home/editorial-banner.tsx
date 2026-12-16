@@ -29,6 +29,7 @@ const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
               fill
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 50vw"
+              loading="lazy"
             />
           </div>
         )}

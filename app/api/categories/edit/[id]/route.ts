@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { cleanSizeGuide } from "@/lib/creative-display";
 import { toInputJson, type InputJsonValue } from "@/lib/prisma-json";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 // Phase 4: this whole route is admin surface (the category edit form).
 // The public storefront reads categories via GET /api/categories.
@@ -77,6 +78,7 @@ export async function PUT(
       data: formData,
     });
 
+    revalidateCatalog();
     return NextResponse.json({
       msg: "Successful edit category",
       categoryProduct,
@@ -118,6 +120,7 @@ export async function DELETE(
       },
     });
 
+    revalidateCatalog();
     return NextResponse.json(task);
   } catch (error) {
     return NextResponse.json({ error: "Error deleting task" }, { status: 500 });

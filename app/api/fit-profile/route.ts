@@ -71,7 +71,7 @@ export async function GET() {
     const row = await fitProfiles.findUnique({ where: { userId } });
     return NextResponse.json({ profile: toPublicProfile(row) });
   } catch (error) {
-    console.log("[FIT_PROFILE_GET]", error);
+    console.error("[FIT_PROFILE_GET]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنجيب بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }
@@ -113,7 +113,7 @@ export async function PUT(req: Request) {
     });
     return NextResponse.json({ profile: toPublicProfile(row) });
   } catch (error) {
-    console.log("[FIT_PROFILE_PUT]", error);
+    console.error("[FIT_PROFILE_PUT]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحفظ بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }
@@ -130,7 +130,7 @@ export async function DELETE() {
     await fitProfiles.deleteMany({ where: { userId } });
     return NextResponse.json({ profile: null });
   } catch (error) {
-    console.log("[FIT_PROFILE_DELETE]", error);
+    console.error("[FIT_PROFILE_DELETE]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنمسح بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }

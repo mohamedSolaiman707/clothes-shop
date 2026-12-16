@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { parseCsv } from "@/lib/csv";
 import { validateVariantsInput } from "@/lib/variant-validation";
 import { DEFAULT_COLOR } from "@/lib/variants";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 // Phase 4: bulk product import from CSV (admin-only).
 //
@@ -363,6 +364,7 @@ export async function POST(req: Request) {
 
     failedRows.sort((a, b) => a.row - b.row);
 
+    revalidateCatalog();
     return NextResponse.json({
       importedProducts,
       importedRows,

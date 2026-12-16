@@ -86,6 +86,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             // (preloaded) behind the first — no flicker, no shift.
             className="object-cover opacity-0 transition-opacity duration-300 motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+            loading="lazy"
           />
         )}
 

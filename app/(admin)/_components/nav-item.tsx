@@ -18,6 +18,36 @@ import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import InventoryIcon from "@mui/icons-material/Inventory";
 
+// Hardening Group C: grouped sections so the admin finds things by
+// job (orders / products / marketing / settings), not one long list.
+const routeGroups: { title: string; hrefs: string[] }[] = [
+  { title: "الرئيسية", hrefs: ["/admin"] },
+  { title: "الطلبات", hrefs: ["/admin/orders", "/admin/recovery"] },
+  {
+    title: "المنتجات",
+    hrefs: [
+      "/admin/products",
+      "/admin/products/import",
+      "/admin/categories",
+      "/admin/sizes",
+      "/admin/smart-admin",
+    ],
+  },
+  {
+    title: "التسويق",
+    hrefs: [
+      "/admin/billboards",
+      "/admin/coupons",
+      "/admin/reviews",
+      "/admin/questions",
+    ],
+  },
+  {
+    title: "الإعدادات",
+    hrefs: ["/admin/shipping", "/admin/users", "/admin/settings"],
+  },
+];
+
 const routes = [
   {
     label: "لوحة التحكم",
@@ -106,6 +136,12 @@ const NavItem = () => {
   const [recoveryCount, setRecoveryCount] = useState(0);
   // Smart-admin phase: urgent reorder badge.
   const [urgentCount, setUrgentCount] = useState(0);
+  // Hardening Group C: pending counters (new orders / reviews / questions).
+  const [counters, setCounters] = useState({
+    newOrders: 0,
+    pendingReviews: 0,
+    unansweredQuestions: 0,
+  });
   useEffect(() => {
     let cancelled = false;
     fetch("/api/admin/recovery?summary=1")
@@ -130,6 +166,14 @@ const NavItem = () => {
         if (!cancelled && data && typeof data.count === "number") {
           setAlertCount(data.count);
         }
+        if (!cancelled && data?.counters) {
+          setCounters({
+            newOrders: Number(data.counters.newOrders) || 0,
+            pendingReviews: Number(data.counters.pendingReviews) || 0,
+            unansweredQuestions:
+              Number(data.counters.unansweredQuestions) || 0,
+          });
+        }
       })
       .catch(() => {});
     return () => {
@@ -141,40 +185,76 @@ const NavItem = () => {
     router.push(href);
   };
 
+  const badgeFor = (href: string): { count: number; label: string } => {
+    switch (href) {
+      case "/admin":
+        return { count: alertCount, label: "تنبيهات محتاجة انتباه" };
+      case "/admin/orders":
+        return { count: counters.newOrders, label: "طلبات جديدة بانتظار التأكيد" };
+      case "/admin/reviews":
+        return { count: counters.pendingReviews, label: "تقييمات بانتظار المراجعة" };
+      case "/admin/questions":
+        return {
+          count: counters.unansweredQuestions,
+          label: "أسئلة بانتظار الرد",
+        };
+      case "/admin/recovery":
+        return { count: recoveryCount, label: "فرص استرجاع جاهزة للإرسال" };
+      case "/admin/smart-admin":
+        return { count: urgentCount, label: "منتجات محتاجة إعادة طلب" };
+      default:
+        return { count: 0, label: "" };
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-start">
-      {routes.map((route) => (
-        <Button
-          onClick={() => onClickHandler(route.href)}
-          key={route.href}
-          size="sm"
-          variant="ghost"
-          className={`w-full text-white font-normal justify-start ${
-            (pathname === route.href ||
-              pathname.startsWith(`${route.href}/new`)) &&
-            "bg-slate-600 text-sky-300"
-          }`}
-        >
-          {route.icon}
-          {route.label}
-          {route.href === "/admin/recovery" && recoveryCount > 0 && (
-            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
-              {recoveryCount}
-            </span>
-          )}
-          {route.href === "/admin/smart-admin" && urgentCount > 0 && (
-            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
-              {urgentCount}
-            </span>
-          )}
-          {route.href === "/admin" && alertCount > 0 && (
-            <span className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5">
-              {alertCount}
-            </span>
-          )}
-        </Button>
+    <nav aria-label="أقسام لوحة التحكم" className="flex flex-col flex-start">
+      {routeGroups.map((group) => (
+        <div key={group.title} className="mb-2">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-neutral-400">
+            {group.title}
+          </p>
+          {group.hrefs.map((href) => {
+            const route = routes.find((r) => r.href === href);
+            if (!route) return null;
+            const badge = badgeFor(href);
+            const active =
+              pathname === route.href ||
+              pathname.startsWith(`${route.href}/new`) ||
+              (route.href !== "/admin" &&
+                pathname.startsWith(`${route.href}/`));
+            return (
+              <Button
+                onClick={() => onClickHandler(route.href)}
+                key={route.href}
+                size="sm"
+                variant="ghost"
+                aria-current={active ? "page" : undefined}
+                aria-label={
+                  badge.count > 0
+                    ? `${route.label} — ${badge.count} ${badge.label}`
+                    : route.label
+                }
+                className={`w-full text-white font-normal justify-start ${
+                  active && "bg-slate-600 text-sky-300"
+                }`}
+              >
+                {route.icon}
+                {route.label}
+                {badge.count > 0 && (
+                  <span
+                    aria-hidden
+                    className="ms-auto bg-red-600 text-white text-[11px] font-bold rounded-full px-2 py-0.5"
+                  >
+                    {badge.count}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
+        </div>
       ))}
-    </div>
+    </nav>
   );
 };
 

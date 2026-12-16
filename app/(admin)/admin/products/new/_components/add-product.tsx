@@ -76,7 +76,7 @@ const AddProduct = () => {
         const data = resCategory.data;
         setCategory(data);
       } catch (error) {
-        console.log("Error getting categories", error);
+        console.error("Error getting categories", error);
       }
     };
 

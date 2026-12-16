@@ -21,6 +21,7 @@ import {
   PENDING_ORDER_STATUSES,
 } from "@/lib/hardening";
 import { releaseStock, reservationsFromOrderItems } from "@/lib/stock";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 export interface CancelOrderResult {
   /** True when THIS call performed the transition + restore. */
@@ -92,6 +93,7 @@ export async function cancelOrderAtomic(
       })
     );
   }
+  revalidateCatalog(); // restored stock shows in catalog lists
   return { cancelled: true, alreadyCancelled: false };
 }
 

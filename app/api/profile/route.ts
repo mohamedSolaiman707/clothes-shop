@@ -78,7 +78,7 @@ export async function GET() {
     const row = await profiles.findUnique({ where: { userId } });
     return NextResponse.json({ profile: toPublicProfile(row) });
   } catch (error) {
-    console.log("[PROFILE_GET]", error);
+    console.error("[PROFILE_GET]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنجيب بياناتك. حاول مرة أخرى." },
       { status: 500 }
@@ -119,7 +119,7 @@ export async function PUT(req: Request) {
     });
     return NextResponse.json({ profile: toPublicProfile(row) });
   } catch (error) {
-    console.log("[PROFILE_PUT]", error);
+    console.error("[PROFILE_PUT]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحفظ بياناتك. حاول مرة أخرى." },
       { status: 500 }

@@ -4,6 +4,7 @@ import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "@/lib/admin";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -102,6 +103,7 @@ export async function PUT(
       data: updateData,
     });
 
+    revalidateCatalog();
     return NextResponse.json({ product, msg: "Successful edit billboard" });
   } catch (error) {
     return NextResponse.json({ error: "Error ediiting billboard" }, { status: 500 });
@@ -143,6 +145,7 @@ export async function DELETE(
     });
     await s3Client.send(deleteCommand);
 
+    revalidateCatalog();
     return NextResponse.json(task);
   } catch (error) {
     return NextResponse.json({ error: "Error deleting billboard" }, { status: 500 });

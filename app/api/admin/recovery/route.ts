@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     }
     return NextResponse.json(queue);
   } catch (error) {
-    console.log("[ADMIN_RECOVERY_GET]", error);
+    console.error("[ADMIN_RECOVERY_GET]", error);
     return NextResponse.json(
       { error: "معرفناش نجيب قائمة الاسترجاع دلوقتي." },
       { status: 500 }
@@ -114,7 +114,7 @@ export async function PATCH(req: Request) {
     }
     return NextResponse.json(await buildRecoveryQueue());
   } catch (error) {
-    console.log("[ADMIN_RECOVERY_PATCH]", error);
+    console.error("[ADMIN_RECOVERY_PATCH]", error);
     return NextResponse.json(
       { error: "معرفناش نحدّث الحالة دلوقتي. حاول مرة أخرى." },
       { status: 500 }

@@ -4,6 +4,10 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 import { Product } from "@/types";
 import useTasteProfile from "@/hooks/use-taste-profile";
+import {
+  CART_STORAGE_VERSION,
+  migrateCartState,
+} from "@/lib/cart-storage";
 
 export interface CartItem extends Product {
   quantity: number;
@@ -156,6 +160,11 @@ const useCart = create(
     {
       name: "cart-storage",
       storage: createJSONStorage(() => localStorage),
+      // Hardening Group C: versioned persistence — old shapes are
+      // migrated, unknown/newer shapes ignored safely (empty cart).
+      version: CART_STORAGE_VERSION,
+      migrate: (persisted, version) =>
+        migrateCartState(persisted, version) as CartStore,
     }
   )
 );

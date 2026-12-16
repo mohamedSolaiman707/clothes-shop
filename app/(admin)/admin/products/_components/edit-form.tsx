@@ -176,7 +176,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         const data = resCategory.data;
         setCategories(data);
       } catch (error) {
-        console.log("Error getting categories", error);
+        console.error("Error getting categories", error);
       }
     };
 
@@ -347,9 +347,32 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-y-2 max-md:min-w-[90%] min-w-[70%] border p-4"
+      className="flex flex-col gap-y-2 max-md:min-w-[90%] min-w-[70%] border p-4 pb-24"
     >
-      <label htmlFor="name">اسم المنتج</label>
+      {/* Hardening Group C: section jump links + sticky save bar —
+          same single form/save, just reachable without scrolling. */}
+      <nav
+        aria-label="أقسام تعديل المنتج"
+        className="sticky top-14 z-20 -mx-4 flex flex-wrap gap-2 border-b bg-white px-4 py-2 text-sm"
+      >
+        {[
+          ["#name", "الأساسيات"],
+          ["#category", "التصنيف والمقاسات"],
+          ["#color", "الألوان والمخزون"],
+          ["#image", "الصور"],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="rounded-full border px-3 py-1 font-medium hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <label htmlFor="name" className="scroll-mt-32">
+        اسم المنتج
+      </label>
       <Input
         value={dataForm.title}
         type="text"
@@ -398,7 +421,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
 
       <label htmlFor="category">اختر التصنيف</label>
       <select
-        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className="scroll-mt-32 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         name="category"
         id="category"
         value={dataForm.category}
@@ -440,7 +463,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         <Input
           value={newColor}
           type="text"
-          id="color"
+          id="color" className="scroll-mt-32"
           name="colorInput"
           placeholder="مثال: أسود"
           onChange={(e) => setNewColor(e.target.value)}
@@ -574,7 +597,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       <label htmlFor="image">صور المنتج</label>
       <Input
         type="file"
-        id="image"
+        id="image" className="scroll-mt-32"
         name="image"
         ref={fileInputRef}
         onChange={handleFileChange}
@@ -626,9 +649,18 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           </div>
         ))}
       </div>
-      <Button disabled={isLoading} type="submit" className="mt-2 bg-green-600">
-        حفظ التغييرات
-      </Button>
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t bg-white/95 px-4 py-3 backdrop-blur md:start-64">
+        <span className="text-sm text-neutral-500">
+          {dataForm.title || "تعديل المنتج"}
+        </span>
+        <Button
+          disabled={isLoading}
+          type="submit"
+          className="min-h-11 bg-green-600 px-8"
+        >
+          {isLoading ? "جاري الحفظ…" : "حفظ التغييرات"}
+        </Button>
+      </div>
     </form>
   );
 };

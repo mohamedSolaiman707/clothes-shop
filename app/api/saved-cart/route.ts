@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     // WhatsApp message to that number.
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.log("[SAVED_CART_POST]", error);
+    console.error("[SAVED_CART_POST]", error);
     return NextResponse.json(
       { error: "معرفناش نحفظ السلة دلوقتي. حاول مرة أخرى." },
       { status: 500 }

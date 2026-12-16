@@ -367,3 +367,33 @@ export function realCategorySuggestions(
     .slice(0, Math.max(0, limit))
     .map(([category]) => category);
 }
+
+// --- Group C: cancel exactly-once (pure decision) ---
+export interface CancelRestorePlan {
+  /** False when already cancelled: restore nothing, ever. */
+  shouldCancel: boolean;
+  restoreStock: boolean;
+  restoreCoupon: boolean;
+}
+
+/**
+ * Pure mirror of cancelOrderAtomic's decision (the DB claim itself is
+ * the conditional updateMany in lib/order-release-server). Already
+ * cancelled -> no-op. Otherwise restore stock/coupon only when their
+ * flags say they were not restored yet.
+ */
+export function planCancelRestore(order: {
+  status?: string | null;
+  stockRestored?: boolean | null;
+  couponId?: string | null;
+  couponUsageRestored?: boolean | null;
+}): CancelRestorePlan {
+  if (order.status === "cancelled") {
+    return { shouldCancel: false, restoreStock: false, restoreCoupon: false };
+  }
+  return {
+    shouldCancel: true,
+    restoreStock: !order.stockRestored,
+    restoreCoupon: Boolean(order.couponId) && !order.couponUsageRestored,
+  };
+}

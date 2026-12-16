@@ -139,7 +139,7 @@ export async function GET() {
   try {
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.log("[FAVORITES_GET]", error);
+    console.error("[FAVORITES_GET]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنجيب المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -243,7 +243,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.log("[FAVORITES_POST]", error);
+    console.error("[FAVORITES_POST]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحفظ في المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -279,7 +279,7 @@ export async function DELETE(req: Request) {
     await favorites.deleteMany({ where: { userId, productId } });
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.log("[FAVORITES_DELETE]", error);
+    console.error("[FAVORITES_DELETE]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنشيل من المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -317,7 +317,7 @@ export async function PATCH(req: Request) {
     }
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.log("[FAVORITES_PATCH]", error);
+    console.error("[FAVORITES_PATCH]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحدّث التنبيهات. حاول مرة أخرى." },
       { status: 500 }

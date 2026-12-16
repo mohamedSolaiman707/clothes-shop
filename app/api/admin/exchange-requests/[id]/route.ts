@@ -44,7 +44,7 @@ export async function PATCH(
     });
     return NextResponse.json({ request: toPublicExchangeRequest(row) });
   } catch (error) {
-    console.log("[ADMIN_EXCHANGE_PATCH]", error);
+    console.error("[ADMIN_EXCHANGE_PATCH]", error);
     return NextResponse.json(
       { error: "طلب التبديل مش موجود أو حصلت مشكلة. حدّث الصفحة." },
       { status: 404 }

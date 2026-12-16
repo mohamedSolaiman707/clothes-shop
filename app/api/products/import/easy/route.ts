@@ -26,6 +26,7 @@ import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { toInputJson } from "@/lib/prisma-json";
 import { normalizeSizeName } from "@/lib/sizes";
 import { DEFAULT_COLOR } from "@/lib/variants";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 // Easy-import phase: Excel (.xlsx/.csv, one row per product) + ZIP of
 // images, with a dry-run preview before anything is written.
@@ -701,6 +702,7 @@ export async function POST(req: Request) {
     }
     if (mode === "commit") {
       const result = await commitImport(built.context);
+      revalidateCatalog();
       return NextResponse.json({ result });
     }
     return badRequest("وضع غير معروف");

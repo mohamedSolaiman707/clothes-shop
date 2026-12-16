@@ -3,6 +3,7 @@ import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
         imageURL: fileName,
       },
     });
+    revalidateCatalog();
     return NextResponse.json({ msg: "Successful create billboard", billboard });
   } catch (error) {
     return NextResponse.json({ error: "Error uploading file" }, { status: 500 });

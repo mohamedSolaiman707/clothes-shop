@@ -107,7 +107,7 @@ export async function GET(
       similar,
     });
   } catch (error) {
-    console.log("[SAVED_CART_GET]", error);
+    console.error("[SAVED_CART_GET]", error);
     return NextResponse.json(
       { error: "معرفناش نجيب السلة دلوقتي. حاول مرة أخرى." },
       { status: 500 }
@@ -131,7 +131,7 @@ export async function DELETE(
     await savedCarts.deleteMany({ where: { id: row.id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.log("[SAVED_CART_DELETE]", error);
+    console.error("[SAVED_CART_DELETE]", error);
     return NextResponse.json(
       { error: "معرفناش نمسح السلة دلوقتي. حاول مرة أخرى." },
       { status: 500 }

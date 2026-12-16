@@ -51,6 +51,7 @@ const MobileSidebarInner = ({
     <>
       <Button
         onClick={onOpen}
+        aria-label="فتح قائمة لوحة التحكم"
         className="block md:hidden me-2"
         variant="default"
         size="sm"

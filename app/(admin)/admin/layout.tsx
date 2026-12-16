@@ -23,7 +23,7 @@ const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="h-full">
       <Navbar />
-      <main className="pt-14 flex h-full gap-x-7">
+      <main id="main-content" tabIndex={-1} className="pt-14 flex h-full gap-x-7 outline-none">
         <div className="w-64 shrink-0 hidden md:block">
           <Sidebar />
         </div>

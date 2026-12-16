@@ -5,6 +5,7 @@ import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
 import { validateVariantsInput } from "@/lib/variant-validation";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -150,6 +151,7 @@ export async function POST(req: Request) {
         variants: true,
       },
     });
+    revalidateCatalog();
     return NextResponse.json({ msg: "Successful create product", product });
   } catch (error) {
     return NextResponse.json({ error: "Error uploading file" }, { status: 500 });

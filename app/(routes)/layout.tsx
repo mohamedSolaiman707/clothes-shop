@@ -30,6 +30,14 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
           the content — h-full capped it at viewport height and anything
           below the fold sat on the white body background (visible seam). */}
       <div className="min-h-screen w-full bg-paper text-ink">
+        {/* Hardening Group C a11y: skip link for keyboard/screen-reader
+            users — invisible until focused. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:border-2 focus:border-ink focus:bg-paper focus:px-4 focus:py-2 focus:font-bold"
+        >
+          تخطَّ إلى المحتوى
+        </a>
         <Marquee
           freeShippingThreshold={freeShippingThreshold}
           exchangeDays={exchangeDays}
@@ -41,7 +49,9 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
         {/* Saved-address phase: guest→account delivery-details
             migration on sign-in. */}
         <ProfileSync />
-        {children}
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          {children}
+        </main>
         {/* Bottom-nav phase: mobile fixed bottom navigation + its
             in-flow spacer (renders nothing on product/checkout). */}
         <BottomNav />

@@ -58,7 +58,7 @@ export async function GET(req: Request) {
       requests: requests.filter((r) => r.orderItemId === orderItemId),
     });
   } catch (error) {
-    console.log("[EXCHANGE_GET]", error);
+    console.error("[EXCHANGE_GET]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة. حاول مرة أخرى." },
       { status: 500 }
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ request: result.request }, { status: 201 });
   } catch (error) {
-    console.log("[EXCHANGE_POST]", error);
+    console.error("[EXCHANGE_POST]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنسجل طلب التبديل. حاول مرة أخرى." },
       { status: 500 }

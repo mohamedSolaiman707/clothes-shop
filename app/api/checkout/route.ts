@@ -8,6 +8,7 @@ import {
   roundMoney,
   toPlacedOrderSummary,
   validateCheckoutCustomer,
+  computeOrderTotals,
 } from "@/lib/checkout";
 import { GOVERNORATES } from "@/lib/governorates";
 import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
@@ -35,6 +36,7 @@ import {
   isPricedShippingRate,
   UNPRICED_GOVERNORATE_MESSAGE,
 } from "@/lib/hardening";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 import {
   checkRateLimit,
   clientIpFromRequest,
@@ -242,19 +244,18 @@ export async function POST(req: Request) {
       }
       discountAmount = evaluation.discountAmount;
     }
-    const discountedSubtotal = roundMoney(subtotal - discountAmount);
-
     // Free-shipping threshold is judged AFTER the discount (documented
     // choice): the threshold is about what the customer actually pays
     // for goods, so a coupon can move an order below free shipping —
     // the checkout preview shows the same rule before submitting.
-    const isFreeShipping =
-      freeShippingThreshold > 0 &&
-      discountedSubtotal >= freeShippingThreshold;
-    const shippingCost = isFreeShipping
-      ? 0
-      : roundMoney(Number(rate?.price ?? 0));
-    const total = roundMoney(discountedSubtotal + shippingCost);
+    // Hardening Group C: math lives in pure computeOrderTotals
+    // (lib/checkout, unit-tested); rate is already proven priced above.
+    const { shippingCost, total } = computeOrderTotals({
+      subtotal,
+      discountAmount,
+      shippingPrice: Number(rate?.price ?? 0),
+      freeShippingThreshold,
+    });
 
     // Hardening: DB-backed abuse limits (per phone/day, per IP/hour),
     // checked only for otherwise-valid orders so typos don't burn the
@@ -344,6 +345,7 @@ export async function POST(req: Request) {
           customer.customerPhone,
           order.orderNumber
         ).catch(() => {});
+        revalidateCatalog(); // stock changed
         return NextResponse.json(
           {
             order: {

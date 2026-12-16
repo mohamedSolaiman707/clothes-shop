@@ -58,6 +58,7 @@ const LookbookStrip = ({ items }: LookbookStripProps) => {
                 fill
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
                 sizes="(max-width: 1024px) 160px, 256px"
+                loading="lazy"
               />
             </Link>
           ))}
