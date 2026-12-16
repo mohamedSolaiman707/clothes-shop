@@ -3,6 +3,7 @@
 import useCart from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
+import { formatDeliveryEstimate } from "@/lib/shipping";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ const Summary = () => {
             </p>
           ) : selectedRate?.deliveryEstimate ? (
             <p className="text-sm font-semibold text-neutral-500">
-              {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
+              {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
             </p>
           ) : null}
         </div>

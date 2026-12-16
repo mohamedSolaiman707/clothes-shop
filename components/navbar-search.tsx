@@ -1,7 +1,7 @@
 "use client";
 import { SearchIcon } from "lucide-react";
 import { Input } from "./ui/input";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Skeleton from "./ui/skeleton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { searchSuggestions } from "@/lib/smart-search";
@@ -13,6 +13,20 @@ import { searchSuggestions } from "@/lib/smart-search";
 const NavbarSearchInner = () => {
   const [search, setSearch] = useState<string>("");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [catalog, setCatalog] = useState<
+    { id: string; title: string; category?: string | null }[]
+  >([]);
+  const catalogRequested = useRef(false);
+  const loadCatalog = () => {
+    if (catalogRequested.current) return;
+    catalogRequested.current = true;
+    fetch("/api/product?view=suggest")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((items) => {
+        if (Array.isArray(items)) setCatalog(items);
+      })
+      .catch(() => {});
+  };
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -63,19 +77,22 @@ const NavbarSearchInner = () => {
       <Input
         size={35}
         className="pl-12 outline-none rounded-xl max-md:text-white bg-transparent"
-        placeholder="ابحثي بالعامية… تيشيرت اسود واسع"
+        placeholder="ابحث بالعامية… تيشيرت اسود واسع"
         onChange={(e) => {
           setSearch(e.target.value);
           setShowSuggestions(true);
         }}
-        onFocus={() => setShowSuggestions(true)}
+        onFocus={() => {
+          setShowSuggestions(true);
+          loadCatalog();
+        }}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
         onKeyDown={handleKeyDown}
         value={search}
       />
-      {showSuggestions && searchSuggestions(search, []).length > 0 && (
+      {showSuggestions && searchSuggestions(search, catalog).length > 0 && (
         <div className="absolute top-full z-50 mt-1 w-full border-2 border-ink bg-white shadow-hard">
-          {searchSuggestions(search, []).map((suggestion) => (
+          {searchSuggestions(search, catalog).map((suggestion) => (
             <button
               key={suggestion}
               type="button"

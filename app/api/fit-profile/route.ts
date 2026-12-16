@@ -6,7 +6,7 @@ import { validateFitProfile, type FitProfile } from "@/lib/fit-engine";
 import { toInputJson } from "@/lib/prisma-json";
 
 // Fit Engine phase: the signed-in customer's saved fit profile
-// («مقاسك مضمون») — one per account, used to auto-recommend sizes on
+// («مساعد المقاس») — one per account, used to auto-recommend sizes on
 // every product page. Guests keep the same profile in localStorage
 // (hooks/use-fit-profile) and migrate it here on sign-in.
 //
@@ -73,7 +73,7 @@ export async function GET() {
   } catch (error) {
     console.log("[FIT_PROFILE_GET]", error);
     return NextResponse.json(
-      { error: "حصلت مشكلة واحنا بنجيب بيانات مقاسك. حاولي مرة أخرى." },
+      { error: "حصلت مشكلة واحنا بنجيب بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }
     );
   }
@@ -89,7 +89,7 @@ export async function PUT(req: Request) {
     body = await req.json();
   } catch {
     return NextResponse.json(
-      { error: "بيانات غير صالحة. حدّثي الصفحة وحاولي مرة أخرى." },
+      { error: "بيانات غير صالحة. حدّث الصفحة وحاول مرة أخرى." },
       { status: 400 }
     );
   }
@@ -98,7 +98,7 @@ export async function PUT(req: Request) {
   if (!checked.ok) {
     return NextResponse.json(
       {
-        error: "راجعي البيانات المظللة وحاولي مرة أخرى.",
+        error: "راجع البيانات المظللة وحاول مرة أخرى.",
         fieldErrors: checked.fieldErrors,
       },
       { status: 400 }
@@ -115,7 +115,7 @@ export async function PUT(req: Request) {
   } catch (error) {
     console.log("[FIT_PROFILE_PUT]", error);
     return NextResponse.json(
-      { error: "حصلت مشكلة واحنا بنحفظ بيانات مقاسك. حاولي مرة أخرى." },
+      { error: "حصلت مشكلة واحنا بنحفظ بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }
     );
   }
@@ -132,7 +132,7 @@ export async function DELETE() {
   } catch (error) {
     console.log("[FIT_PROFILE_DELETE]", error);
     return NextResponse.json(
-      { error: "حصلت مشكلة واحنا بنمسح بيانات مقاسك. حاولي مرة أخرى." },
+      { error: "حصلت مشكلة واحنا بنمسح بيانات مقاسك. حاول مرة أخرى." },
       { status: 500 }
     );
   }

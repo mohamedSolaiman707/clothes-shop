@@ -11,7 +11,11 @@ import {
   type ForecastSettings,
   type ProductForecast,
 } from "@/lib/inventory-forecast";
-import type { GeneratedCopy } from "@/lib/auto-copy";
+import {
+  BRACKET_PLACEHOLDER_ERROR,
+  hasBracketPlaceholder,
+  type GeneratedCopy,
+} from "@/lib/auto-copy";
 
 // Smart-admin phase: «المخزون الذكي» — what to reorder and when,
 // from real sales velocity, plus the missing-copy review queue.
@@ -98,6 +102,14 @@ export default function SmartAdminPage() {
 
   const approveCopy = async (row: MissingCopyRow) => {
     const draft = drafts[row.id] ?? row.generated;
+    if (
+      hasBracketPlaceholder(draft.description) ||
+      hasBracketPlaceholder(draft.seoTitle) ||
+      hasBracketPlaceholder(draft.seoDescription)
+    ) {
+      toast.error(BRACKET_PLACEHOLDER_ERROR);
+      return;
+    }
     try {
       await axios.post("/api/admin/smart-admin", {
         productId: row.id,

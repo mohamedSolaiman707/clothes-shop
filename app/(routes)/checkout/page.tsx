@@ -17,6 +17,7 @@ import {
   isValidDeliveryDetails,
   normalizeDeliveryDetails,
 } from "@/lib/delivery-details";
+import { formatDeliveryEstimate } from "@/lib/shipping";
 import {
   LAST_ORDER_STORAGE_KEY,
   validateCheckoutCustomer,
@@ -476,7 +477,7 @@ const CheckoutPage = () => {
                     </p>
                   ) : selectedRate?.deliveryEstimate ? (
                     <p className="text-sm font-semibold text-neutral-500">
-                      {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
+                      {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
                     </p>
                   ) : null}
                 </div>
@@ -665,7 +666,7 @@ const CheckoutPage = () => {
                 />
                 {selectedRate?.deliveryEstimate ? (
                   <p className="text-sm font-semibold text-neutral-500">
-                    {`مدة التوصيل التقديرية: ${selectedRate.deliveryEstimate}`}
+                    {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
                   </p>
                 ) : null}
                 <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">

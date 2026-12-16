@@ -1,6 +1,7 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { formatPrice } from "@/lib/format";
+import { formatDeliveryEstimate } from "@/lib/shipping";
 import { buildMetadata } from "@/lib/seo";
 import {
   getFreeShippingThresholdServer,
@@ -59,7 +60,7 @@ const ShippingPage = async () => {
                         <td className="p-2 text-gray-600">
                           {item.governorates.join("، ")}
                         </td>
-                        <td className="p-2">{item.estimate}</td>
+                        <td className="p-2">{formatDeliveryEstimate(item.estimate)}</td>
                       </tr>
                     ))}
                   </tbody>

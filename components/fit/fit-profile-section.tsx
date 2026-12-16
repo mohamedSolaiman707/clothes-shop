@@ -66,7 +66,7 @@ export default function FitProfileSection() {
     } catch (error: any) {
       toast.error(
         error?.response?.data?.error ??
-          "حصلت مشكلة واحنا بنحفظ بيانات مقاسك. حاولي مرة أخرى."
+          "حصلت مشكلة واحنا بنحفظ بيانات مقاسك. حاول مرة أخرى."
       );
     } finally {
       setBusy(false);
@@ -85,7 +85,7 @@ export default function FitProfileSection() {
       setEditing(false);
       toast.success("اتمسحت بيانات مقاسك نهائيًا");
     } catch {
-      toast.error("حصلت مشكلة واحنا بنمسح بياناتك. حاولي مرة أخرى.");
+      toast.error("حصلت مشكلة واحنا بنمسح بياناتك. حاول مرة أخرى.");
     } finally {
       setBusy(false);
     }
@@ -98,12 +98,12 @@ export default function FitProfileSection() {
     >
       <h2 className="flex items-center gap-2 text-xl font-black">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
-        بيانات مقاسي — «مقاسك مضمون»
+        بيانات مقاسي — «مساعد المقاس»
       </h2>
       <p className="mt-2 font-semibold text-neutral-600">
         {profile
-          ? "دي البيانات اللي بنرشّحلك بيها مقاسك في كل منتج. عدّليها أو امسحيها في أي وقت."
-          : "احفظي بيانات مقاسك مرة واحدة وهنرشّحلك المقاس الأنسب في كل منتج — البيانات اختيارية وتقدري تمسحيها في أي وقت."}
+          ? "دي البيانات اللي بنرشّحلك بيها مقاسك في كل منتج. عدّلها أو امسحها في أي وقت."
+          : "احفظ بيانات مقاسك مرة واحدة وهنرشّحلك المقاس الأنسب في كل منتج — البيانات اختيارية وتقدر تمسحيها في أي وقت."}
         {!isSignedIn
           ? " وانتِ كزائرة، البيانات بتتحفظ على جهازك بس."
           : ""}

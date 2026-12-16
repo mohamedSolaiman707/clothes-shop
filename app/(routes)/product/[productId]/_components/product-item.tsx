@@ -54,6 +54,7 @@ const ProductItem = ({
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
   const [selectedColor, setSelectedColor] = useState<string>("");
+  const [selectedSizeName, setSelectedSizeName] = useState<string>("");
 
   // Smart package 2: viewing a product teaches the on-device taste
   // profile (category/colors), once per product per mount.
@@ -144,6 +145,8 @@ const ProductItem = ({
                 availableSizes={product.productSizes ?? []}
                 selectedColor={effectiveColor}
                 onColorChange={setSelectedColor}
+                selectedSizeName={selectedSizeName}
+                onSizeNameChange={setSelectedSizeName}
                 freeShippingThreshold={freeShippingThreshold}
                 shippingEstimates={shippingEstimates}
                 fitCounts={productReviews?.fitCounts ?? null}
@@ -157,6 +160,12 @@ const ProductItem = ({
             key={product.id}
             hero={product}
             completeLook={completeLook}
+            heroColor={effectiveColor}
+            heroSizeName={selectedSizeName}
+            onHeroSelectionChange={(color, sizeName) => {
+              setSelectedColor(color);
+              setSelectedSizeName(sizeName);
+            }}
           />
           <EditorialSections
             blocks={product.editorialBlocks}

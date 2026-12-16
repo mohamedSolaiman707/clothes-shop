@@ -76,7 +76,8 @@ export default function ProductTable() {
     placeholderData: (previous) => previous,
   });
 
-  const deleteTask = async (id: string) => {
+  const deleteTask = async (id: string, name?: string) => {
+    if (!window.confirm(`حذف المنتج «${name ?? ""}» نهائيًا؟ مش هتقدر ترجعه.`)) return;
     try {
       const res = await axios.delete(`/api/product/${id}`);
       queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -191,7 +192,7 @@ export default function ProductTable() {
                 <TableCell align="center">
                   <button>
                     <DeleteIcon
-                      onClick={() => deleteTask(product.id)}
+                      onClick={() => deleteTask(product.id, product.title)}
                       className="text-red-600"
                     />
                   </button>

@@ -300,7 +300,7 @@ const MobileDrawerInner = () => {
       {/* Bottom block, pinned to the bottom of the panel */}
       <div className="mt-auto border-t-2 border-paper/15 px-4 py-3">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-paper/85">
-          <span>دفع كاش أو أونلاين</span>
+          <span>الدفع عند الاستلام</span>
           <span className="inline-block h-2 w-2 bg-brand" aria-hidden />
           <span>شحن لكل المحافظات</span>
         </p>

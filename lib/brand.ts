@@ -26,7 +26,7 @@ export const EDITORIAL_CTA_LABEL = "تسوّق التشكيلة";
 export const UPDATES_BADGE = "دروبات أسبوعية";
 export const UPDATES_HEADLINE = "خليك أول من يعرف بالدروبات الجديدة";
 export const UPDATES_TEXT =
-  "قطع جديدة بتنزل كل أسبوع والكميات محدودة — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";
+  "قطع جديدة بتنزل أول بأول — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";
 
 // Real customer-service contact details. Every customer-facing surface
 // (contact page, homepage WhatsApp CTA) reads from these constants, so a

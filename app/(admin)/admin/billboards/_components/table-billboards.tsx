@@ -42,7 +42,8 @@ const TableBillboards = () => {
     },
   });
 
-  const deleteTask = async (id: string) => {
+  const deleteTask = async (id: string, name?: string) => {
+    if (!window.confirm(`حذف اللوحة «${name ?? ""}» نهائيًا؟ مش هتقدر ترجعها.`)) return;
     try {
       const res = await axios.delete(`/api/billboards/edit/${id}`);
       queryClient.invalidateQueries({ queryKey: ["billboards"] });
@@ -120,7 +121,7 @@ const TableBillboards = () => {
                   <button>
                     <DeleteIcon
                       className="text-red-600"
-                      onClick={() => deleteTask(billboard.id)}
+                      onClick={() => deleteTask(billboard.id, billboard.billboard)}
                     />
                   </button>
                   <Link href={`/admin/billboards/edit/${billboard.id}`}>

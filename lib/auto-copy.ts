@@ -111,8 +111,8 @@ export function generateCopy(facts: CopyFacts): GeneratedCopy {
   const fabricPrompt = prompts[0];
 
   const sizeHelp = pick(facts.id + "s", [
-    "مش متأكدة من مقاسك؟ استخدمي مساعد المقاس في الصفحة وهيقولك مقاسك على طول.",
-    "محتارة في المقاس؟ مساعد المقاس عندنا بيحسبهولك من طولك ووزنك.",
+    "مش متأكد من مقاسك؟ استخدم مساعد المقاس في الصفحة وهيقولك مقاسك على طول.",
+    "محتار في المقاس؟ مساعد المقاس عندنا بيحسبهولك من طولك ووزنك.",
   ]);
 
   const descriptionParts = [
@@ -170,3 +170,11 @@ export function needsCopy(p: {
     !clean(p.seoDescription)
   );
 }
+
+/** True when generated copy still contains a [...] prompt to fill. */
+export function hasBracketPlaceholder(text: string | null | undefined): boolean {
+  return /\[[^\]]+\]/.test(String(text ?? ""));
+}
+
+export const BRACKET_PLACEHOLDER_ERROR =
+  "فيه جزء بين قوسين [...] لسه ما اتملاش — املا نوع القماش أو امسح القوسين قبل الحفظ.";

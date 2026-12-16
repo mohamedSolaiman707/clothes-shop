@@ -4,6 +4,10 @@ import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { validateForecastSettings } from "@/lib/inventory-forecast";
 import {
+  BRACKET_PLACEHOLDER_ERROR,
+  hasBracketPlaceholder,
+} from "@/lib/auto-copy";
+import {
   getSmartAdminDataServer,
   saveForecastSettingsServer,
 } from "@/lib/smart-admin-server";
@@ -64,6 +68,16 @@ export async function POST(req: Request) {
   const description = cleanField(body.description, 4000);
   const seoTitle = cleanField(body.seoTitle, 120);
   const seoDescription = cleanField(body.seoDescription, 300);
+  if (
+    hasBracketPlaceholder(description) ||
+    hasBracketPlaceholder(seoTitle) ||
+    hasBracketPlaceholder(seoDescription)
+  ) {
+    return NextResponse.json(
+      { error: BRACKET_PLACEHOLDER_ERROR },
+      { status: 400 }
+    );
+  }
   if (description) data.description = description;
   if (seoTitle) data.seoTitle = seoTitle;
   if (seoDescription) data.seoDescription = seoDescription;

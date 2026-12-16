@@ -535,3 +535,20 @@ export function lowStockNote(stock: number | null | undefined): string | null {
 export function cartSuggestionDismissKey(productId: string): string {
   return `look-suggestion-dismissed:${productId}`;
 }
+
+/** True when the hero piece is already in the cart in the exact
+ *  color/size the look would add — adding the look must not silently
+ *  bump its quantity. */
+export function heroAlreadyInCart(
+  cartItems: { id: string; size?: string | null; color?: string | null }[],
+  heroId: string,
+  selection: { sizeName: string; color: string } | null
+): boolean {
+  if (!selection) return false;
+  return cartItems.some(
+    (item) =>
+      item.id === heroId &&
+      (item.size ?? "") === selection.sizeName &&
+      (item.color ?? "") === (selection.color ?? "")
+  );
+}

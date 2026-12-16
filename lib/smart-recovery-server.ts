@@ -21,6 +21,7 @@ import {
   buildPriceDropMessage,
   buildRestockMessage,
   cleanSavedCartLines,
+  isRecoveryExpired,
   isPriceDrop,
   isRestockReady,
   whatsappLink,
@@ -269,7 +270,9 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
     orderBy: { createdAt: "desc" },
     take: 100,
   });
-  const cartQueue = cartRows.map((row) => {
+  const cartQueue = cartRows
+    .filter((row) => !isRecoveryExpired(row.updatedAt, now))
+    .map((row) => {
     const lines = cleanSavedCartLines(row.items);
     const recoveryUrl = recoveryUrlFor(row.id);
     return {

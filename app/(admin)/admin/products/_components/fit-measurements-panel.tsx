@@ -19,7 +19,7 @@ import {
   type GarmentMeasurement,
 } from "@/lib/fit-engine";
 
-// Fit-simple phase («مقاسك مضمون»): the admin answers ONE question
+// Fit-simple phase («مساعد المقاس»): the admin answers ONE question
 // here — «تلبيس الموديل ده؟» صغير / مظبوط / واسع — because the brand
 // calibration (admin settings, set once) already covers every
 // product. Cut type, fabric stretch and manual cm measurements still
@@ -219,7 +219,7 @@ const FitMeasurementsPanel = ({
     <section className="mt-8 w-full max-w-3xl border-2 border-ink bg-paper p-4 shadow-hard sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-black">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
-        مقاسك مضمون
+        مساعد المقاس
       </h2>
       <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600">
         الموقع بيقول للعميلة مقاسها من طولها ووزنها، على أساس معايرة

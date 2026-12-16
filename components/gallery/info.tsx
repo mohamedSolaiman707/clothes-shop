@@ -49,6 +49,10 @@ interface InfoProps {
    *  when these are not provided. */
   selectedColor?: string;
   onColorChange?: (color: string) => void;
+  /** Review-fixes: size lifted to the page so complete-the-look hero
+   *  syncs with the shopper's choice above. */
+  selectedSizeName?: string;
+  onSizeNameChange?: (sizeName: string) => void;
   /** Creative-display phase: admin-configured free-shipping threshold
    *  (0/absent = no free shipping — the delivery line omits it). */
   freeShippingThreshold?: number;
@@ -63,7 +67,7 @@ interface InfoProps {
 const TrustRow = () => (
   <div className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
     {[
-      { icon: Truck, label: "شحن سريع لكل المحافظات" },
+      { icon: Truck, label: "شحن لكل المحافظات" },
       { icon: Banknote, label: "دفع عند الاستلام" },
       { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
     ].map(({ icon: Icon, label }) => (
@@ -88,7 +92,7 @@ const ProductAccordion = ({ description }: { description?: string }) => (
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
         <p>{description}</p>
         <p className="mt-2">
-          خامة مريحة بجودة عالية مناسبة للبس اليومي — يُغسل بماء بارد ويُفضّل
+          مناسبة للبس اليومي — يُغسل بماء بارد ويُفضّل
           التجفيف في الظل للحفاظ على اللون.
         </p>
       </AccordionContent>
@@ -207,6 +211,8 @@ const Info: React.FC<InfoProps> = ({
   availableSizes,
   selectedColor: controlledColor,
   onColorChange: onColorChangeProp,
+  selectedSizeName,
+  onSizeNameChange,
   freeShippingThreshold = 0,
   shippingEstimates = [],
   fitCounts = null,
@@ -228,7 +234,32 @@ const Info: React.FC<InfoProps> = ({
     () => colorOptions[0] ?? DEFAULT_COLOR
   );
   const selectedColor = controlledColor ?? internalColor;
-  const [selectedSizeId, setSelectedSizeId] = useState<string>("");
+  const [selectedSizeId, setSelectedSizeIdState] = useState<string>("");
+  const setSelectedSizeId = (sizeId: string, sizeName?: string) => {
+    setSelectedSizeIdState(sizeId);
+    onSizeNameChange?.(
+      sizeName ??
+        variants.find((v) => v.sizeId === sizeId)?.size?.name?.trim() ??
+        ""
+    );
+  };
+  // Sync from the page (complete-the-look hero changed below).
+  useEffect(() => {
+    if (selectedSizeName === undefined) return;
+    if (!selectedSizeName) {
+      setSelectedSizeIdState("");
+      return;
+    }
+    const match = variants.find(
+      (v) =>
+        v.color === selectedColor &&
+        (v.size?.name ?? "").trim() === selectedSizeName
+    );
+    if (match && match.sizeId !== selectedSizeId) {
+      setSelectedSizeIdState(match.sizeId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSizeName, selectedColor]);
   // Design phase: chosen quantity (bounded by stock where applicable).
   const [quantity, setQuantity] = useState(1);
 
@@ -441,7 +472,17 @@ const Info: React.FC<InfoProps> = ({
   };
 
   // ---------- Legacy (pre-Phase 1) products: sizes only, no variants ----------
-  const [size, setSize] = useState("");
+  const [size, setSizeState] = useState("");
+  const setSize = (name: string) => {
+    setSizeState(name);
+    onSizeNameChange?.(name);
+  };
+  useEffect(() => {
+    if (selectedSizeName !== undefined && selectedSizeName !== size) {
+      setSizeState(selectedSizeName);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSizeName]);
   const LEGACY_MAX_QTY = 10;
   const legacyQty = Math.min(quantity, LEGACY_MAX_QTY);
 
@@ -473,7 +514,7 @@ const Info: React.FC<InfoProps> = ({
             {formatPrice(data?.price)}
           </span>
           <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
-            {`خصم ${data?.discount}%`}
+            خصم <bdi dir="ltr">{data?.discount}%</bdi>
           </span>
         </div>
       ) : (

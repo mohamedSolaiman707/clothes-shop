@@ -182,7 +182,7 @@ export function priceDropPercent(priceAtAdd: number, currentPrice: number): numb
 
 // ---------- Messages (polite Egyptian Arabic, honest, opt-out line) ----------
 
-const OPT_OUT_LINE = "لو مش عايزة توصلك تنبيهات مننا تاني، ردي بـ «إيقاف» وهنوقفها فورًا.";
+const OPT_OUT_LINE = "لو مش عايز توصلك تنبيهات مننا تاني، رد بـ «إيقاف» وهنوقفها فورًا.";
 
 function firstName(name?: string | null): string {
   const clean = (name ?? "").trim().split(/\s+/)[0];
@@ -206,11 +206,11 @@ export function buildCartRecoveryMessage(input: {
     .join("\n");
   return [
     `أهلًا بيكي${firstName(input.customerName)}، معاكي ${input.storeName} 👋`,
-    `لاحظنا إنك سيبتي سلة الشراء من غير ما تكملي الطلب، فحفظناها ليكي زي ما هي:`,
+    `لاحظنا إن سلة الشراء اتسابت من غير إتمام الطلب، فحفظناها زي ما هي:`,
     items,
     `الإجمالي قبل الشحن: ${input.subtotal.toLocaleString("ar-EG")} ج.م`,
-    `تقدري تكملي طلبك من هنا في دقيقة: ${input.recoveryUrl}`,
-    `والدفع عند الاستلام زي ما هو. لو محتاجة أي مساعدة في المقاس أو الطلب، ردي علينا هنا.`,
+    `تقدر تكمّل طلبك من هنا في دقيقة: ${input.recoveryUrl}`,
+    `والدفع عند الاستلام زي ما هو. لو محتاج أي مساعدة في المقاس أو الطلب، رد علينا هنا.`,
     OPT_OUT_LINE,
   ].join("\n");
 }
@@ -228,8 +228,8 @@ export function buildRestockMessage(input: {
   return [
     `أهلًا بيكي، معاكي ${input.storeName} 👋`,
     `طلبتي نعلمك لما «${input.productTitle}»${variant ? ` (${variant})` : ""} يرجع، وهو متوفر دلوقتي.`,
-    `تقدري تطلبيه من هنا: ${input.productUrl}`,
-    `الكميات على حسب المتاح في الموقع وقت الطلب. لو محتاجة مساعدة ردي علينا هنا.`,
+    `تقدر تطلبيه من هنا: ${input.productUrl}`,
+    `الكميات على حسب المتاح في الموقع وقت الطلب. لو محتاج مساعدة رد علينا هنا.`,
     OPT_OUT_LINE,
   ].join("\n");
 }
@@ -246,7 +246,7 @@ export function buildPriceDropMessage(input: {
     `القطعة اللي حفظتيها في المفضلة «${input.productTitle}» سعرها نزل من ${input.priceAtAdd.toLocaleString(
       "ar-EG"
     )} لـ ${input.currentPrice.toLocaleString("ar-EG")} ج.م.`,
-    `تقدري تشوفيها وتطلبيها من هنا: ${input.productUrl}`,
+    `تقدر تشوفها وتطلبها من هنا: ${input.productUrl}`,
     OPT_OUT_LINE,
   ].join("\n");
 }
@@ -427,4 +427,15 @@ export function ageLabel(createdAt: Date | string, now: Date = new Date()): stri
   if (hours < 24) return hours === 1 ? "من ساعة" : `من ${hours} ساعة`;
   const days = Math.floor(hours / 24);
   return days === 1 ? "من يوم" : `من ${days} يوم`;
+}
+
+/** Recovery links live 14 days from the last save/contact update. */
+export const RECOVERY_LINK_TTL_DAYS = 14;
+export function isRecoveryExpired(
+  updatedAt: Date | string,
+  now: Date = new Date()
+): boolean {
+  const at = new Date(updatedAt).getTime();
+  if (Number.isNaN(at)) return true;
+  return now.getTime() - at > RECOVERY_LINK_TTL_DAYS * 24 * 60 * 60 * 1000;
 }

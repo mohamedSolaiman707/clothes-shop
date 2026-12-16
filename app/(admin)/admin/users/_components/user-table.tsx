@@ -48,7 +48,8 @@ const UserTable = () => {
     },
   });
 
-  const deleteUser = async (id: string) => {
+  const deleteUser = async (id: string, name?: string) => {
+    if (!window.confirm(`حذف المستخدم «${name ?? ""}» نهائيًا؟ مش هتقدر ترجعه.`)) return;
     try {
       const res = await axios.delete(`/api/clerk/users/${id}`);
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -139,7 +140,7 @@ const UserTable = () => {
                     <p>{formatDate(date.toString())}</p>
                   </TableCell>
                   <TableCell align="center">
-                    <button onClick={() => deleteUser(user.id)}>
+                    <button onClick={() => deleteUser(user.id, user.username ?? user.emailAddresses[0]?.emailAddress)}>
                       <DeleteIcon className="text-red-600" />
                     </button>
                     <Link href={`/admin/users/edit/${user.id}`}>

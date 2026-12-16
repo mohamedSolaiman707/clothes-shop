@@ -13,7 +13,6 @@ import {
 import {
   clientIp,
   rateLimitOk,
-  recoveryUrlFor,
   savedCarts,
 } from "@/lib/smart-recovery-server";
 
@@ -161,10 +160,10 @@ export async function POST(req: Request) {
           },
         });
 
-    return NextResponse.json({
-      ok: true,
-      recoveryUrl: recoveryUrlFor(row.id),
-    });
+    // Review-fixes: never hand the recovery link back to whoever
+    // submitted the phone — it goes only to the admin queue / the
+    // WhatsApp message to that number.
+    return NextResponse.json({ ok: true });
   } catch (error) {
     console.log("[SAVED_CART_POST]", error);
     return NextResponse.json(

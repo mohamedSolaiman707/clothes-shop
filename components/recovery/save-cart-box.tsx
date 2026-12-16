@@ -52,11 +52,11 @@ const SaveCartBox = () => {
     <div className="mt-6 border-2 border-ink bg-white p-4 shadow-hard">
       <p className="flex items-center gap-2 font-black">
         <MessageCircle size={20} className="text-brand" aria-hidden />
-        مش جاهزة تكملي دلوقتي؟
+        مش جاهز تكمّل دلوقتي؟
       </p>
       <p className="mt-1 text-sm font-semibold text-neutral-600">
-        سيبي رقمك وهنبعتلك سلة الشراء واتساب بلينك يرجعها زي ما هي،
-        تكملي طلبك في أي وقت. من غير إزعاج، وتقدري توقفي التنبيهات في أي لحظة.
+        سيب رقمك وهنبعتلك سلة الشراء واتساب بلينك يرجعها زي ما هي،
+        تكمّل طلبك في أي وقت. من غير إزعاج، وتقدر توقفي التنبيهات في أي لحظة.
       </p>
       {saved ? (
         <p className="mt-3 font-black text-green-700" aria-live="polite">

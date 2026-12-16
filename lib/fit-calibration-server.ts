@@ -53,16 +53,29 @@ export async function getProductFitBiasServer(
   productId: string
 ): Promise<FitBias> {
   try {
-    const [reviews, exchanges] = await Promise.all([
+    // Review-fixes: scope exchanges to THIS product's order items
+    // first — never scan every exchange in the store per page view.
+    const [reviews, ownItems] = await Promise.all([
       db.review.findMany({
         where: { productId, status: "approved", sizeFit: { not: null } },
         select: { sizeFit: true },
       }),
-      db.exchangeRequest.findMany({
-        where: { status: { in: ["approved", "done"] } },
-        select: { orderItemId: true, fromSize: true, toSize: true },
+      db.orderItem.findMany({
+        where: { productId },
+        select: { id: true },
       }),
     ]);
+    const ownItemIds = new Set((ownItems as { id: string }[]).map((i) => i.id));
+    const exchanges =
+      ownItemIds.size > 0
+        ? await db.exchangeRequest.findMany({
+            where: {
+              status: { in: ["approved", "done"] },
+              orderItemId: { in: Array.from(ownItemIds) },
+            },
+            select: { orderItemId: true, fromSize: true, toSize: true },
+          })
+        : [];
 
     let reviewSmall = 0;
     let reviewLarge = 0;
@@ -79,16 +92,6 @@ export async function getProductFitBiasServer(
       toSize: string;
     }[];
     if (rows.length > 0) {
-      const items = await db.orderItem.findMany({
-        where: {
-          id: { in: rows.map((r) => r.orderItemId) },
-          productId,
-        },
-        select: { id: true },
-      });
-      const ownItemIds = new Set(
-        (items as { id: string }[]).map((i) => i.id)
-      );
       for (const row of rows) {
         if (!ownItemIds.has(row.orderItemId) || !row.fromSize) continue;
         const ordered = sortFitSizes([row.fromSize, row.toSize]);

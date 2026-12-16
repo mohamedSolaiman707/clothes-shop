@@ -90,7 +90,11 @@ const EditProduct = () => {
       {/* key remounts the form + panels per product so every piece of
           local state (images, colors, variant rows, AI/editorial
           drafts) starts from THIS product, never the previous one. */}
-      <EditForm key={String(productId)} onSubmit={handleFormSubmit} data={data} />
+      <EditForm
+        key={`${String(productId)}-${data.description?.length ?? 0}-${data.seoTitle ?? ""}`}
+        onSubmit={handleFormSubmit}
+        data={data}
+      />
       {/* AI model-photo phase: generate + approve on-model photos and
           spin frames for this product, below the edit form. */}
       <AiModelPanel
@@ -121,7 +125,7 @@ const EditProduct = () => {
         }
       />
       {/* Fit Engine phase: cut type, fabric stretch and real garment
-          measurements per size for «مقاسك مضمون». Keyed per product
+          measurements per size for «مساعد المقاس». Keyed per product
           like the other panels so drafts never leak between products. */}
       <FitMeasurementsPanel
         key={`fit-${String(productId)}`}

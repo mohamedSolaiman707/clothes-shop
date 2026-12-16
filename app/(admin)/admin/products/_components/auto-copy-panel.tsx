@@ -4,7 +4,12 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-import { generateCopy, type GeneratedCopy } from "@/lib/auto-copy";
+import {
+  BRACKET_PLACEHOLDER_ERROR,
+  generateCopy,
+  hasBracketPlaceholder,
+  type GeneratedCopy,
+} from "@/lib/auto-copy";
 
 // Smart-admin phase: «اكتبلي الوصف» on product edit. Generates from
 // known facts only (never invents fabric/origin/quality — unknown
@@ -51,6 +56,14 @@ export default function AutoCopyPanel(props: Props) {
 
   const approve = async () => {
     if (!draft) return;
+    if (
+      hasBracketPlaceholder(draft.description) ||
+      hasBracketPlaceholder(draft.seoTitle) ||
+      hasBracketPlaceholder(draft.seoDescription)
+    ) {
+      toast.error(BRACKET_PLACEHOLDER_ERROR);
+      return;
+    }
     setSaving(true);
     try {
       await axios.post("/api/admin/smart-admin", {

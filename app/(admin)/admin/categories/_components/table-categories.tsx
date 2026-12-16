@@ -40,7 +40,8 @@ const TableCategories = () => {
     },
   });
 
-  const deleteTask = async (id: string) => {
+  const deleteTask = async (id: string, name?: string) => {
+    if (!window.confirm(`حذف التصنيف «${name ?? ""}» نهائيًا؟ مش هتقدر ترجعه.`)) return;
     try {
       const res = await axios.delete(`/api/categories/edit/${id}`);
       queryClient.invalidateQueries({ queryKey: ["category"] });
@@ -109,7 +110,7 @@ const TableCategories = () => {
                   <button>
                     <DeleteIcon
                       className="text-red-600"
-                      onClick={() => deleteTask(category.id)}
+                      onClick={() => deleteTask(category.id, category.name)}
                     />
                   </button>
                   <Link href={`/admin/categories/edit/${category.id}`}>

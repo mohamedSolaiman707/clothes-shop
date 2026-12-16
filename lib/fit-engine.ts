@@ -1,4 +1,4 @@
-// Fit Engine phase («مقاسك مضمون»): pure, client-safe size
+// Fit Engine phase («مساعد المقاس»): pure, client-safe size
 // recommendation logic. No DB, no network, no paid API — the same code
 // runs in the browser (instant recommendation) and is re-validated on
 // the server when a profile is saved (app/api/fit-profile).
@@ -142,7 +142,7 @@ export interface FitProfile {
   usualSize?: string;
   usualFit?: UsualFit;
   bodyShape?: BodyShape;
-  /** Optional real body circumferences (cm) — «عايزة دقة أعلى؟». */
+  /** Optional real body circumferences (cm) — «عايز دقة أعلى؟». */
   chestCircCm?: number;
   waistCircCm?: number;
   /** Kids path. */
@@ -180,6 +180,22 @@ export type RecommendationSource =
   | "calibration"
   | "size_guide"
   | "general";
+
+export type ConfidenceLevel = "strong" | "medium" | "approximate";
+
+/** Honest display level — the internal score is an estimate, so the
+ *  shopper sees a level, never a precise-looking percentage. */
+export function confidenceLevel(confidence: number): ConfidenceLevel {
+  if (confidence >= 85) return "strong";
+  if (confidence >= 70) return "medium";
+  return "approximate";
+}
+
+export const CONFIDENCE_LEVEL_LABELS: Record<ConfidenceLevel, string> = {
+  strong: "ترشيح قوي",
+  medium: "ترشيح متوسط",
+  approximate: "ترشيح تقريبي",
+};
 
 export interface FitRecommendation {
   size: string;
@@ -244,7 +260,7 @@ export function validateFitProfile(input: unknown):
   const fieldErrors: FitProfileFieldErrors = {};
 
   const mode = raw.mode as FitProfileMode;
-  if (!MODES.includes(mode)) fieldErrors.mode = "اختاري طريقة الحساب الأول.";
+  if (!MODES.includes(mode)) fieldErrors.mode = "اختار طريقة الحساب الأول.";
 
   const preference: FitPreference =
     raw.preference === "loose" ? "loose" : "exact";
@@ -253,7 +269,7 @@ export function validateFitProfile(input: unknown):
     raw.preference !== "exact" &&
     raw.preference !== "loose"
   ) {
-    fieldErrors.preference = "اختاري تحبي المقاس مظبوط ولا واسع.";
+    fieldErrors.preference = "اختار تفضيل المقاس مظبوط ولا واسع.";
   }
 
   const profile: FitProfile = { mode, preference };
@@ -270,14 +286,14 @@ export function validateFitProfile(input: unknown):
   } else if (mode === "usual_size") {
     const usualSize =
       typeof raw.usualSize === "string" ? raw.usualSize.trim().slice(0, 20) : "";
-    if (!usualSize) fieldErrors.usualSize = "اختاري مقاسك المعتاد.";
+    if (!usualSize) fieldErrors.usualSize = "اختار مقاسك المعتاد.";
     else profile.usualSize = usualSize;
     if (
       raw.usualFit !== "exact" &&
       raw.usualFit !== "loose" &&
       raw.usualFit !== "tight"
     ) {
-      fieldErrors.usualFit = "قولي لنا المقاس ده بيبقى عليكي إزاي.";
+      fieldErrors.usualFit = "قول لنا المقاس ده بيبقى عليك إزاي.";
     } else {
       profile.usualFit = raw.usualFit;
     }
@@ -288,7 +304,7 @@ export function validateFitProfile(input: unknown):
       raw.bodyShape !== "curvy" &&
       raw.bodyShape !== "full"
     ) {
-      fieldErrors.bodyShape = "اختاري الشكل الأقرب ليكي.";
+      fieldErrors.bodyShape = "اختار الشكل الأقرب ليك.";
     } else {
       profile.bodyShape = raw.bodyShape;
     }
@@ -303,7 +319,7 @@ export function validateFitProfile(input: unknown):
     else profile.kidHeightCm = kidHeightCm;
   }
 
-  // Optional real circumferences («عايزة دقة أعلى؟») — validated when
+  // Optional real circumferences («عايز دقة أعلى؟») — validated when
   // present, never required.
   if (raw.chestCircCm !== undefined && raw.chestCircCm !== null && raw.chestCircCm !== "") {
     const chestCircCm = numInRange(raw.chestCircCm, 60, 170);
@@ -847,7 +863,7 @@ const BASIS_NOTES: Record<RecommendationSource, string> = {
   size_guide:
     "لسه مفيش قياسات خاصة بالقطعة دي، فحسبنا على دليل مقاسات القسم — عشان كده الثقة أقل شوية.",
   general:
-    "لسه مفيش قياسات للقطعة دي ولا دليل مقاسات لقسمها، فده ترشيح عام تقريبي — لو بين مقاسين، اختاري الأكبر أأمن.",
+    "لسه مفيش قياسات للقطعة دي ولا دليل مقاسات لقسمها، فده ترشيح عام تقريبي — لو بين مقاسين، اختيار الأكبر أأمن.",
 };
 
 function recommendFromBody(
@@ -921,9 +937,9 @@ function recommendFromBody(
           alternative && alternative !== best.size ? alternative : null,
         confidence,
         reason:
-          `مقاس ${best.size} هو الأقرب ليكي — ${fitBits.join("، ")}.` +
+          `مقاس ${best.size} هو الأقرب ليك — ${fitBits.join("، ")}.` +
           (betweenSizes
-            ? " انتي قريبة من مقاسين، فلو بتحبيها أوسع خدي الأكبر — والاستبدال سهل."
+            ? " قريب من مقاسين، فلو التفضيل أوسع خد الأكبر — والاستبدال سهل."
             : ""),
         source,
         basisNote: BASIS_NOTES[source],
@@ -987,7 +1003,7 @@ function recommendFromBody(
       size: best.size,
       alternativeSize: neighbour(orderedSizes, best.size, 1),
       confidence,
-      reason: `مقاس ${best.size} هو الأقرب ليكي على جدول المقاسات العام — ${bodyReason}.`,
+      reason: `مقاس ${best.size} هو الأقرب ليك على جدول المقاسات العام — ${bodyReason}.`,
       source: "general",
       basisNote: BASIS_NOTES.general,
       biasNote: biasNoteText(garment.bias),
@@ -1182,7 +1198,7 @@ function recommendFromUsualSize(
       size: middle,
       alternativeSize: neighbour(orderedSizes, middle, 1),
       confidence: 42,
-      reason: `مقاسك المعتاد مش من مقاسات القطعة دي، فده ترشيح تقريبي — لو مترددة اختاري الأكبر.`,
+      reason: `مقاسك المعتاد مش من مقاسات القطعة دي، فده ترشيح تقريبي — لو فيه تردد اختيار الأكبر أأمن.`,
       source: "general",
       basisNote: BASIS_NOTES.general,
     };
@@ -1224,7 +1240,7 @@ function recommendFromUsualSize(
   const shiftReason =
     shift > 0
       ? profile.usualFit === "tight"
-        ? `مقاسك المعتاد ${profile.usualSize} بيبقى ضيق عليكي، فطلعنا مقاس`
+        ? `مقاسك المعتاد ${profile.usualSize} بيبقى ضيق عليك، فطلعنا مقاس`
         : deviation === "small"
           ? `الموديل ده تلبيسه صغير، فطلعنا مقاس عن مقاسك المعتاد ${profile.usualSize}`
           : `عايزاه واسع والقصّة سليم، فطلعنا مقاس`
@@ -1372,7 +1388,7 @@ function recommendForKids(
     size: pick,
     alternativeSize: neighbour(orderedSizes, pick, 1),
     confidence: 55,
-    reason: `مقاس ${pick} تقريبي لعمر ${age} سنة — مقاسات القطعة دي مش مكتوبة بالعمر، فلو مترددة اختاري الأكبر.`,
+    reason: `مقاس ${pick} تقريبي لعمر ${age} سنة — مقاسات القطعة دي مش مكتوبة بالعمر، فلو فيه تردد اختيار الأكبر أأمن.`,
     source: "general",
     basisNote: BASIS_NOTES.general,
   };
@@ -1401,7 +1417,7 @@ export function recommendSize(
       size: orderedSizes[0],
       alternativeSize: null,
       confidence: 60,
-      reason: `القطعة دي متوفرة بمقاس واحد بس (${orderedSizes[0]}) — لو مش متأكدة إنه مناسب، كلّمينا واتساب قبل الطلب.`,
+      reason: `القطعة دي متوفرة بمقاس واحد بس (${orderedSizes[0]}) — لو مش متأكد إنه مناسب، كلّمنا واتساب قبل الطلب.`,
       source: "general",
       basisNote: BASIS_NOTES.general,
     };

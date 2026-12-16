@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { validateGarmentFitInput } from "@/lib/fit-engine";
 import { toInputJson } from "@/lib/prisma-json";
 
-// Fit Engine phase («مقاسك مضمون»): admin save of one product's fit
+// Fit Engine phase («مساعد المقاس»): admin save of one product's fit
 // data — cut type, fabric stretch and real garment measurements per
 // size. Separate partial-save route (same pattern as creative/route):
 // the main product edit form never sends these fields, so it can never

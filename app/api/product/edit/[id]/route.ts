@@ -6,6 +6,10 @@ import { s3Client } from "@/lib/s3";
 import { DEFAULT_COLOR } from "@/lib/variants";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
+import {
+  BRACKET_PLACEHOLDER_ERROR,
+  hasBracketPlaceholder,
+} from "@/lib/auto-copy";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -75,6 +79,12 @@ export async function PUT(
     const title = formData.get("name") as string;
     const price = formData.get("price") as string;
     const description = formData.get("description") as string;
+    if (hasBracketPlaceholder(description)) {
+      return NextResponse.json(
+        { error: BRACKET_PLACEHOLDER_ERROR },
+        { status: 400 }
+      );
+    }
     const category = formData.get("category") as string;
     const featured = formData.get("isFeatured");
     const discount = formData.get("discount") as number | null;

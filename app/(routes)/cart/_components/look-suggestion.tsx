@@ -134,7 +134,7 @@ const LookSuggestion = () => {
             {crosses ? (
               <span className="font-black text-green-700">
                 {" "}
-                — ضيفيها ويبقى الشحن مجاني
+                — ضيفها ويبقى الشحن مجاني
               </span>
             ) : null}
           </p>

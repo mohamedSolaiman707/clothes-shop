@@ -9,6 +9,8 @@ import toast from "react-hot-toast";
 import FitProfileForm from "./fit-profile-form";
 import useFitProfile from "@/hooks/use-fit-profile";
 import {
+  CONFIDENCE_LEVEL_LABELS,
+  confidenceLevel,
   fitProfileSummary,
   isValidFitProfile,
   recommendSize,
@@ -17,7 +19,7 @@ import {
 } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
 
-// Fit Engine phase: «مش متأكدة من مقاسك؟» card above the size
+// Fit Engine phase: «مش متأكد من مقاسك؟» card above the size
 // selector. A saved profile (account or guest localStorage) auto-
 // recommends on every product; otherwise the shopper picks a path
 // (height/weight, usual size, body shape, kids) and may save it.
@@ -80,6 +82,9 @@ export default function FitFinderCard({
   const appliedFor = useRef<string>("");
   useEffect(() => {
     if (!recommendation) return;
+    // Only a strong recommendation auto-selects; weaker levels wait
+    // for the shopper's explicit tap (honest confidence).
+    if (confidenceLevel(recommendation.confidence) !== "strong") return;
     const key = `${sizesKey}:${recommendation.size}:${profile?.mode}`;
     if (appliedFor.current === key) return;
     appliedFor.current = key;
@@ -122,7 +127,7 @@ export default function FitFinderCard({
       }
       toast.success("اتمسحت بيانات مقاسك");
     } catch {
-      toast.error("حصلت مشكلة واحنا بنمسح بياناتك. حاولي مرة أخرى.");
+      toast.error("حصلت مشكلة واحنا بنمسح بياناتك. حاول مرة أخرى.");
     }
   };
 
@@ -143,11 +148,11 @@ export default function FitFinderCard({
           <Ruler size={20} strokeWidth={2.6} aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-black">مش متأكدة من مقاسك؟</span>
+          <span className="block font-black">مش متأكد من مقاسك؟</span>
           <span className="block text-sm font-bold text-neutral-600">
             {recommendation
-              ? `مقاسك المرشّح: ${recommendation.size} — ثقة ${recommendation.confidence}%`
-              : "جاوبي سؤالين وهنقولك المقاس الأنسب ليكي في القطعة دي"}
+              ? `مقاسك المرشّح: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
+              : "جاوب سؤالين وهنقولك المقاس الأنسب في القطعة دي"}
           </span>
         </span>
         <ChevronDown
@@ -157,7 +162,9 @@ export default function FitFinderCard({
         />
       </button>
 
-      {recommendation && profile ? (
+      {recommendation &&
+      profile &&
+      (expanded || confidenceLevel(recommendation.confidence) !== "strong") ? (
         <div className="border-t-2 border-ink px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-1 font-black text-paper">
@@ -165,8 +172,17 @@ export default function FitFinderCard({
               مقاسك: {recommendation.size}
             </span>
             <span className="text-sm font-black">
-              ثقة الترشيح {recommendation.confidence}%
+              {CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}
             </span>
+            {confidenceLevel(recommendation.confidence) !== "strong" ? (
+              <button
+                type="button"
+                onClick={() => onRecommend(recommendation.size)}
+                className="border-2 border-ink bg-brand px-3 py-1 text-sm font-black text-white shadow-hard"
+              >
+                اختار مقاس {recommendation.size}
+              </button>
+            ) : null}
           </div>
           <div
             className="mt-2 h-3 border-2 border-ink bg-paper"
@@ -174,11 +190,18 @@ export default function FitFinderCard({
             aria-valuenow={recommendation.confidence}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="ثقة الترشيح"
+            aria-label={CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}
           >
             <div
               className="h-full bg-brand transition-all"
-              style={{ width: `${recommendation.confidence}%` }}
+              style={{
+                width:
+                  confidenceLevel(recommendation.confidence) === "strong"
+                    ? "100%"
+                    : confidenceLevel(recommendation.confidence) === "medium"
+                      ? "66%"
+                      : "33%",
+              }}
             />
           </div>
           <p className="mt-2 text-sm font-bold leading-relaxed">
@@ -194,7 +217,7 @@ export default function FitFinderCard({
           ) : null}
           {recommendation.alternativeSize ? (
             <p className="mt-2 text-sm font-bold text-neutral-700">
-              لو بتحبيها أوسع/أضيق شوية، جرّبي{" "}
+              لو التفضيل أوسع/أضيق شوية، جرّب{" "}
               <button
                 type="button"
                 onClick={() => onRecommend(recommendation.alternativeSize!)}
@@ -227,7 +250,7 @@ export default function FitFinderCard({
                 className="inline-flex items-center gap-1 font-black text-brand underline decoration-2 underline-offset-4"
               >
                 <Pencil size={14} aria-hidden />
-                عدّلي بياناتي
+                عدّل بياناتي
               </button>
               <button
                 type="button"
@@ -235,7 +258,7 @@ export default function FitFinderCard({
                 className="inline-flex items-center gap-1 font-black text-neutral-500 underline decoration-2 underline-offset-4 hover:text-red-600"
               >
                 <Trash2 size={14} aria-hidden />
-                امسحي بياناتي
+                امسح بياناتي
               </button>
             </div>
           ) : null}
@@ -248,13 +271,13 @@ export default function FitFinderCard({
             key={editing ? "edit" : "new"}
             initial={editing ? profile : null}
             sizeOptions={garment.sizes}
-            submitLabel={editing ? "احفظي واحسبي من جديد" : "احسبي مقاسي"}
+            submitLabel={editing ? "احفظ واحسب من جديد" : "احسب مقاسي"}
             showSaveToggle
             onSubmit={handleSubmit}
           />
           <p className="mt-3 text-xs font-semibold text-neutral-500">
-            بياناتك اختيارية وبتتستخدم بس عشان نرشّحلك المقاس — تقدري
-            تمسحيها في أي وقت، ومش بتتشارك مع حد.
+            بياناتك اختيارية وبتتستخدم بس عشان نرشّحلك المقاس — تقدر
+            تمسحها في أي وقت، ومش بتتشارك مع حد.
           </p>
         </div>
       ) : null}

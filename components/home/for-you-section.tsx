@@ -45,7 +45,7 @@ const ForYouSection = ({ products }: { products: Product[] }) => {
             </h2>
             <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
             <p className="mt-2 text-sm font-bold text-neutral-500">
-              بناءً على اللي شفتيه وحفظتيه على الجهاز ده — من غير حساب،
+              بناءً على اللي شفته وحفظته على الجهاز ده — من غير حساب،
               ومفيش حاجة بتتبعت بره.
             </p>
           </div>
@@ -58,7 +58,7 @@ const ForYouSection = ({ products }: { products: Product[] }) => {
             className="flex items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-black shadow-hard transition hover:bg-paper"
           >
             <X className="h-4 w-4" aria-hidden />
-            مش مهتمة — امسح ذوقي
+            مش مهتم — امسح ذوقي
           </button>
         </div>
       </Reveal>

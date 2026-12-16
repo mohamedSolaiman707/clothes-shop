@@ -3,7 +3,7 @@ import filteredData from "@/app/utils/filteredData";
 import { formatProductCount } from "@/lib/format";
 import { buildMetadata } from "@/lib/seo";
 import { getAllProductsServer } from "@/lib/server-data";
-import { smartSearch, normalizeArabic } from "@/lib/smart-search";
+import { smartSearch, removeConceptFromQuery } from "@/lib/smart-search";
 import Link from "next/link";
 
 // SEO + speed phase: direct Prisma read, always fresh.
@@ -39,12 +39,7 @@ const ShopPage = async (props: {
   const smart = query ? smartSearch(data, query) : null;
   const intentChips = smart?.intent.concepts ?? [];
   const removeChipHref = (concept: (typeof intentChips)[number]) => {
-    const drop = new Set([normalizeArabic(concept.label), ...concept.queryTerms]);
-    const rest = query
-      .split(/\s+/)
-      .filter((word) => !drop.has(normalizeArabic(word)))
-      .join(" ")
-      .trim();
+    const rest = removeConceptFromQuery(query, concept);
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(searchParams)) {
       if (key !== "q" && typeof value === "string") params.set(key, value);
@@ -99,7 +94,7 @@ const ShopPage = async (props: {
         <div className="py-16 text-center">
           <p className="text-lg font-bold text-neutral-500">
             {query
-              ? `ملقيناش حاجة لـ "${query}" — جرّبي كلمة تانية أو شوفي دول`
+              ? `ملقيناش حاجة لـ "${query}" — جرّب كلمة تانية أو شوف دول`
               : "لا توجد منتجات مطابقة — جرّب تعديل الفلاتر"}
           </p>
           {query && (

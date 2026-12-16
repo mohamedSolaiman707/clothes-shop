@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 // Rotation pauses while the browser tab is hidden, and users who prefer
 // reduced motion simply keep the first message (no rotation, no fading).
 const STATIC_MESSAGES = [
-  "دفع كاش أو أونلاين",
+  "الدفع عند الاستلام",
   "استبدال مقاس خلال 14 يوم",
-  "شحن سريع لكل المحافظات",
-  "قطع جديدة كل أسبوع",
+  "شحن لكل المحافظات",
+  "قطع جديدة أول بأول",
 ];
 
 // How long each message stays fully visible before the next fade.

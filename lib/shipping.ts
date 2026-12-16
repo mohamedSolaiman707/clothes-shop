@@ -127,6 +127,16 @@ export type ShippingConfig = {
   freeShippingThreshold: number;
 };
 
+/** Display estimate with a unit: bare «3» / «2-5» become «3 أيام». */
+export function formatDeliveryEstimate(raw: string | null | undefined): string {
+  const text = String(raw ?? "").trim();
+  if (!text) return "";
+  if (/^[0-9\u0660-\u0669]+(\s*[-–—]\s*[0-9\u0660-\u0669]+)?$/.test(text)) {
+    return `${text} أيام`;
+  }
+  return text;
+}
+
 /**
  * Reference price for a zone that has no stored row yet: the most
  * common current governorate price in the zone (ties → the first

@@ -15,7 +15,7 @@ import {
   type UsualFit,
 } from "@/lib/fit-engine";
 
-// Fit Engine phase: the shared «مقاسك مضمون» form — used by the
+// Fit Engine phase: the shared «مساعد المقاس» form — used by the
 // product-page fit card and by «بياناتي» (/profile). Four paths:
 // height+weight, usual size + how it fits, body-shape visual picker
 // (SVG silhouettes, no numbers), and kids age+height. Validation is
@@ -73,7 +73,7 @@ export interface FitProfileFormProps {
   /** Product sizes offered as usual-size chips (merged with commons). */
   sizeOptions?: string[];
   submitLabel?: string;
-  /** Show the «احفظي بياناتي» checkbox (product card). */
+  /** Show the «احفظ بياناتي» checkbox (product card). */
   showSaveToggle?: boolean;
   onSubmit: (profile: FitProfile, save: boolean) => void;
 }
@@ -220,13 +220,13 @@ export default function FitProfileForm({
               onClick={() => setMoreAccuracyOpen((value) => !value)}
               className="text-sm font-black text-brand underline decoration-2 underline-offset-4"
             >
-              عايزة دقة أعلى؟ {moreAccuracyOpen ? "▴" : "▾"}
+              عايز دقة أعلى؟ {moreAccuracyOpen ? "▴" : "▾"}
             </button>
             {moreAccuracyOpen ? (
               <div className="mt-3">
                 <p className="mb-3 text-sm font-semibold leading-relaxed text-neutral-600">
                   لو تعرفي محيط صدرك ووسطك بالمازورة اكتبيهم — الترشيح
-                  هيبقى أدق. مش عارفاهم؟ سيبيهم فاضيين، الطول والوزن
+                  هيبقى أدق. مش عارفهم؟ سيبهم فاضيين، الطول والوزن
                   كفاية.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
@@ -289,7 +289,7 @@ export default function FitProfileForm({
             </div>
             {errorLine(errors.usualSize)}
             <span className="mb-2 mt-4 block text-sm font-black">
-              والمقاس ده بيبقى عليكي إزاي؟
+              والمقاس ده بيبقى عليك إزاي؟
             </span>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(USUAL_FIT_LABELS) as UsualFit[]).map((fit) => (
@@ -310,7 +310,7 @@ export default function FitProfileForm({
         {mode === "body_shape" ? (
           <div>
             <span className="mb-2 block text-sm font-black">
-              اختاري الشكل الأقرب ليكي — من غير أرقام خالص
+              اختار الشكل الأقرب ليك — من غير أرقام خالص
             </span>
             <div className="grid grid-cols-4 gap-2">
               {SHAPES.map((shape) => (
@@ -397,8 +397,8 @@ export default function FitProfileForm({
             className="mt-0.5 h-5 w-5 accent-[#FF4D00]"
           />
           <span>
-            احفظي بياناتي عشان نرشّحلك مقاسك على طول في كل منتج — تقدري
-            تعدّليها أو تمسحيها في أي وقت من «بياناتي».
+            احفظ بياناتي عشان نرشّحلك مقاسك على طول في كل منتج — تقدر
+            تعدّلها أو تمسحها في أي وقت من «بياناتي».
           </span>
         </label>
       ) : null}

@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { db } from "@/lib/db";
 import { getRatingSummariesServer } from "@/lib/reviews-server";
 import { getSoldQuantitiesServer } from "@/lib/home-data";
@@ -290,7 +292,8 @@ export async function getProductDisplayExtrasServer(product: {
  * completeLookIds / editorialBlocks ride on the row itself, and
  * completeLook + sizeGuide are attached resolved (additive only).
  */
-export async function getProductServer(
+// Review-fixes: React cache() dedupes metadata + page in one request.
+export const getProductServer = cache(async function getProductServer(
   productId: string
 ): Promise<Product | null> {
   const product = await db.product.findUnique({
@@ -304,7 +307,7 @@ export async function getProductServer(
   const serialized = serialize<Product>(product);
   const extras = await getProductDisplayExtrasServer(serialized);
   return { ...serialized, ...extras };
-}
+});
 
 /**
  * «منتجات مشابهة»: same category, excluding the product itself,

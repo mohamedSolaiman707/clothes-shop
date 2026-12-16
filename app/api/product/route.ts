@@ -212,6 +212,16 @@ export async function GET(req: Request) {
       return NextResponse.json(items);
     }
 
+    // Review-fixes: public lightweight titles for navbar suggestions.
+    if (view === "suggest") {
+      const items = await db.product.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        select: { id: true, title: true, category: true },
+      });
+      return NextResponse.json(items);
+    }
+
     // Design phase: include variants (stock per combination) so storefront
     // product cards can render color dots and the sold-out badge. Additive
     // only — existing consumers (admin tables) ignore the extra field.

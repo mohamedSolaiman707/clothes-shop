@@ -103,7 +103,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
   sizes: ["المقاسات", "المقاس", "sizes", "size"],
   stock: ["المخزون", "الكمية", "stock", "quantity"],
   description: ["الوصف", "description"],
-  // Fit Engine phase: optional «مقاسك مضمون» columns.
+  // Fit Engine phase: optional «مساعد المقاس» columns.
   fitType: ["نوع القصة", "نوع القصّة", "القصّة", "القصة", "fit_type", "fit"],
   fabricStretch: ["مطاطية القماش", "المطاطية", "مطاطية", "stretch"],
   garmentMeasurements: [

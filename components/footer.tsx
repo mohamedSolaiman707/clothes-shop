@@ -29,7 +29,7 @@ const policyLinks = [
 
 const notes = [
   { icon: Truck, label: "شحن لكل المحافظات" },
-  { icon: Banknote, label: "دفع كاش أو أونلاين" },
+  { icon: Banknote, label: "الدفع عند الاستلام" },
   { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
 ];
 
@@ -96,7 +96,7 @@ const Footer = () => {
               className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
             >
               <MessageCircle size={18} className="text-brand" />
-              واتساب: <span dir="ltr">{CONTACT_PHONE_DISPLAY}</span>
+              <bdi>واتساب: <span dir="ltr">{CONTACT_PHONE_DISPLAY}</span></bdi>
             </a>
             <a
               href={`mailto:${CONTACT_EMAIL}`}

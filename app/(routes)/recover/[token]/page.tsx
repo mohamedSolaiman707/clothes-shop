@@ -16,6 +16,7 @@ import {
   variantSizeName,
 } from "@/lib/smart-recovery";
 import { effectivePrice } from "@/lib/variants";
+import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
 import type { Product, ProductVariant } from "@/types";
 
 // Smart-recovery phase: signed recovery link landing («سلتك محفوظة»).
@@ -77,6 +78,14 @@ const RecoverPage = () => {
   const restoreAndCheckout = () => {
     if (!items) return;
     const cart = useCart.getState();
+    if (
+      cart.items.length > 0 &&
+      !window.confirm(
+        "عندك سلة حالية فيها قطع. استرجاع السلة المحفوظة هيستبدلها. تكمل؟"
+      )
+    ) {
+      return;
+    }
     cart.removeAllCart();
     let added = 0;
     let skipped = 0;
@@ -124,7 +133,7 @@ const RecoverPage = () => {
       );
       toast.error(
         hasAlternatives
-          ? "المقاس اللي اخترتيه خلص، اختاري بديل متاح من تحت كل قطعة وكمّلي."
+          ? "المقاس المختار خلص، اختار بديل متاح من تحت كل قطعة وكمّل."
           : "القطع دي خلصت للأسف، بس فيه بدائل قريبة تحت."
       );
       return;
@@ -161,7 +170,7 @@ const RecoverPage = () => {
           <div className="mt-8 border-2 border-ink bg-white p-6 text-center shadow-hard">
             <p className="text-lg font-black">اتمسحت السلة المحفوظة ✓</p>
             <p className="mt-2 font-semibold text-neutral-600">
-              مش هنبعتلك أي تذكير تاني. أهلًا بيكي في أي وقت.
+              مش هنبعتلك أي تذكير تاني. أهلًا بيك في أي وقت.
             </p>
             <Button
               asChild
@@ -221,7 +230,22 @@ const RecoverPage = () => {
                     className="border-2 border-ink bg-white p-4 shadow-hard"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div>
+                      <div className="flex items-center gap-3">
+                        {resolveImageUrl(
+                          imageUrlForColor(item.product, item.color)
+                        ) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={
+                              resolveImageUrl(
+                                imageUrlForColor(item.product, item.color)
+                              ) as string
+                            }
+                            alt={item.product.title}
+                            className="h-16 w-14 shrink-0 border-2 border-ink object-cover"
+                          />
+                        ) : null}
+                        <div>
                         <p className="font-black">{item.product.title}</p>
                         <p className="text-sm font-semibold text-neutral-500">
                           {savedLabel}
@@ -232,6 +256,7 @@ const RecoverPage = () => {
                               ? " — خلصت الكمية"
                               : ""}
                         </p>
+                        </div>
                       </div>
                       <p className="font-black text-brand">
                         {formatPrice(unitPrice * item.quantity)}
@@ -240,7 +265,7 @@ const RecoverPage = () => {
                     {state === "alternative" && (
                       <div className="mt-3 border-t-2 border-dashed border-neutral-200 pt-3">
                         <p className="text-sm font-black">
-                          اختاري بديل متاح من نفس القطعة:
+                          اختار بديل متاح من نفس القطعة:
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {alternatives.map((alt) => {
@@ -304,7 +329,7 @@ const RecoverPage = () => {
                           {formatPrice(effectivePrice(product))}
                         </p>
                         <p className="mt-1 text-sm font-bold text-neutral-500 underline underline-offset-4">
-                          شوفيها واختاري مقاسك
+                          شوفها واختار مقاسك
                         </p>
                       </Link>
                     </li>
@@ -317,14 +342,14 @@ const RecoverPage = () => {
                 onClick={restoreAndCheckout}
                 className="mt-6 h-14 w-full border-2 border-ink bg-brand text-base font-black text-white shadow-hard hover:bg-ink"
               >
-                كمّلي الطلب — الدفع عند الاستلام
+                كمّل الطلب — الدفع عند الاستلام
               </Button>
             ) : (
               <Button
                 asChild
                 className="mt-6 h-14 w-full border-2 border-ink bg-brand text-base font-black text-white shadow-hard hover:bg-ink"
               >
-                <Link href="/shop">شوفي الجديد في المتجر</Link>
+                <Link href="/shop">شوف الجديد في المتجر</Link>
               </Button>
             )}
             <button

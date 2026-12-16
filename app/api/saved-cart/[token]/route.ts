@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import {
   classifyRecoveredItem,
   cleanSavedCartLines,
+  isRecoveryExpired,
 } from "@/lib/smart-recovery";
 import {
   savedCarts,
@@ -32,7 +33,7 @@ export async function GET(
   const { token } = await params;
   try {
     const row = await loadRow(token);
-    if (!row || row.status === "dismissed") {
+    if (!row || row.status === "dismissed" || isRecoveryExpired(row.updatedAt)) {
       return NextResponse.json(
         { error: "الرابط ده مش صالح أو السلة اتمسحت." },
         { status: 404 }

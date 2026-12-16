@@ -339,7 +339,12 @@ export function smartSearch<T extends SearchableProduct>(
   const scored = products
     .map((product) => ({ product, score: scoreProduct(product, intent) }))
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => {
+      const aOut = isSoldOut(a.product) ? 1 : 0;
+      const bOut = isSoldOut(b.product) ? 1 : 0;
+      if (aOut !== bOut) return aOut - bOut;
+      return b.score - a.score;
+    });
 
   const maxScore =
     intent.concepts.reduce((sum, c) => sum + KIND_WEIGHT[c.kind] + 8, 0) +
@@ -377,9 +382,40 @@ export function searchSuggestions(
       push(concept.label);
     }
   }
+  const qTokens = q.split(" ").filter(Boolean);
   for (const product of products) {
-    if (normalizeArabic(product.title).includes(q)) push(product.title);
+    const title = normalizeArabic(product.title);
+    const category = normalizeArabic(product.category ?? "");
+    if (
+      title.includes(q) ||
+      qTokens.every((token) => title.includes(token) || category.includes(token))
+    ) {
+      push(product.title);
+    }
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/** Sold out everywhere (legacy no-variant products count as available). */
+export function isSoldOut(product: SearchableProduct): boolean {
+  const variants = product.variants ?? [];
+  return variants.length > 0 && variants.every((v) => (v.stock ?? 0) <= 0);
+}
+
+/** Remove one intent concept from the raw query — compound phrases
+ *  («سويت شيرت») included, not just single words. */
+export function removeConceptFromQuery(
+  query: string,
+  concept: SearchConcept
+): string {
+  let rest = ` ${normalizeArabic(query)} `;
+  const phrases = [concept.label, ...concept.queryTerms]
+    .map(normalizeArabic)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  for (const phrase of phrases) {
+    rest = rest.split(` ${phrase} `).join(" ");
+  }
+  return rest.replace(/\s+/g, " ").trim();
 }

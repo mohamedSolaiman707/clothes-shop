@@ -21,13 +21,14 @@ import { toast } from "react-hot-toast";
 import ProductCard from "@/components/ui/product-card";
 import LookItemPicker, {
   defaultLookSelection,
+  lookSelectionFor,
   lookCartItem,
   recommendedSizeFor,
   type LookSelection,
 } from "@/components/look/look-item-picker";
 import useCart from "@/hooks/use-cart";
 import useFitProfile from "@/hooks/use-fit-profile";
-import { lookTotal } from "@/lib/complete-look";
+import { heroAlreadyInCart, lookTotal } from "@/lib/complete-look";
 import { formatPrice } from "@/lib/format";
 import { effectivePrice } from "@/lib/variants";
 import { quickAddDecision } from "@/lib/storefront-display";
@@ -99,9 +100,19 @@ const SimilarCard = ({ product }: { product: Product }) => {
 type Props = {
   hero: Product;
   completeLook?: CompleteLookData;
+  /** Shopper's color/size chosen above — hero stays in sync. */
+  heroColor?: string;
+  heroSizeName?: string;
+  onHeroSelectionChange?: (color: string, sizeName: string) => void;
 };
 
-const CompleteLook = ({ hero, completeLook }: Props) => {
+const CompleteLook = ({
+  hero,
+  completeLook,
+  heroColor,
+  heroSizeName,
+  onHeroSelectionChange,
+}: Props) => {
   const cart = useCart();
   const profile = useFitProfile((state) => state.profile);
   const source = completeLook?.source ?? (completeLook?.isFallback ? "similar" : "manual");
@@ -119,7 +130,9 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
       )
   );
   const [included, setIncluded] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(items.map((p) => [p.id, true]))
+    Object.fromEntries(
+      items.map((p) => [p.id, p.id !== hero.id || Boolean(heroSizeName)])
+    )
   );
   const touched = useRef<Set<string>>(new Set());
 
@@ -145,6 +158,28 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
     // the trigger that matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile]);
+
+  // Review-fixes: hero selection mirrors the choice above the module.
+  useEffect(() => {
+    if (!heroColor && !heroSizeName) return;
+    const synced = heroSizeName
+      ? lookSelectionFor(hero, heroColor ?? "", heroSizeName)
+      : null;
+    if (synced) {
+      setSelections((prev) => ({ ...prev, [hero.id]: synced }));
+      setIncluded((prev) => ({ ...prev, [hero.id]: true }));
+    } else if (heroColor) {
+      setSelections((prev) => {
+        const current = prev[hero.id];
+        if (!current || current.color === heroColor) return prev;
+        const next =
+          lookSelectionFor(hero, heroColor, current.sizeName) ??
+          defaultLookSelection(hero);
+        return next ? { ...prev, [hero.id]: next } : prev;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroColor, heroSizeName]);
 
   if (suggested.length === 0) return null;
 
@@ -176,9 +211,17 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
 
   const addWholeLook = () => {
     let added = 0;
+    let skippedHero = false;
     for (const product of items) {
       const selection = selections[product.id];
       if (included[product.id] === false || !selection) continue;
+      if (
+        product.id === hero.id &&
+        heroAlreadyInCart(cart.items, hero.id, selection)
+      ) {
+        skippedHero = true;
+        continue;
+      }
       cart.addItem(lookCartItem(product, selection), 1, {
         showToast: false,
       });
@@ -186,8 +229,14 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
     }
     if (added > 0) {
       toast.success(
-        added === 1 ? "تمت الإضافة إلى السلة." : "اتضاف اللوك كله إلى السلة."
+        skippedHero
+          ? "اتضاف باقي اللوك — القطعة الأساسية موجودة في سلتك أصلًا."
+          : added === 1
+            ? "تمت الإضافة إلى السلة."
+            : "اتضاف اللوك كله إلى السلة."
       );
+    } else if (skippedHero) {
+      toast.success("القطعة الأساسية موجودة في سلتك أصلًا بنفس المقاس واللون.");
     }
   };
 
@@ -224,6 +273,9 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
             onChange={(selection) => {
               touched.current.add(product.id);
               setSelections((prev) => ({ ...prev, [product.id]: selection }));
+              if (product.id === hero.id) {
+                onHeroSelectionChange?.(selection.color, selection.sizeName);
+              }
             }}
           />
         ))}
@@ -231,8 +283,11 @@ const CompleteLook = ({ hero, completeLook }: Props) => {
 
       <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4 shadow-hard sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base font-black">
-          إجمالي اللوك قبل الشحن ({includedCount}{" "}
-          {includedCount === 1 ? "قطعة" : "قطع"}):{" "}
+          إجمالي اللوك قبل الشحن{" "}
+          <bdi>
+            ({includedCount} {includedCount === 1 ? "قطعة" : "قطع"})
+          </bdi>
+          :{" "}
           <span className="text-xl text-brand">{formatPrice(total)}</span>
         </p>
         <button

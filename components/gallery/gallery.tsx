@@ -322,7 +322,7 @@ const Gallery: React.FC<GalleryProps> = ({
 
               {/* Slide counter */}
               {multiple && (
-                <span className="absolute bottom-3 start-3 z-20 border-2 border-ink bg-paper px-2 py-0.5 text-xs font-black">
+                <span dir="ltr" className="absolute bottom-3 start-3 z-20 border-2 border-ink bg-paper px-2 py-0.5 text-xs font-black">
                   {`${index + 1} / ${count}`}
                 </span>
               )}
