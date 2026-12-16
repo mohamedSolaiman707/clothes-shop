@@ -126,10 +126,23 @@ export function isArchivedProduct(product: {
   return Boolean(product?.archivedAt);
 }
 
-/** Prisma where-fragment excluding archived products. MongoDB: an
- *  equality-to-null match also matches documents where the (additive,
- *  optional) field is absent, so pre-archive products stay visible. */
-export const NOT_ARCHIVED_WHERE = { archivedAt: null } as const;
+/** Prisma where-fragment excluding archived products.
+ *  CATALOG-FIX (urgent): through Prisma's MongoDB connector an
+ *  equality-to-null filter does NOT match documents where the field
+ *  is UNSET — and every product created before the additive optional
+ *  `archivedAt` field has no such field at all, so `{ archivedAt:
+ *  null }` hid the whole pre-existing catalog live. The correct
+ *  exclusion is "explicitly null OR field absent" via the MongoDB
+ *  `isSet` filter (Prisma >= 5.8). Use this fragment everywhere a
+ *  storefront/admin query excludes archived products: alone as
+ *  `where: NOT_ARCHIVED_WHERE`, combined via
+ *  `AND: [NOT_ARCHIVED_WHERE]` (never clobbers an existing OR), and
+ *  as a relation filter `product: NOT_ARCHIVED_WHERE`. Never write
+ *  `archivedAt: null` in a where again. (The restore WRITE
+ *  `data: { archivedAt: null }` is unrelated and correct.) */
+export const NOT_ARCHIVED_WHERE = {
+  OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+} as const;
 
 // ---------------------------------------------------------------------
 // Rate limits (DB-backed fixed windows; see lib/rate-limit-server.ts)

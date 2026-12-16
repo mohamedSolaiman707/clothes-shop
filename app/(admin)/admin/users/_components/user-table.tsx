@@ -122,6 +122,7 @@ const UserTable = () => {
                       className="border rounded-full"
                       width={60}
                       height={60}
+                      sizes="60px"
                     />
                   </TableCell>
                   <TableCell align="left">

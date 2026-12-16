@@ -13,6 +13,7 @@
 // + a count), never full scans into the UI.
 
 import { db } from "./db";
+import { NOT_ARCHIVED_WHERE } from "./hardening";
 import {
   bucketByDay,
   chartDayKeys,
@@ -133,7 +134,7 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
       db.productVariant.findMany({
         where: {
           stock: { lte: LOW_STOCK_THRESHOLD },
-          product: { archivedAt: null },
+          product: NOT_ARCHIVED_WHERE,
         } as never,
         select: {
           id: true,
@@ -149,11 +150,11 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
       db.productVariant.count({
         where: {
           stock: { lte: LOW_STOCK_THRESHOLD },
-          product: { archivedAt: null },
+          product: NOT_ARCHIVED_WHERE,
         } as never,
       }),
       db.product.findMany({
-        where: { featured: true, archivedAt: null } as never,
+        where: { featured: true, AND: [NOT_ARCHIVED_WHERE] } as never,
         select: {
           id: true,
           title: true,

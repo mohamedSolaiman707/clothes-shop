@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import {
   forecastProduct,
   isUrgent,
@@ -59,7 +60,7 @@ export async function getSmartAdminDataServer(): Promise<SmartAdminData> {
   const [products, items] = await Promise.all([
     db.product.findMany({
       // Hardening: archived products need no forecast/reorder/copy.
-      where: { archivedAt: null } as never,
+      where: NOT_ARCHIVED_WHERE as never,
       include: { variants: { include: { size: true } } },
       orderBy: { createdAt: "desc" },
     }),
@@ -69,7 +70,10 @@ export async function getSmartAdminDataServer(): Promise<SmartAdminData> {
         order: {
           OR: [
             { status: { in: ["preparing", "shipped", "delivered"] } },
+            // Legacy orders may have NO status field at all (pre-
+            // Phase-1 rows): equality-null alone misses them.
             { status: null },
+            { status: { isSet: false } },
           ],
         },
       },

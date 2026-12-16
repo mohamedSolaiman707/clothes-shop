@@ -129,6 +129,7 @@ const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
             fill
             priority={i === 0}
             sizes="100vw"
+            quality={70}
             className="object-cover object-[center_25%] lg:object-center"
           />
         </div>

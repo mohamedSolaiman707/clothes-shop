@@ -621,6 +621,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
                 alt={`Preview ${index}`}
                 width={100}
                 height={100}
+                sizes="100px"
                 className="rounded-sm"
                 priority={true}
               />

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { cleanSizeGuide } from "@/lib/creative-display";
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
     const withImages = await Promise.all(
       categories.map(async (cat: any) => {
         const firstProduct = await db.product.findFirst({
-          where: { categoryId: cat.id, archivedAt: null } as never,
+          where: { categoryId: cat.id, AND: [NOT_ARCHIVED_WHERE] } as never,
           orderBy: { createdAt: "asc" },
           select: { imageURLs: true },
         });

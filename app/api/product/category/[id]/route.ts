@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -11,7 +12,7 @@ export async function GET(
     const product = await db.product.findMany({
       where: {
         category: id,
-        archivedAt: null,
+        AND: [NOT_ARCHIVED_WHERE],
       } as never,
       // Design phase: variants included for product-card stock badges
       // (additive, same as the main product list endpoint).

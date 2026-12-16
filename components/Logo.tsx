@@ -11,6 +11,7 @@ const Logo = () => {
           alt="Logo"
           height={50}
           width={50}
+          sizes="50px"
           style={{
             width: "50px",
             height: "50px",

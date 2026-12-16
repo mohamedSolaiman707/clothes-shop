@@ -40,6 +40,7 @@ const NavBar = async () => {
               alt={STORE_NAME}
               width={32}
               height={32}
+              sizes="32px"
               className="rounded-sm border-2 border-ink"
             />
             <span className="flex items-center gap-1.5 text-xl font-black leading-none tracking-tight">

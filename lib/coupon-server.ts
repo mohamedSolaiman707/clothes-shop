@@ -25,9 +25,12 @@ export async function tryClaimCouponUsage(
     where: {
       id: couponId,
       isActive: true,
-      OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+      // Catalog-fix audit: also match UNSET dates (Prisma/Mongo
+      // equality-null does not match absent fields). Coupons are
+      // created with explicit nulls today, so this is defensive.
+      OR: [{ startsAt: null }, { startsAt: { isSet: false } }, { startsAt: { lte: now } }],
       AND: [
-        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { isSet: false } }, { endsAt: { gte: now } }] },
         ...(usageLimit != null
           ? [{ usedCount: { lt: usageLimit } }]
           : []),

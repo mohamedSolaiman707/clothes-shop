@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import { unstable_cache } from "next/cache";
 
 import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
@@ -147,7 +148,7 @@ const productListInclude = {
 async function getAllProductsServerUncached(): Promise<Product[]> {
   const products = await db.product.findMany({
     // Hardening: archived products never reach the storefront.
-    where: { archivedAt: null } as never,
+    where: NOT_ARCHIVED_WHERE as never,
     include: productListInclude,
   });
   return attachListExtras(serialize<Product[]>(products));
@@ -176,7 +177,7 @@ async function getCategoryProductsServerUncached(
     // Already-decoded names pass through untouched.
   }
   const products = await db.product.findMany({
-    where: { category: name, archivedAt: null } as never,
+    where: { category: name, AND: [NOT_ARCHIVED_WHERE] } as never,
     include: productListInclude,
   });
   return attachListExtras(serialize<Product[]>(products));
@@ -219,7 +220,7 @@ export async function getProductDisplayExtrasServer(product: {
   const [picked, categoryById] = await Promise.all([
     pickedIds.length > 0
       ? db.product.findMany({
-          where: { id: { in: pickedIds }, archivedAt: null } as never,
+          where: { id: { in: pickedIds }, AND: [NOT_ARCHIVED_WHERE] } as never,
           include: productListInclude,
         })
       : Promise.resolve([]),
@@ -253,7 +254,7 @@ export async function getProductDisplayExtrasServer(product: {
     // then real rating score, then newest. Only when nothing honestly
     // complements do we fall back to same-category «منتجات مشابهة».
     const candidates = await db.product.findMany({
-      where: { id: { not: product.id }, archivedAt: null } as never,
+      where: { id: { not: product.id }, AND: [NOT_ARCHIVED_WHERE] } as never,
       include: productListInclude,
       // Bounded pool for ranking; catalogs here are small and the
       // section itself shows at most AUTO_LOOK_MAX items.
@@ -349,7 +350,7 @@ export async function getRelatedProductsServer(
     where: {
       category: product.category,
       id: { not: product.id },
-      archivedAt: null,
+      AND: [NOT_ARCHIVED_WHERE],
     } as never,
     include: productListInclude,
     take: 4,
@@ -384,7 +385,7 @@ async function getCategoriesServerUncached(): Promise<Category[]> {
   const [categories, firstImages, billboards] = await Promise.all([
     db.category.findMany(),
     db.product.findMany({
-      where: { archivedAt: null } as never,
+      where: NOT_ARCHIVED_WHERE as never,
       orderBy: { createdAt: "asc" },
       select: { categoryId: true, imageURLs: true },
     }),
@@ -503,7 +504,7 @@ export async function getCartLookSuggestionServer(
         select: { id: true, title: true, category: true },
       }),
       db.product.findMany({
-        where: { id: { notIn: ids }, archivedAt: null } as never,
+        where: { id: { notIn: ids }, AND: [NOT_ARCHIVED_WHERE] } as never,
         include: productListInclude,
         take: 80,
       }),
@@ -544,7 +545,7 @@ export async function getSitemapDataServer(): Promise<{
 }> {
   const [products, categories] = await Promise.all([
     db.product.findMany({
-      where: { archivedAt: null } as never,
+      where: NOT_ARCHIVED_WHERE as never,
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),

@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
@@ -189,7 +190,7 @@ export async function POST(req: Request) {
     // Only products that actually exist can be favorited — stale guest
     // IDs (deleted products) are silently dropped during merge.
     const existing = await db.product.findMany({
-      where: { id: { in: requestedIds }, archivedAt: null } as never,
+      where: { id: { in: requestedIds }, AND: [NOT_ARCHIVED_WHERE] } as never,
       select: { id: true, price: true, finalPrice: true },
     });
     const existingIds = new Set(

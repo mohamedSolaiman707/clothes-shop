@@ -15,6 +15,7 @@ const soldOrderItemsWhere: {
   order: {
     OR: (
       | { status: null }
+      | { status: { isSet: false } }
       | { status: { notIn: OrderStatus[] } }
     )[];
   };
@@ -22,6 +23,9 @@ const soldOrderItemsWhere: {
   order: {
     OR: [
       { status: null },
+      // Pre-Phase-1 orders have no status field at all; Prisma/Mongo
+      // equality-null does not match unset fields (catalog-fix).
+      { status: { isSet: false } },
       { status: { notIn: ["cancelled", "returned"] } },
     ],
   },

@@ -108,6 +108,7 @@ const TableBillboards = () => {
                     className="border rounded-sm"
                     width={60}
                     height={60}
+                    sizes="60px"
                   />
                 </TableCell>
                 <TableCell component="th" scope="row">

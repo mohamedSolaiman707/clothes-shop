@@ -10,6 +10,7 @@
 // trust model the store already uses for order tracking.
 
 import { createHmac, timingSafeEqual } from "crypto";
+import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 
 import { db } from "@/lib/db";
 import { STORE_NAME } from "@/lib/brand";
@@ -312,7 +313,7 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
   const products =
     productIds.length > 0
       ? await db.product.findMany({
-          where: { id: { in: productIds }, archivedAt: null } as never,
+          where: { id: { in: productIds }, AND: [NOT_ARCHIVED_WHERE] } as never,
           select: {
             id: true,
             title: true,
@@ -368,6 +369,12 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
   // there is no WhatsApp button — never invent a number.
   const favoriteRows = await favoritePriceDelegate.findMany({
     // Hardening: price-drop alerts queue ONLY for explicit opt-ins.
+    // Catalog-fix audit (missing-field filters): SAFE as-is, unlike
+    // archivedAt. `alertOptIn: true` — a legacy Favorite without the
+    // field genuinely never opted in, so not matching is correct
+    // (UI reads `=== true` the same way). `priceAtAdd: { not: null }`
+    // — a row without a snapshot has no baseline to compare, so
+    // excluding it is also correct. No isSet branch wanted here.
     where: { priceAtAdd: { not: null }, alertOptIn: true },
     include: {
       product: {

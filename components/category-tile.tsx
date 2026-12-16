@@ -79,6 +79,7 @@ export const AllProductsTile = () => (
         alt={STORE_NAME}
         width={52}
         height={52}
+        sizes="(max-width: 640px) 52px, 64px"
         className="rounded-sm border-2 border-paper sm:h-16 sm:w-16"
       />
       <p className="text-paper font-extrabold text-base leading-tight sm:text-xl">

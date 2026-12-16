@@ -106,6 +106,7 @@ const MobileDrawerInner = () => {
             alt={STORE_NAME}
             width={34}
             height={34}
+            sizes="34px"
             className="rounded-sm border-2 border-paper/25"
           />
           <span className="flex items-center gap-1.5 text-2xl font-black leading-none tracking-tight">

@@ -4,7 +4,7 @@
 // pending detection, variant-diff ID preservation, CSV formula
 // escaping, new-coupon minimum length.
 
-import { readFileSync, writeFileSync, mkdtempSync } from "fs";
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from "fs";
 import { tmpdir } from "os";
 import { join, dirname } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
@@ -54,6 +54,40 @@ check("never-sold hard deletes", !h.shouldArchiveProduct({ orderItems: 0, review
 check("archived detection", h.isArchivedProduct({ archivedAt: new Date() }));
 check("live detection", !h.isArchivedProduct({ archivedAt: null }));
 check("absent archivedAt is live", !h.isArchivedProduct({}));
+
+// --- Catalog-fix regression: NOT_ARCHIVED_WHERE must match BOTH an
+// explicit null AND an UNSET archivedAt (legacy Mongo products have
+// no field; Prisma equality-null alone hid the whole catalog). ---
+check("NOT_ARCHIVED_WHERE is an OR of null + isSet:false",
+  Array.isArray(h.NOT_ARCHIVED_WHERE?.OR) &&
+  h.NOT_ARCHIVED_WHERE.OR.length === 2 &&
+  h.NOT_ARCHIVED_WHERE.OR.some((b) => b.archivedAt === null) &&
+  h.NOT_ARCHIVED_WHERE.OR.some((b) => b.archivedAt?.isSet === false));
+// Grep guard: no bare `archivedAt: null` where-filter may come back
+// anywhere in app/lib/components (the restore WRITE
+// `data: { archivedAt: null }` and the helper itself are allowed).
+{
+  const offenders = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const full = join(d, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(e.name)) {
+        const src = readFileSync(full, "utf8");
+        for (const line of src.split("\n")) {
+          if (!line.includes("archivedAt: null")) continue;
+          if (line.includes("data: { archivedAt: null }")) continue;
+          if (full.endsWith(join("lib", "hardening.ts"))) continue;
+          offenders.push(`${full}: ${line.trim()}`);
+        }
+      }
+    }
+  };
+  for (const d of ["app", "lib", "components"]) walk(join(root, d));
+  check("no bare archivedAt:null where-filter outside helper/restore-write",
+    offenders.length === 0);
+  if (offenders.length) console.error(offenders.join("\n"));
+}
 
 // --- Priced shipping ---
 check("priced rate ok", h.isPricedShippingRate({ price: 60, enabled: true, priced: true }));
