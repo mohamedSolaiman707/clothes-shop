@@ -5,6 +5,8 @@
 // Failures degrade to the default / generic label, never to a claim
 // the store has not configured. Server-only.
 
+import { cache } from "react";
+
 import { db } from "@/lib/db";
 import {
   EXCHANGE_DAYS_KEY,
@@ -14,25 +16,31 @@ import {
 } from "@/lib/hardening";
 import { getShippingConfigServer } from "@/lib/shipping-server";
 
-export async function getExchangeDaysServer(): Promise<number> {
-  try {
-    const setting = await db.storeSetting.findUnique({
-      where: { key: EXCHANGE_DAYS_KEY },
-    });
-    return parseExchangeDays(setting?.value);
-  } catch {
-    return parseExchangeDays(undefined);
+// Fast-nav phase: per-request cache() — layout + page in one render
+// share one read; the next request still reads fresh settings.
+export const getExchangeDaysServer = cache(
+  async function getExchangeDaysServer(): Promise<number> {
+    try {
+      const setting = await db.storeSetting.findUnique({
+        where: { key: EXCHANGE_DAYS_KEY },
+      });
+      return parseExchangeDays(setting?.value);
+    } catch {
+      return parseExchangeDays(undefined);
+    }
   }
-}
+);
 
-export async function getShippingCoverageServer(): Promise<ShippingCoverage> {
-  try {
-    const config = await getShippingConfigServer();
-    return shippingCoverage(config.rates);
-  } catch {
-    return shippingCoverage([]);
+export const getShippingCoverageServer = cache(
+  async function getShippingCoverageServer(): Promise<ShippingCoverage> {
+    try {
+      const config = await getShippingConfigServer();
+      return shippingCoverage(config.rates);
+    } catch {
+      return shippingCoverage([]);
+    }
   }
-}
+);
 
 import {
   AI_MODEL_PANEL_KEY,

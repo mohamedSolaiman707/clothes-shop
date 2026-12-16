@@ -323,7 +323,7 @@ const RecoverPage = () => {
                       key={product.id}
                       className="border-2 border-ink bg-white p-3 shadow-hard"
                     >
-                      <Link href={`/product/${product.id}`}>
+                      <Link href={`/product/${product.id}`} prefetch>
                         <p className="font-extrabold">{product.title}</p>
                         <p className="mt-1 font-extrabold text-brand">
                           {formatPrice(effectivePrice(product))}

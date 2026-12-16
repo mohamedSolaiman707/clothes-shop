@@ -48,6 +48,7 @@ const LookbookStrip = ({ items }: LookbookStripProps) => {
             <Link
               key={`${item.src}-${i}`}
               href={item.href}
+              prefetch
               className={`group relative aspect-[3/4] w-40 shrink-0 snap-start overflow-hidden border-2 border-ink bg-paper transition-all duration-200 hover:shadow-hard lg:w-64 ${
                 i % 2 === 1 ? "lg:translate-y-6" : ""
               }`}

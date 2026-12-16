@@ -217,6 +217,12 @@ export async function getProductDisplayExtrasServer(product: {
     (id) => typeof id === "string" && id && id !== product.id
   );
 
+  // Fast-nav phase: everything that does not depend on the look
+  // resolution starts NOW, in parallel with it — category (size
+  // guide), brand fit calibration and the learned fit bias used to
+  // run as extra sequential rounds after the look was resolved.
+  const fitCalibrationPromise = getBrandCalibrationServer();
+  const fitBiasPromise = getProductFitBiasServer(product.id);
   const [picked, categoryById] = await Promise.all([
     pickedIds.length > 0
       ? db.product.findMany({
@@ -240,6 +246,11 @@ export async function getProductDisplayExtrasServer(product: {
     .filter((p): p is Product => Boolean(p));
 
   let completeLook: CompleteLook;
+  // Fast-nav phase: auto/similar candidates already carry rating
+  // summaries from attachListExtras, so re-attaching them afterwards
+  // (the old code did, one more grouped query) was pure waste. Only
+  // manual owner picks — fetched raw above — still need summaries.
+  let lookAlreadyRated = false;
   if (pickedProducts.length > 0) {
     // Manual owner picks always win over any automatic suggestion.
     completeLook = {
@@ -256,11 +267,15 @@ export async function getProductDisplayExtrasServer(product: {
     const candidates = await db.product.findMany({
       where: { id: { not: product.id }, AND: [NOT_ARCHIVED_WHERE] } as never,
       include: productListInclude,
-      // Bounded pool for ranking; catalogs here are small and the
-      // section itself shows at most AUTO_LOOK_MAX items.
-      take: 80,
+      // Bounded pool for ranking; the section shows at most
+      // AUTO_LOOK_MAX (3) items, so 40 candidates is still >13x the
+      // slots while halving the rows (and variant includes) read on
+      // every product view. The pool was never ordered, so ranking
+      // was always within an arbitrary bounded set.
+      take: 40,
     });
     const ranked = await attachListExtras(serialize<Product[]>(candidates));
+    lookAlreadyRated = true;
     const autoLook = selectAutoLook(
       {
         id: product.id,
@@ -298,17 +313,20 @@ export async function getProductDisplayExtrasServer(product: {
     );
   }
 
-  completeLook = {
-    ...completeLook,
-    products: await attachRatingSummaries(completeLook.products),
-  };
+  if (!lookAlreadyRated) {
+    completeLook = {
+      ...completeLook,
+      products: await attachRatingSummaries(completeLook.products),
+    };
+  }
   // Fit-simple: brand calibration (set once in admin settings) +
   // learned bias from real reviews/exchanges. Both degrade to
   // empty/null-direction on any failure — the fit card then honestly
-  // falls back to the size guide / general table.
+  // falls back to the size guide / general table. Started above, in
+  // parallel with the look resolution.
   const [fitCalibration, fitBias] = await Promise.all([
-    getBrandCalibrationServer(),
-    getProductFitBiasServer(product.id),
+    fitCalibrationPromise,
+    fitBiasPromise,
   ]);
   return { completeLook, sizeGuide, fitCalibration, fitBias };
 }
@@ -319,8 +337,16 @@ export async function getProductDisplayExtrasServer(product: {
  * completeLookIds / editorialBlocks ride on the row itself, and
  * completeLook + sizeGuide are attached resolved (additive only).
  */
-// Review-fixes: React cache() dedupes metadata + page in one request.
-export const getProductServer = cache(async function getProductServer(
+// Fast-nav phase: the CORE product row only — one query, no display
+// extras. generateMetadata needs just title/description/image, so it
+// must not drag the complete-look candidate pool, fit calibration
+// and rating summaries behind it; the page starts the extras in
+// parallel with its other essential reads instead of after them.
+// React cache() dedupes metadata + page in one request. Uncached
+// across requests (force-dynamic page): price/stock are re-read
+// from the DB on every view, and checkout recomputes totals from
+// the DB again — display data is never trusted for money.
+export const getProductCoreServer = cache(async function getProductCoreServer(
   productId: string
 ): Promise<Product | null> {
   const product = await db.product.findUnique({
@@ -333,7 +359,15 @@ export const getProductServer = cache(async function getProductServer(
   if (!product) return null;
   // Hardening: archived product page is gone (404), like a deleted one.
   if ((product as { archivedAt?: Date | null }).archivedAt) return null;
-  const serialized = serialize<Product>(product);
+  return serialize<Product>(product);
+});
+
+// Review-fixes: React cache() dedupes metadata + page in one request.
+export const getProductServer = cache(async function getProductServer(
+  productId: string
+): Promise<Product | null> {
+  const serialized = await getProductCoreServer(productId);
+  if (!serialized) return null;
   const extras = await getProductDisplayExtrasServer(serialized);
   return { ...serialized, ...extras };
 });

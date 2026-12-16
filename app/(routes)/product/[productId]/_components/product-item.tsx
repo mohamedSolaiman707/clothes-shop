@@ -6,13 +6,9 @@ import Link from "next/link";
 import Gallery from "@/components/gallery/gallery";
 import Info from "@/components/gallery/info";
 import CompleteLook from "./complete-look";
-import ProductReviews from "@/components/reviews/product-reviews";
-import ProductQa from "@/components/reviews/product-qa";
-import type { ProductReviewsData } from "@/lib/reviews-server";
-import type { PublicQuestion } from "@/lib/reviews";
+import type { FitCounts } from "@/lib/reviews";
 import EditorialSections from "./editorial-sections";
 import Container from "@/components/ui/container";
-import ProductCard from "@/components/ui/product-card";
 import { type Product } from "@/types";
 import { DEFAULT_COLOR, colorOptionsFor } from "@/lib/variants";
 import useTasteProfile from "@/hooks/use-taste-profile";
@@ -24,35 +20,36 @@ import {
 
 type ProductItemProps = {
   product: Product;
-  related: Product[];
   categorySizes: { id: string; name: string }[];
   /** Creative-display phase: configured free-shipping threshold (0 = none). */
   freeShippingThreshold?: number;
   /** Shipping-upgrade phase: admin-entered zone delivery estimates. */
   shippingEstimates?: { zoneName: string; estimate: string }[];
-  /** Reviews phase: approved reviews + summary (server-fetched). */
-  productReviews?: ProductReviewsData;
-  /** Q&A phase: answered questions (server-fetched). */
-  answeredQuestions?: PublicQuestion[];
+  /** Fit engine: verified fit counts for the fit card (cheap
+   *  aggregate fetched with the first paint). */
+  fitCounts?: FitCounts | null;
+  /** Fast-nav phase: related + reviews + Q&A, server-rendered by
+   *  the page behind Suspense and slotted in below the fold so they
+   *  never block the gallery/price/CTA paint. A ReactNode slot keeps
+   *  this client component free of their data fetching. */
+  belowFold?: React.ReactNode;
   /** Hardening: exchange window + coverage label (server props). */
   exchangeDays?: number;
   shippingCoverageLabel?: string;
 };
 
-// SEO + speed phase: product, related products and category sizes
-// now arrive as server-rendered props (lib/server-data via the page)
-// instead of three client fetches to our own API after mount — the
-// page paints with real content, crawlers see it, and there is no
-// loading skeleton on the normal path. Only the selected color
-// remains client state, exactly as before.
+// SEO + speed phase: product and category sizes arrive as
+// server-rendered props (lib/server-data via the page) instead of
+// client fetches to our own API after mount. Fast-nav phase:
+// related/reviews/Q&A arrive as the belowFold server slot. Only the
+// selected color/size remain client state, exactly as before.
 const ProductItem = ({
   product,
-  related,
   categorySizes,
   freeShippingThreshold = 0,
   shippingEstimates = [],
-  productReviews,
-  answeredQuestions = [],
+  fitCounts = null,
+  belowFold,
   exchangeDays = 14,
   shippingCoverageLabel = "شحن داخل مصر",
 }: ProductItemProps) => {
@@ -91,19 +88,7 @@ const ProductItem = ({
     .filter((img) => img.isAiGenerated)
     .map((img) => img.url);
 
-  // Creative-display phase: complete-the-look + editorial ride on the
-  // product detail read. When the look fell back to same-category
-  // suggestions it IS the «منتجات مشابهة» section, so the old related
-  // rail hides instead of duplicating heading and products; with
-  // owner picks, related stays but never repeats a picked product.
   const completeLook = product.completeLook;
-  const completeLookIds = new Set(
-    (completeLook?.products ?? []).map((p) => p.id)
-  );
-  const showRelated =
-    related.length > 0 &&
-    !(completeLook?.isFallback && completeLook.products.length > 0);
-  const relatedToShow = related.filter((p) => !completeLookIds.has(p.id));
 
   return (
     <div>
@@ -154,7 +139,7 @@ const ProductItem = ({
                 onSizeNameChange={setSelectedSizeName}
                 freeShippingThreshold={freeShippingThreshold}
                 shippingEstimates={shippingEstimates}
-                fitCounts={productReviews?.fitCounts ?? null}
+                fitCounts={fitCounts}
                 exchangeDays={exchangeDays}
                 shippingCoverageLabel={shippingCoverageLabel}
               />
@@ -162,7 +147,8 @@ const ProductItem = ({
           </div>
 
           {/* Creative-display phase: كمّل اللوك, then editorial rows,
-              then the related rail (when it isn't the fallback). */}
+              then the below-fold slot (related rail when it isn't
+              the fallback, reviews, Q&A). */}
           <CompleteLook
             key={product.id}
             hero={product}
@@ -179,30 +165,9 @@ const ProductItem = ({
             productTitle={product.title}
           />
 
-          {showRelated && relatedToShow.length > 0 && (
-            <div className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
-              <h3 className="font-extrabold text-[22px] lg:text-3xl">
-                منتجات مشابهة
-                <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-                {relatedToShow.map((item: Product) => {
-                  return <ProductCard key={item.id} data={item} />;
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Reviews + Q&A phase: verified reviews, then questions. */}
-          {productReviews ? (
-            <ProductReviews
-              summary={productReviews.summary}
-              fitLabel={productReviews.fitLabel}
-              fitCounts={productReviews.fitCounts}
-              reviews={productReviews.reviews}
-            />
-          ) : null}
-          <ProductQa productId={product.id} questions={answeredQuestions} />
+          {/* Fast-nav phase: related / reviews / Q&A stream in
+              here (server slot from the page). */}
+          {belowFold}
 
           {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
           <div className="h-16 lg:hidden" />

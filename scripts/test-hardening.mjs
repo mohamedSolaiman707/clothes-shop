@@ -404,5 +404,71 @@ check("garbage payload = empty cart",
 check("governorate type guarded",
   cartStorage.migrateCartState({ items: [], governorate: 42 }, 1).governorate === "");
 
+// --- Fast-nav phase guards ---
+// Loading boundaries exist (the prefetched shell for dynamic routes),
+// the card prefetches on intent, and no product link disables prefetch.
+{
+  const read = (rel) => {
+    try { return readFileSync(join(root, rel), "utf8"); } catch { return ""; }
+  };
+  const productLoading = read("app/(routes)/product/[productId]/loading.tsx");
+  check("product loading skeleton exists with Arabic busy label",
+    productLoading.includes('aria-busy="true"') &&
+    productLoading.includes("جارٍ تحميل المنتج") &&
+    productLoading.includes("aspect-[4/5]"));
+  const categoryLoading = read("app/(routes)/shop/[category]/loading.tsx");
+  check("shop category loading skeleton exists",
+    categoryLoading.includes('aria-busy="true"') &&
+    categoryLoading.includes("جارٍ تحميل المنتجات"));
+  check("featured loading skeleton still exists",
+    read("app/(routes)/featured/loading.tsx").length > 0);
+
+  const card = read("components/ui/product-card.tsx");
+  check("card prefetches on hover/focus/touchstart intent, once",
+    card.includes("router.prefetch(`/product/${data.id}`)") &&
+    card.includes("onMouseEnter={prefetchProduct}") &&
+    card.includes("onFocus={prefetchProduct}") &&
+    card.includes("onTouchStart={prefetchProduct}") &&
+    card.includes("prefetchedRef.current = true"));
+  check("card title link prefetches explicitly",
+    /href=\{`\/product\/\$\{data\.id\}`\}\s+prefetch/.test(card));
+  check("card announces navigation for the progress bar",
+    card.includes('"zayy:navigation-start"'));
+
+  // No prefetch={false} anywhere on a product link (app/components).
+  const offenders = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const full = join(d, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(e.name)) {
+        const src = readFileSync(full, "utf8");
+        if (/prefetch=\{false\}/.test(src)) offenders.push(full);
+      }
+    }
+  };
+  for (const d of ["app", "components"]) walk(join(root, d));
+  check("no prefetch={false} on any storefront link", offenders.length === 0);
+  if (offenders.length) console.error(offenders.join("\n"));
+
+  const page = read("app/(routes)/product/[productId]/page.tsx");
+  check("metadata uses core product only, below-fold streams via Suspense",
+    page.includes("getProductCoreServer(productId)") &&
+    page.includes("<Suspense") &&
+    page.includes("belowFold={"));
+  const serverData = read("lib/server-data.ts");
+  check("core product is cache()-deduped and extras pool is slimmed",
+    serverData.includes("export const getProductCoreServer = cache(") &&
+    serverData.includes("take: 40"));
+  check("progress bar mounted in routes layout, brand + above header",
+    read("app/(routes)/layout.tsx").includes("<NavigationProgress />") &&
+    read("components/navigation-progress.tsx").includes("bg-brand") &&
+    read("components/navigation-progress.tsx").includes("z-[60]") &&
+    read("components/navigation-progress.tsx").includes("prefers-reduced-motion"));
+  check("gallery main image priority + thumbnails lazy",
+    read("components/gallery/gallery.tsx").includes("priority={i === 0}") &&
+    read("components/gallery/gallery-tab.tsx").includes('loading="lazy"'));
+}
+
 console.log(`test-hardening: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

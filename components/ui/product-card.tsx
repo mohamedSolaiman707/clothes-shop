@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Product } from "@/types";
@@ -20,7 +21,21 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const router = useRouter();
 
+  // Fast-nav phase: the whole-card tap target is this div onClick +
+  // router.push, which Next never prefetches (only <Link> does) — so
+  // the main tap used to start loading only AFTER the tap. Prefetch
+  // on first intent (hover / focus / touchstart), once per card: by
+  // tap time the loading shell + route payload are already warm.
+  const prefetchedRef = useRef(false);
+  const prefetchProduct = () => {
+    if (prefetchedRef.current || !data?.id) return;
+    prefetchedRef.current = true;
+    router.prefetch(`/product/${data.id}`);
+  };
+
   const handleClick = () => {
+    // Announce to the top progress bar (not an anchor click).
+    window.dispatchEvent(new Event("zayy:navigation-start"));
     router.push(`/product/${data?.id}`);
   };
 
@@ -61,6 +76,9 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   return (
     <div
       onClick={handleClick}
+      onMouseEnter={prefetchProduct}
+      onFocus={prefetchProduct}
+      onTouchStart={prefetchProduct}
       className="group self-start cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
     >
       {/* Image — unified 3:4, second image swaps in on hover */}
@@ -133,6 +151,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         <div>
           <Link
             href={`/product/${data.id}`}
+            prefetch
             onClick={(event) => event.stopPropagation()}
             className="font-bold text-sm leading-snug hover:text-brand-dark hover:underline"
           >

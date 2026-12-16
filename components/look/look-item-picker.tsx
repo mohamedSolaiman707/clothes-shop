@@ -255,6 +255,7 @@ export default function LookItemPicker({
       ) : null}
       <Link
         href={`/product/${product.id}`}
+        prefetch
         className="shrink-0"
         aria-label={product.title}
       >
@@ -277,6 +278,7 @@ export default function LookItemPicker({
         ) : null}
         <Link
           href={`/product/${product.id}`}
+          prefetch
           className="block truncate text-sm font-extrabold hover:text-brand-dark"
         >
           {product.title}

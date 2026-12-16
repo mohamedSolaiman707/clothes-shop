@@ -1,4 +1,5 @@
 import NavBar from "@/components/navbar";
+import NavigationProgress from "@/components/navigation-progress";
 import BottomNav from "@/components/bottom-nav";
 import Marquee from "@/components/marquee";
 import FavoritesSync from "@/components/favorites-sync";
@@ -43,6 +44,7 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
           exchangeDays={exchangeDays}
           shippingCoverageLabel={shippingCoverage.label}
         />
+        <NavigationProgress />
         <NavBar />
         {/* Wishlist phase: guest→account favorites merge on sign-in. */}
         <FavoritesSync />

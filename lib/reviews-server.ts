@@ -78,6 +78,26 @@ export async function getProductReviewsServer(
 }
 
 /**
+ * Fast-nav phase: cheap aggregate for the product page's FIRST paint
+ * — rating summary (Product JSON-LD) + fit counts (fit card) from
+ * one narrow query selecting only rating/sizeFit. The full review
+ * list streams in below the fold via getProductReviewsServer.
+ */
+export async function getProductRatingFitSummaryServer(
+  productId: string
+): Promise<{ summary: RatingSummary | null; fitCounts: FitCounts | null }> {
+  const rows = await db.review.findMany({
+    where: { productId, status: "approved" },
+    select: { rating: true, sizeFit: true },
+    take: 500,
+  });
+  return {
+    summary: summarizeRatings(rows.map((r: any) => r.rating)),
+    fitCounts: fitCounts(rows.map((r: any) => r.sizeFit)),
+  };
+}
+
+/**
  * Approved-rating summary per product id, for product cards/grids.
  * Products with no approved reviews are simply absent from the map —
  * cards render no stars for them (never a fabricated 0).

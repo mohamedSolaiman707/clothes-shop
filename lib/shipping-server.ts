@@ -8,6 +8,8 @@
 // governorate prices; effective prices and checkout keep working
 // exactly as before the upgrade.
 
+import { cache } from "react";
+
 import { db } from "@/lib/db";
 import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
 import {
@@ -29,7 +31,12 @@ type ZoneRow = {
   deliveryEstimate?: string | null;
 };
 
-export async function getShippingConfigServer(): Promise<ShippingConfig> {
+// Fast-nav phase: React cache() dedupes within ONE request only —
+// the storefront layout (coverage), the product page (estimates +
+// coverage) and checkout each still read fresh config per request,
+// but a single render no longer runs the same 3 queries repeatedly.
+export const getShippingConfigServer = cache(
+async function getShippingConfigServer(): Promise<ShippingConfig> {
   const [rateRows, zoneRows, setting] = await Promise.all([
     db.shippingRate.findMany() as Promise<RateRow[]>,
     (db.shippingZone.findMany() as Promise<ZoneRow[]>).catch(
@@ -93,4 +100,4 @@ export async function getShippingConfigServer(): Promise<ShippingConfig> {
         ? 0
         : parsedThreshold,
   };
-}
+});

@@ -55,6 +55,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
           src={`${baseUrl}${image}`}
           alt={alt}
           className="object-cover object-center"
+          loading="lazy"
           sizes="(max-width: 1024px) 64px, 80px"
         />
       </span>

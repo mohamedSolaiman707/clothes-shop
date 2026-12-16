@@ -84,6 +84,7 @@ const SimilarCard = ({ product }: { product: Product }) => {
       ) : decision.action === "choose" ? (
         <Link
           href={`/product/${product.id}`}
+          prefetch
           aria-label={`اختر مقاس ${product.title}`}
           className={`${actionClass} bg-white text-ink hover:bg-brand hover:text-white`}
         >
