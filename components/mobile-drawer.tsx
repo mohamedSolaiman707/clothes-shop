@@ -53,10 +53,12 @@ const policyLinks = [
   { label: "تواصل معنا", href: "/contact" },
 ];
 
+// Drawer-compact phase: section headings are quiet labels, not links —
+// smaller, lighter and muted so main links keep the visual hierarchy.
 const sectionTitle = (text: string) => (
-  <p className="font-black text-sm text-paper">
+  <p className="flex items-center gap-2 text-[13px] font-bold leading-none text-paper/55">
+    <span className="inline-block h-3.5 w-[3px] bg-brand" aria-hidden />
     {text}
-    <span className="mt-1 block h-[3px] w-8 bg-brand" />
   </p>
 );
 
@@ -99,17 +101,17 @@ const MobileDrawerInner = () => {
     <div className="flex h-full flex-col bg-ink text-paper">
       {/* Brand header: logo mark + wordmark, own close button (the sheet's
           built-in close is hidden for the storefront via contentClassName). */}
-      <div className="flex items-center justify-between border-b-2 border-paper/15 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-paper/15 px-4 py-2">
         <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
           <Image
             src="/logo.png"
             alt={STORE_NAME}
-            width={34}
-            height={34}
-            sizes="34px"
+            width={30}
+            height={30}
+            sizes="30px"
             className="rounded-sm border-2 border-paper/25"
           />
-          <span className="flex items-center gap-1.5 text-2xl font-black leading-none tracking-tight">
+          <span className="flex items-center gap-1.5 text-[22px] font-black leading-none tracking-tight">
             {STORE_NAME}
             <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
           </span>
@@ -125,8 +127,8 @@ const MobileDrawerInner = () => {
       </div>
 
       {/* Scrollable middle */}
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
-        <div className="[&_input]:h-9">
+      <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-2.5">
+        <div className="[&_input]:h-9 [&_input]:text-sm">
           <NavbarSearch />
         </div>
 
@@ -148,17 +150,17 @@ const MobileDrawerInner = () => {
                 href={route.href}
                 onClick={onClose}
                 aria-current={active ? "page" : undefined}
-                className="border-b border-paper/10 py-2.5"
+                className="flex min-h-11 items-center border-b border-paper/10"
               >
                 <span
-                  className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
+                  className={`flex items-center gap-2 text-base font-bold leading-none text-paper transition hover:text-brand ${
                     active
                       ? "underline decoration-brand decoration-[3px] underline-offset-4"
                       : ""
                   }`}
                 >
                   {Icon ? (
-                    <Icon className="h-5 w-5 text-brand" strokeWidth={2.4} />
+                    <Icon className="h-[18px] w-[18px] text-brand" strokeWidth={2.4} />
                   ) : null}
                   {route.label}
                 </span>
@@ -169,16 +171,16 @@ const MobileDrawerInner = () => {
           <Link
             href="/favorites"
             onClick={onClose}
-            className="flex items-center justify-between border-b border-paper/10 py-2.5"
+            className="flex min-h-11 items-center justify-between border-b border-paper/10"
           >
             <span
-              className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
+              className={`flex items-center gap-2 text-base font-bold leading-none text-paper transition hover:text-brand ${
                 isRouteActive("/favorites")
                   ? "underline decoration-brand decoration-[3px] underline-offset-4"
                   : ""
               }`}
             >
-              <Heart className="h-5 w-5 text-brand" strokeWidth={2.4} />
+              <Heart className="h-[18px] w-[18px] text-brand" strokeWidth={2.4} />
               المفضلة
             </span>
             {favoritesCount > 0 ? (
@@ -191,16 +193,16 @@ const MobileDrawerInner = () => {
           <Link
             href="/track"
             onClick={onClose}
-            className="flex items-center justify-between border-b border-paper/10 py-2.5"
+            className="flex min-h-11 items-center justify-between border-b border-paper/10"
           >
             <span
-              className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
+              className={`flex items-center gap-2 text-base font-bold leading-none text-paper transition hover:text-brand ${
                 isRouteActive("/track")
                   ? "underline decoration-brand decoration-[3px] underline-offset-4"
                   : ""
               }`}
             >
-              <PackageSearch className="h-5 w-5 text-brand" strokeWidth={2.4} />
+              <PackageSearch className="h-[18px] w-[18px] text-brand" strokeWidth={2.4} />
               تتبع طلبك
             </span>
           </Link>
@@ -209,7 +211,7 @@ const MobileDrawerInner = () => {
         {categories.length > 0 ? (
           <section className="flex flex-col">
             {sectionTitle("تسوّق حسب القسم")}
-            <div className="mt-1 flex flex-col">
+            <div className="mt-1.5 grid grid-cols-2 gap-x-4">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
@@ -217,7 +219,7 @@ const MobileDrawerInner = () => {
                   // /shop/<category name> (app/(routes)/shop/[category]).
                   href={`/shop/${cat.category}`}
                   onClick={onClose}
-                  className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
+                  className="flex min-h-11 items-center justify-between gap-1 border-b border-paper/10 text-[15px] font-medium leading-none text-paper/85 transition hover:text-brand"
                 >
                   <span>{categoryLabel(cat.category)}</span>
                   <ChevronLeft className="h-4 w-4 text-brand" />
@@ -227,18 +229,18 @@ const MobileDrawerInner = () => {
           </section>
         ) : null}
 
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-1.5">
           {sectionTitle("الحساب")}
           {!isLoaded ? null : isSignedIn ? (
             // Checkout COD phase: «طلباتي» now exists, so the signed-in
             // state links to it next to the Clerk UserButton (account
             // management + sign-out live in its menu).
-            <div className="flex flex-col gap-1 pt-0.5">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-x-4">
+              <div className="flex min-h-11 items-center gap-2">
                 <UserButton
                   appearance={{
                     elements: {
-                      avatarBox: { height: 34, width: 34 },
+                      avatarBox: { height: 30, width: 30 },
                     },
                   }}
                 />
@@ -247,7 +249,7 @@ const MobileDrawerInner = () => {
               <Link
                 href="/my-orders"
                 onClick={onClose}
-                className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
+                className="flex min-h-11 items-center gap-0.5 text-[15px] font-medium leading-none text-paper/85 transition hover:text-brand"
               >
                 <span>طلباتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
@@ -256,7 +258,7 @@ const MobileDrawerInner = () => {
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
+                className="flex min-h-11 items-center gap-0.5 text-[15px] font-medium leading-none text-paper/85 transition hover:text-brand"
               >
                 <span>بياناتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
@@ -265,7 +267,7 @@ const MobileDrawerInner = () => {
                 <Link
                   href="/admin"
                   onClick={onClose}
-                  className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
+                  className="flex min-h-11 items-center gap-0.5 text-[15px] font-medium leading-none text-paper/85 transition hover:text-brand"
                 >
                   <span>لوحة التحكم</span>
                   <ChevronLeft className="h-4 w-4 text-brand" />
@@ -273,18 +275,18 @@ const MobileDrawerInner = () => {
               ) : null}
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5 pt-0.5">
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <Link
                 href="/sign-up"
                 onClick={onClose}
-                className="border-2 border-brand bg-brand flex min-h-11 items-center justify-center py-2.5 text-center text-[15px] font-extrabold text-white transition hover:opacity-90"
+                className="border-2 border-brand bg-brand flex min-h-11 items-center justify-center text-center text-sm font-extrabold text-white transition hover:opacity-90"
               >
                 إنشاء حساب
               </Link>
               <Link
                 href="/sign-in"
                 onClick={onClose}
-                className="border-2 border-paper/40 flex min-h-11 items-center justify-center py-2.5 text-center text-[15px] font-extrabold text-paper transition hover:border-brand hover:text-brand"
+                className="border-2 border-paper/40 flex min-h-11 items-center justify-center text-center text-sm font-extrabold text-paper transition hover:border-brand hover:text-brand"
               >
                 تسجيل الدخول
               </Link>
@@ -294,19 +296,19 @@ const MobileDrawerInner = () => {
       </div>
 
       {/* Bottom block, pinned to the bottom of the panel */}
-      <div className="mt-auto border-t-2 border-paper/15 px-4 py-3">
+      <div className="mt-auto border-t border-paper/15 px-4 py-2">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-paper/85">
           <span>الدفع عند الاستلام</span>
           <span className="inline-block h-2 w-2 bg-brand" aria-hidden />
           <span>شحن داخل مصر</span>
         </p>
-        <nav className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <nav className="mt-1.5 flex flex-wrap gap-x-5 gap-y-0.5">
           {policyLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={onClose}
-              className="py-1.5 text-xs font-bold text-paper/65 transition hover:text-brand"
+              className="flex min-h-7 items-center text-[13px] font-medium leading-none text-paper/65 transition hover:text-brand"
             >
               {link.label}
             </Link>
