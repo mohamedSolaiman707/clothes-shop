@@ -140,6 +140,7 @@ export async function GET(
     const extras = await getProductDisplayExtrasServer(
       product as unknown as {
         id: string;
+        title?: string;
         category: string;
         categoryId?: string | null;
         completeLookIds?: string[] | null;

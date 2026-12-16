@@ -143,7 +143,11 @@ const ProductItem = ({
 
           {/* Creative-display phase: كمّل اللوك, then editorial rows,
               then the related rail (when it isn't the fallback). */}
-          <CompleteLook completeLook={completeLook} />
+          <CompleteLook
+            key={product.id}
+            hero={product}
+            completeLook={completeLook}
+          />
           <EditorialSections
             blocks={product.editorialBlocks}
             productTitle={product.title}

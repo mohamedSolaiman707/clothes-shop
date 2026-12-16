@@ -47,10 +47,16 @@ export interface SizeGuide {
  *  isFallback=true means the owner picked nothing (or every pick was
  *  deleted) and `products` are same-category suggestions instead — the
  *  storefront must label them honestly (e.g. «منتجات مشابهة»), never as
- *  a curated look. */
+ *  a curated look.
+ *  Complete-look phase: `source` says where the set came from —
+ *  "manual" owner picks (always win), "auto" conservative
+ *  category-complement suggestions ranked by real sales (shown as
+ *  «كمّل اللوك» with no claim of manual curation), "similar" the
+ *  same-category fallback (isFallback=true, «منتجات مشابهة»). */
 export interface CompleteLook {
   products: Product[];
   isFallback: boolean;
+  source?: "manual" | "auto" | "similar";
 }
 
 export interface Product {

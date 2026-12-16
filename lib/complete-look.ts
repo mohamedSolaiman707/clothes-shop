@@ -1,0 +1,399 @@
+// Complete-look phase: pure «كمّل اللوك» cross-sell logic.
+//
+// Psychology, honestly: shoppers buy a pictured outfit, not an isolated
+// garment (Zara-style complete-the-look), a short curated set beats a
+// long list (choice overload), and a free-shipping threshold gives a
+// rational reason to add one more piece. NO fake countdowns, fake
+// scarcity, fake was-prices or fake social proof anywhere in this
+// module — every number it surfaces (stock, totals, threshold
+// crossing) is computed from real data passed in.
+//
+// The admin does nothing: when he picks no manual look, suggestions
+// are derived from conservative category-complement rules below,
+// ranked by REAL sold quantities, then real rating score, then
+// newest. Manual picks always override (handled by the caller).
+// Dependency-free so it unit-checks in plain Node.
+
+export type GarmentKind =
+  | "top"
+  | "bottom"
+  | "dress"
+  | "outer"
+  | "set"
+  | "accessory"
+  | "unknown";
+
+export type Audience = "men" | "women" | "kids" | "unknown";
+
+/** Minimal product shape the suggestion logic needs. */
+export interface LookCandidate {
+  id: string;
+  title: string;
+  category: string;
+  createdAt?: string | null;
+  variants?: { stock?: number | null }[] | null;
+  /** REAL units sold (cancelled/returned excluded by the caller). */
+  soldQuantity?: number | null;
+  ratingSummary?: { score?: number | null } | null;
+}
+
+// Keyword tables, Arabic + English. Order of checks in classifyGarment
+// matters: a «فستان» is a dress even though it covers the top, a
+// «طقم» is a set even though it contains a top, and «جاكيت» is
+// outerwear even over a shirt. Matching is substring on the
+// normalized (lowercased) category + title text.
+const KIND_KEYWORDS: { kind: GarmentKind; words: string[] }[] = [
+  {
+    kind: "set",
+    words: ["طقم", "سوت", "suit", "set", "تريننج", "بيجامة", "بيجاما", "pajama"],
+  },
+  {
+    kind: "dress",
+    words: [
+      "فستان",
+      "دريس",
+      "dress",
+      "عباية",
+      "عبايه",
+      "abaya",
+      "اسدال",
+      "إسدال",
+      "جلابية",
+      "جلابيه",
+      "قفطان",
+      "caftan",
+      "jumpsuit",
+      "جمبسوت",
+      "سالوبيت",
+    ],
+  },
+  {
+    kind: "outer",
+    words: [
+      "جاكيت",
+      "جاكت",
+      "jacket",
+      "كارديجان",
+      "cardigan",
+      "بالطو",
+      "coat",
+      "معطف",
+      "فيست",
+      "vest",
+      "بليزر",
+      "blazer",
+      "كيمونو",
+      "kimono",
+    ],
+  },
+  {
+    kind: "bottom",
+    words: [
+      "بنطلون",
+      "pants",
+      "trousers",
+      "جينز",
+      "jeans",
+      "شورت",
+      "shorts",
+      "جيبة",
+      "جيبه",
+      "تنورة",
+      "تنوره",
+      "skirt",
+      "ليجن",
+      "legging",
+      "برمودا",
+    ],
+  },
+  {
+    kind: "accessory",
+    words: [
+      "شنطة",
+      "شنطه",
+      "حقيبة",
+      "bag",
+      "حزام",
+      "belt",
+      "كاب",
+      "cap",
+      "طاقية",
+      "شال",
+      "scarf",
+      "طرحة",
+      "حجاب",
+      "hijab",
+      "شراب",
+      "socks",
+      "حذاء",
+      "شوز",
+      "shoes",
+      "sneakers",
+      "ساعة",
+      "watch",
+      "نضارة",
+      "sunglasses",
+    ],
+  },
+  {
+    kind: "top",
+    words: [
+      "تيشيرت",
+      "تي شيرت",
+      "t-shirt",
+      "tshirt",
+      "tee",
+      "قميص",
+      "shirt",
+      "بلوزة",
+      "بلوزه",
+      "blouse",
+      "بولو",
+      "polo",
+      "هودي",
+      "hoodie",
+      "سويت شيرت",
+      "sweatshirt",
+      "sweater",
+      "بلوفر",
+      "توب",
+      "top",
+      "كروب",
+      "crop",
+      "شميز",
+      "chemise",
+      "تونك",
+      "tunic",
+      "كنزة",
+      "تريكو",
+      "knit",
+    ],
+  },
+];
+
+const AUDIENCE_KEYWORDS: { audience: Audience; words: string[] }[] = [
+  {
+    audience: "kids",
+    words: ["أطفال", "اطفال", "kids", "kid", "children", "أولادي", "بناتي", "baby", "بيبي"],
+  },
+  {
+    audience: "women",
+    words: ["حريمي", "نسائي", "women", "woman", "ladies", "female", "بنات"],
+  },
+  {
+    audience: "men",
+    words: ["رجالي", "men", "man", "male", "شبابي"],
+  },
+];
+
+function haystack(category?: string | null, title?: string | null): string {
+  return `${category ?? ""} ${title ?? ""}`.toLowerCase();
+}
+
+/** Classify a garment from its category + title keywords. */
+export function classifyGarment(
+  category?: string | null,
+  title?: string | null
+): GarmentKind {
+  const text = haystack(category, title);
+  if (!text.trim()) return "unknown";
+  for (const { kind, words } of KIND_KEYWORDS) {
+    if (words.some((w) => text.includes(w))) return kind;
+  }
+  return "unknown";
+}
+
+/** Who the garment is for, when the text says so. Kids wins first so
+ *  «بناتي» (girls) is never read as women via «بنات». */
+export function classifyAudience(
+  category?: string | null,
+  title?: string | null
+): Audience {
+  const text = haystack(category, title);
+  if (!text.trim()) return "unknown";
+  for (const { audience, words } of AUDIENCE_KEYWORDS) {
+    if (words.some((w) => text.includes(w))) return audience;
+  }
+  return "unknown";
+}
+
+/**
+ * Conservative complements, in preference order. A top wants a bottom
+ * first; a dress wants a layer over it, not another dress; a set is
+ * already an outfit, so only a layer/accessory makes sense. Unknown
+ * gets nothing — the caller falls back to honest «منتجات مشابهة».
+ */
+export function complementKinds(kind: GarmentKind): GarmentKind[] {
+  switch (kind) {
+    case "top":
+      return ["bottom", "outer", "accessory"];
+    case "bottom":
+      return ["top", "outer", "accessory"];
+    case "dress":
+      return ["outer", "accessory"];
+    case "outer":
+      return ["top", "bottom", "dress"];
+    case "set":
+      return ["outer", "accessory"];
+    case "accessory":
+      return ["top", "dress", "bottom"];
+    default:
+      return [];
+  }
+}
+
+/** Audiences may mix only when one side is unknown or both agree —
+ *  never suggest a kids' piece with an adult look or vice versa. */
+export function audiencesCompatible(a: Audience, b: Audience): boolean {
+  return a === "unknown" || b === "unknown" || a === b;
+}
+
+/** In stock = some variant has stock; legacy products (no variants)
+ *  count as available, matching productHasStock in creative-display. */
+export function candidateHasStock(candidate: {
+  variants?: { stock?: number | null }[] | null;
+}): boolean {
+  const variants = candidate.variants ?? [];
+  if (variants.length === 0) return true;
+  return variants.some((v) => (v.stock ?? 0) > 0);
+}
+
+/**
+ * Ranking: real units sold first, then real Bayesian rating score,
+ * then newest. Zero/unknown sales sink; ties keep input order
+ * (Array.sort is stable).
+ */
+export function compareLookCandidates(
+  a: LookCandidate,
+  b: LookCandidate
+): number {
+  const sold = (b.soldQuantity ?? 0) - (a.soldQuantity ?? 0);
+  if (sold !== 0) return sold;
+  const rating =
+    (b.ratingSummary?.score ?? 0) - (a.ratingSummary?.score ?? 0);
+  if (rating !== 0) return rating;
+  const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+  const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+  return (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime);
+}
+
+export const AUTO_LOOK_MAX = 3;
+
+/**
+ * Auto complete-the-look for one hero product: complement kinds only,
+ * audience-compatible, in stock somewhere, never the hero itself,
+ * 2–3 items max, diversified (one per complement kind first, in
+ * preference order) so the set reads as an outfit, not three
+ * near-duplicates. Returns [] when nothing honestly complements —
+ * the caller then shows same-category «منتجات مشابهة» instead.
+ */
+export function selectAutoLook<T extends LookCandidate>(
+  hero: { id: string; title: string; category: string },
+  candidates: T[],
+  limit = AUTO_LOOK_MAX
+): T[] {
+  const heroKind = classifyGarment(hero.category, hero.title);
+  const complements = complementKinds(heroKind);
+  if (complements.length === 0 || limit <= 0) return [];
+  const heroAudience = classifyAudience(hero.category, hero.title);
+
+  const eligible = candidates.filter((candidate) => {
+    if (candidate.id === hero.id) return false;
+    if (!candidateHasStock(candidate)) return false;
+    const kind = classifyGarment(candidate.category, candidate.title);
+    if (!complements.includes(kind)) return false;
+    return audiencesCompatible(
+      heroAudience,
+      classifyAudience(candidate.category, candidate.title)
+    );
+  });
+
+  const ranked = [...eligible].sort(compareLookCandidates);
+  const picked: T[] = [];
+  const pickedIds = new Set<string>();
+
+  // First pass: best of each complement kind, in preference order.
+  for (const kind of complements) {
+    if (picked.length >= limit) break;
+    const best = ranked.find(
+      (c) =>
+        !pickedIds.has(c.id) &&
+        classifyGarment(c.category, c.title) === kind
+    );
+    if (best) {
+      picked.push(best);
+      pickedIds.add(best.id);
+    }
+  }
+  // Second pass: fill any remaining slots by overall ranking.
+  for (const candidate of ranked) {
+    if (picked.length >= limit) break;
+    if (!pickedIds.has(candidate.id)) {
+      picked.push(candidate);
+      pickedIds.add(candidate.id);
+    }
+  }
+  return picked;
+}
+
+/**
+ * One complementary suggestion for the cart: try each cart line as
+ * the hero (most recent last-added first is the caller's order),
+ * never suggest something already in the cart. Returns null when
+ * nothing honestly complements — no suggestion beats a random one.
+ */
+export function selectCartSuggestion<T extends LookCandidate>(
+  cartLines: { id: string; title: string; category: string }[],
+  candidates: T[]
+): T | null {
+  const inCart = new Set(cartLines.map((line) => line.id));
+  const pool = candidates.filter((c) => !inCart.has(c.id));
+  for (const line of cartLines) {
+    const [suggestion] = selectAutoLook(line, pool, 1);
+    if (suggestion) return suggestion;
+  }
+  return null;
+}
+
+/** Combined total of the included look items (display only — the
+ *  server recomputes every price at checkout). */
+export function lookTotal(
+  items: { price: number; included: boolean }[]
+): number {
+  return items.reduce(
+    (sum, item) => sum + (item.included ? Math.max(0, item.price || 0) : 0),
+    0
+  );
+}
+
+/**
+ * True only when adding this item genuinely crosses a configured
+ * free-shipping threshold — the one honest urgency line we show
+ * («ضيفيه ويبقى الشحن مجاني»). Already-free or still-short carts
+ * return false; no threshold configured returns false.
+ */
+export function crossesFreeShipping(
+  subtotal: number,
+  itemPrice: number,
+  threshold: number
+): boolean {
+  if (!threshold || threshold <= 0) return false;
+  if (subtotal >= threshold) return false;
+  return subtotal + Math.max(0, itemPrice || 0) >= threshold;
+}
+
+/**
+ * Real scarcity only: a genuinely low variant stock (1–3) may say
+ * «باقي X بس» with the true count. Anything else says nothing.
+ */
+export function lowStockNote(stock: number | null | undefined): string | null {
+  if (stock == null || stock <= 0 || stock > 3) return null;
+  return stock === 1 ? "باقي قطعة واحدة بس" : `باقي ${stock} بس`;
+}
+
+/** Session-dismiss key for the cart suggestion (per suggested
+ *  product, so dismissing one never hides a different future one
+ *  forever, and nothing nags within the session). */
+export function cartSuggestionDismissKey(productId: string): string {
+  return `look-suggestion-dismissed:${productId}`;
+}

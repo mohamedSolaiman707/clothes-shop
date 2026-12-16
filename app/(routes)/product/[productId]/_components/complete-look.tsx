@@ -1,23 +1,39 @@
 "use client";
 
-// Creative product-display phase (Part 2): «كمّل اللوك» section.
-// Owner-picked products are presented as a curated look; the
-// same-category fallback is labeled honestly «منتجات مشابهة» — never
-// dressed up as a curated look. Cards reuse ProductCard; the action
-// under each card adds directly ONLY when no variant choice exists
-// (quickAddDecision), otherwise it links to that product page with
-// «اختر المقاس» so a wrong size/color is never added silently.
+// Complete-look phase: «كمّل اللوك» psychological cross-sell module.
+//
+// The shopper sees the hero piece WITH 2–3 complementary pieces as one
+// pictured outfit, each with its own size (fit-engine recommended
+// when a profile is saved) and an include/exclude checkbox, a live
+// combined total, and one «ضيف اللوك كله للسلة» button — the Zara /
+// Amazon pattern, honestly: suggestions are manual owner picks when
+// set, otherwise conservative auto complements ranked by real sales
+// (lib/complete-look), scarcity text only from real stock, no fake
+// countdowns/was-prices/social proof. When nothing complements, the
+// same-category fallback keeps its honest «منتجات مشابهة» label and
+// the plain card grid.
 
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 import ProductCard from "@/components/ui/product-card";
+import LookItemPicker, {
+  defaultLookSelection,
+  lookCartItem,
+  recommendedSizeFor,
+  type LookSelection,
+} from "@/components/look/look-item-picker";
 import useCart from "@/hooks/use-cart";
+import useFitProfile from "@/hooks/use-fit-profile";
+import { lookTotal } from "@/lib/complete-look";
+import { formatPrice } from "@/lib/format";
 import { effectivePrice } from "@/lib/variants";
 import { quickAddDecision } from "@/lib/storefront-display";
 import type { CompleteLook as CompleteLookData, Product } from "@/types";
 
-const CompleteLookCard = ({ product }: { product: Product }) => {
+const SimilarCard = ({ product }: { product: Product }) => {
   const cart = useCart();
   const decision = quickAddDecision(product);
 
@@ -80,31 +96,154 @@ const CompleteLookCard = ({ product }: { product: Product }) => {
   );
 };
 
-const CompleteLook = ({ completeLook }: { completeLook?: CompleteLookData }) => {
-  const products = completeLook?.products ?? [];
-  if (products.length === 0) return null;
-  const isFallback = completeLook?.isFallback ?? false;
+type Props = {
+  hero: Product;
+  completeLook?: CompleteLookData;
+};
 
-  return (
-    <section
-      aria-label={isFallback ? "منتجات مشابهة" : "كمّل اللوك"}
-      className="mt-12 space-y-4 lg:mt-16 lg:space-y-6"
-    >
-      <div>
+const CompleteLook = ({ hero, completeLook }: Props) => {
+  const cart = useCart();
+  const profile = useFitProfile((state) => state.profile);
+  const source = completeLook?.source ?? (completeLook?.isFallback ? "similar" : "manual");
+  const suggested = useMemo(
+    () =>
+      (completeLook?.products ?? []).slice(0, source === "manual" ? 4 : 3),
+    [completeLook, source]
+  );
+  const items = useMemo(() => [hero, ...suggested], [hero, suggested]);
+
+  const [selections, setSelections] = useState<Record<string, LookSelection | null>>(
+    () =>
+      Object.fromEntries(
+        items.map((p) => [p.id, defaultLookSelection(p)])
+      )
+  );
+  const [included, setIncluded] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(items.map((p) => [p.id, true]))
+  );
+  const touched = useRef<Set<string>>(new Set());
+
+  // Once the saved fit profile is available (client-only store),
+  // default each untouched item to its recommended size.
+  useEffect(() => {
+    if (!profile) return;
+    setSelections((prev) => {
+      const next = { ...prev };
+      for (const product of items) {
+        if (touched.current.has(product.id)) continue;
+        const recommended = recommendedSizeFor(
+          product,
+          profile,
+          hero.fitCalibration ?? null
+        );
+        const selection = defaultLookSelection(product, recommended);
+        if (selection) next[product.id] = selection;
+      }
+      return next;
+    });
+    // items identity is stable per product page; profile arrival is
+    // the trigger that matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  if (suggested.length === 0) return null;
+
+  if (source === "similar") {
+    return (
+      <section aria-label="منتجات مشابهة" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
         <h2 className="font-black text-2xl lg:text-3xl">
-          {isFallback ? "منتجات مشابهة" : "كمّل اللوك"}
+          منتجات مشابهة
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
         </h2>
-        {!isFallback && (
-          <p className="mt-2 text-sm font-bold text-neutral-500">
-            قطع مختارة تكمل إطلالتك مع المنتج ده
-          </p>
-        )}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+          {suggested.map((product) => (
+            <SimilarCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  const total = lookTotal(
+    items.map((p) => ({
+      price: selections[p.id]?.price ?? 0,
+      included: included[p.id] !== false && Boolean(selections[p.id]),
+    }))
+  );
+  const includedCount = items.filter(
+    (p) => included[p.id] !== false && selections[p.id]
+  ).length;
+
+  const addWholeLook = () => {
+    let added = 0;
+    for (const product of items) {
+      const selection = selections[product.id];
+      if (included[product.id] === false || !selection) continue;
+      cart.addItem(lookCartItem(product, selection), 1, {
+        showToast: false,
+      });
+      added += 1;
+    }
+    if (added > 0) {
+      toast.success(
+        added === 1 ? "تمت الإضافة إلى السلة." : "اتضاف اللوك كله إلى السلة."
+      );
+    }
+  };
+
+  return (
+    <section aria-label="كمّل اللوك" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+      <div>
+        <h2 className="font-black text-2xl lg:text-3xl">
+          كمّل اللوك
+          <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
+        </h2>
+        <p className="mt-2 text-sm font-bold text-neutral-500">
+          {source === "manual"
+            ? "قطع مختارة تكمل إطلالتك مع المنتج ده — شيل أي قطعة مش عايزها"
+            : "قطع تكمل إطلالتك مع المنتج ده — شيل أي قطعة مش عايزها"}
+        </p>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-        {products.map((product) => (
-          <CompleteLookCard key={product.id} product={product} />
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {items.map((product, index) => (
+          <LookItemPicker
+            key={product.id}
+            product={product}
+            badge={index === 0 ? "القطعة الأساسية" : undefined}
+            selection={selections[product.id] ?? null}
+            recommendedSize={recommendedSizeFor(
+              product,
+              profile,
+              hero.fitCalibration ?? null
+            )}
+            included={included[product.id] !== false}
+            onToggleIncluded={(value) =>
+              setIncluded((prev) => ({ ...prev, [product.id]: value }))
+            }
+            onChange={(selection) => {
+              touched.current.add(product.id);
+              setSelections((prev) => ({ ...prev, [product.id]: selection }));
+            }}
+          />
         ))}
+      </div>
+
+      <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4 shadow-hard sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-base font-black">
+          إجمالي اللوك ({includedCount}{" "}
+          {includedCount === 1 ? "قطعة" : "قطع"}):{" "}
+          <span className="text-xl text-brand">{formatPrice(total)}</span>
+        </p>
+        <button
+          type="button"
+          onClick={addWholeLook}
+          disabled={includedCount === 0}
+          className="flex h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-6 text-base font-black text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          ضيف اللوك كله للسلة
+          <ShoppingCart size={19} aria-hidden />
+        </button>
       </div>
     </section>
   );

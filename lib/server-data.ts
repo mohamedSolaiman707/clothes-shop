@@ -8,6 +8,7 @@ import {
   cleanSizeGuide,
   selectCompleteLookFallback,
 } from "@/lib/creative-display";
+import { selectAutoLook, selectCartSuggestion } from "@/lib/complete-look";
 import {
   getBrandCalibrationServer,
   getProductFitBiasServer,
@@ -173,6 +174,7 @@ export async function getCategoryProductsServer(
  */
 export async function getProductDisplayExtrasServer(product: {
   id: string;
+  title?: string;
   category: string;
   categoryId?: string | null;
   completeLookIds?: string[] | null;
@@ -210,22 +212,46 @@ export async function getProductDisplayExtrasServer(product: {
 
   let completeLook: CompleteLook;
   if (pickedProducts.length > 0) {
-    completeLook = { products: pickedProducts, isFallback: false };
-  } else {
-    const candidates = await db.product.findMany({
-      where: { category: product.category, id: { not: product.id } },
-      include: productListInclude,
-      // A small pool so in-stock-first selection has something to
-      // reorder; the section itself shows COMPLETE_LOOK_FALLBACK_COUNT.
-      take: 24,
-    });
+    // Manual owner picks always win over any automatic suggestion.
     completeLook = {
-      products: selectCompleteLookFallback(
-        serialize<Product[]>(candidates),
-        product.id
-      ),
-      isFallback: true,
+      products: pickedProducts,
+      isFallback: false,
+      source: "manual",
     };
+  } else {
+    // Complete-look phase: the admin does nothing and the look still
+    // works — conservative category-complement suggestions (top↔
+    // bottom, dress↔outer layer…) ranked by REAL sold quantities,
+    // then real rating score, then newest. Only when nothing honestly
+    // complements do we fall back to same-category «منتجات مشابهة».
+    const candidates = await db.product.findMany({
+      where: { id: { not: product.id } },
+      include: productListInclude,
+      // Bounded pool for ranking; catalogs here are small and the
+      // section itself shows at most AUTO_LOOK_MAX items.
+      take: 80,
+    });
+    const ranked = await attachListExtras(serialize<Product[]>(candidates));
+    const autoLook = selectAutoLook(
+      {
+        id: product.id,
+        title: product.title ?? "",
+        category: product.category,
+      },
+      ranked
+    );
+    if (autoLook.length > 0) {
+      completeLook = { products: autoLook, isFallback: false, source: "auto" };
+    } else {
+      completeLook = {
+        products: selectCompleteLookFallback(
+          ranked.filter((p) => p.category === product.category),
+          product.id
+        ),
+        isFallback: true,
+        source: "similar",
+      };
+    }
   }
 
   let sizeGuide = cleanSizeGuide(
@@ -410,6 +436,61 @@ export async function getFreeShippingThresholdServer(): Promise<number> {
     return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
   } catch {
     return 0;
+  }
+}
+
+/**
+ * Complete-look phase: ONE complementary suggestion for the cart.
+ * Cart lines arrive from the browser, so only their ids are trusted —
+ * title/category are re-read from the DB before classifying, and the
+ * suggestion itself is a real catalog row ranked by real sales.
+ * Returns null when nothing honestly complements the cart.
+ */
+export async function getCartLookSuggestionServer(
+  cartProductIds: string[]
+): Promise<{ product: Product; freeShippingThreshold: number } | null> {
+  const ids = Array.from(
+    new Set(cartProductIds.filter((id) => typeof id === "string" && id))
+  ).slice(0, 20);
+  if (ids.length === 0) return null;
+  try {
+    const [cartRows, candidates, freeShippingThreshold] = await Promise.all([
+      db.product.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, title: true, category: true },
+      }),
+      db.product.findMany({
+        where: { id: { notIn: ids } },
+        include: productListInclude,
+        take: 80,
+      }),
+      getFreeShippingThresholdServer(),
+    ]);
+    // Keep the shopper's add order (last added = strongest intent).
+    const rowById = new Map(
+      (cartRows as { id: string; title: string; category: string }[]).map(
+        (row) => [row.id, row]
+      )
+    );
+    const cartLines = ids
+      .map((id) => rowById.get(id))
+      .filter((row): row is { id: string; title: string; category: string } =>
+        Boolean(row)
+      )
+      .reverse();
+    if (cartLines.length === 0) return null;
+    const ranked = await attachListExtras(serialize<Product[]>(candidates));
+    const suggestion = selectCartSuggestion(cartLines, ranked);
+    if (!suggestion) return null;
+    // Brand calibration rides along so the cart picker can default to
+    // the fit-engine recommended size, same as the product page.
+    const fitCalibration = await getBrandCalibrationServer();
+    return {
+      product: { ...suggestion, fitCalibration },
+      freeShippingThreshold,
+    };
+  } catch {
+    return null;
   }
 }
 
