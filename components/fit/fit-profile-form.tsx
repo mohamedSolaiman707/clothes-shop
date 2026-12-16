@@ -107,6 +107,15 @@ export default function FitProfileForm({
   const [kidHeightCm, setKidHeightCm] = useState(
     initial?.kidHeightCm ? String(initial.kidHeightCm) : ""
   );
+  const [chestCircCm, setChestCircCm] = useState(
+    initial?.chestCircCm ? String(initial.chestCircCm) : ""
+  );
+  const [waistCircCm, setWaistCircCm] = useState(
+    initial?.waistCircCm ? String(initial.waistCircCm) : ""
+  );
+  const [moreAccuracyOpen, setMoreAccuracyOpen] = useState(
+    Boolean(initial?.chestCircCm || initial?.waistCircCm)
+  );
   const [preference, setPreference] = useState<FitPreference>(
     initial?.preference ?? "exact"
   );
@@ -122,6 +131,8 @@ export default function FitProfileForm({
     if (mode === "height_weight") {
       candidate.heightCm = heightCm ? Number(heightCm) : undefined;
       candidate.weightKg = weightKg ? Number(weightKg) : undefined;
+      candidate.chestCircCm = chestCircCm ? Number(chestCircCm) : undefined;
+      candidate.waistCircCm = waistCircCm ? Number(waistCircCm) : undefined;
     } else if (mode === "usual_size") {
       candidate.usualSize = usualSize;
       candidate.usualFit = usualFit || undefined;
@@ -198,6 +209,64 @@ export default function FitProfileForm({
               />
               {errorLine(errors.weightKg)}
             </div>
+          </div>
+        ) : null}
+
+        {mode === "height_weight" ? (
+          <div className="mt-3">
+            <button
+              type="button"
+              aria-expanded={moreAccuracyOpen}
+              onClick={() => setMoreAccuracyOpen((value) => !value)}
+              className="text-sm font-black text-brand underline decoration-2 underline-offset-4"
+            >
+              عايزة دقة أعلى؟ {moreAccuracyOpen ? "▴" : "▾"}
+            </button>
+            {moreAccuracyOpen ? (
+              <div className="mt-3">
+                <p className="mb-3 text-sm font-semibold leading-relaxed text-neutral-600">
+                  لو تعرفي محيط صدرك ووسطك بالمازورة اكتبيهم — الترشيح
+                  هيبقى أدق. مش عارفاهم؟ سيبيهم فاضيين، الطول والوزن
+                  كفاية.
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="fitChest" className="mb-1 block text-sm font-black">
+                      محيط الصدر (سم) — اختياري
+                    </label>
+                    <input
+                      id="fitChest"
+                      inputMode="numeric"
+                      dir="ltr"
+                      placeholder="92"
+                      className={`${inputClass(errors.chestCircCm)} text-left`}
+                      value={chestCircCm}
+                      onChange={(e) =>
+                        setChestCircCm(e.target.value.replace(/[^\d.]/g, ""))
+                      }
+                    />
+                    {errorLine(errors.chestCircCm)}
+                  </div>
+                  <div>
+                    <label htmlFor="fitWaist" className="mb-1 block text-sm font-black">
+                      محيط الوسط (سم) — اختياري
+                    </label>
+                    <input
+                      id="fitWaist"
+                      inputMode="numeric"
+                      dir="ltr"
+                      placeholder="74"
+                      className={`${inputClass(errors.waistCircCm)} text-left`}
+                      value={waistCircCm}
+                      onChange={(e) =>
+                        setWaistCircCm(e.target.value.replace(/[^\d.]/g, ""))
+                      }
+                    />
+                    {errorLine(errors.waistCircCm)}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

@@ -11,7 +11,7 @@ import { toInputJson } from "@/lib/prisma-json";
 // the main product edit form never sends these fields, so it can never
 // wipe them, and saving fit data never touches price/stock/images.
 //
-// PUT JSON { fitType, fabricStretch, measurements: [{ size, chestCm,
+// PUT JSON { fitType, fabricStretch, deviation, measurements: [{ size, chestCm,
 // waistCm, lengthCm }] } — chest/waist are FLAT widths in cm.
 // Measurements must belong to sizes this product is actually sold in;
 // empty measurements clear the stored rows (fit engine then honestly
@@ -71,6 +71,7 @@ export async function PUT(
     data: {
       fitType: checked.fitType,
       fabricStretch: checked.fabricStretch,
+      fitDeviation: checked.deviation,
       // Json field: always cross via toInputJson (lib/prisma-json.ts);
       // null clears stored measurements.
       garmentMeasurements:
@@ -82,6 +83,7 @@ export async function PUT(
       id: true,
       fitType: true,
       fabricStretch: true,
+      fitDeviation: true,
       garmentMeasurements: true,
     },
   });

@@ -87,6 +87,12 @@ model Product {
   fitType             String?
   fabricStretch       String?
   garmentMeasurements Json?
+  // Fit-simple phase (additive/optional): one-tap per-model deviation
+  // from the brand calibration — "small" | "true" | "large"
+  // (null = true/مظبوط). The brand calibration itself (size → max
+  // weight kg) lives once in StoreSetting key "fit_brand_calibration"
+  // as JSON; no admin ever has to measure a garment.
+  fitDeviation        String?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of

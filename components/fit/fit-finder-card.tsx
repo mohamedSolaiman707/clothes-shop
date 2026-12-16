@@ -55,6 +55,8 @@ export default function FitFinderCard({
   const sizesKey = garment.sizes.join("|");
   const measurementsKey = JSON.stringify(garment.measurements ?? null);
   const sizeGuideKey = JSON.stringify(garment.sizeGuide ?? null);
+  const calibrationKey = JSON.stringify(garment.calibration ?? null);
+  const biasKey = JSON.stringify(garment.bias ?? null);
   const recommendation = useMemo(
     () => (profile ? recommendSize(profile, garment) : null),
     // garment identity changes per render in the parent; sizesKey +
@@ -65,8 +67,11 @@ export default function FitFinderCard({
       sizesKey,
       garment.fitType,
       garment.fabricStretch,
+      garment.deviation,
       measurementsKey,
       sizeGuideKey,
+      calibrationKey,
+      biasKey,
     ]
   );
 
@@ -182,6 +187,11 @@ export default function FitFinderCard({
           <p className="mt-1 text-xs font-semibold text-neutral-500">
             {recommendation.basisNote}
           </p>
+          {recommendation.biasNote ? (
+            <p className="mt-1 text-xs font-bold text-neutral-600">
+              {recommendation.biasNote}
+            </p>
+          ) : null}
           {recommendation.alternativeSize ? (
             <p className="mt-2 text-sm font-bold text-neutral-700">
               لو بتحبيها أوسع/أضيق شوية، جرّبي{" "}

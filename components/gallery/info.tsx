@@ -392,6 +392,9 @@ const Info: React.FC<InfoProps> = ({
         fitType: data.fitType ?? null,
         fabricStretch: data.fabricStretch ?? null,
         sizeGuide: data.sizeGuide ?? null,
+        deviation: data.fitDeviation ?? null,
+        calibration: data.fitCalibration ?? null,
+        bias: data.fitBias ?? null,
       }}
       fitCounts={fitCounts}
       onRecommend={onFitRecommend}

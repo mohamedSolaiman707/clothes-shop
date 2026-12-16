@@ -40,6 +40,7 @@ export type createData = {
   fitType?: string | null;
   fabricStretch?: string | null;
   garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
+  fitDeviation?: string | null;
 };
 const EditProduct = () => {
   const params = useParams();
@@ -136,6 +137,7 @@ const EditProduct = () => {
         )}
         fitType={data.fitType}
         fabricStretch={data.fabricStretch}
+        fitDeviation={data.fitDeviation}
         garmentMeasurements={data.garmentMeasurements}
         onSaved={() =>
           queryClient.invalidateQueries({ queryKey: ["product", productId] })

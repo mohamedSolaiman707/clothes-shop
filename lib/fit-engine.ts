@@ -7,10 +7,16 @@
 // - When the admin entered real garment measurements for THIS product,
 //   the recommendation compares the shopper's estimated body against
 //   those measurements and confidence can be high (source "garment").
-// - Without them it falls back to the category size guide the owner
-//   wrote (source "size_guide"), then to a general size table
-//   (source "general") — each step caps confidence lower and the UI
-//   says plainly which basis was used.
+// - Without them it uses the brand calibration the owner set ONCE
+//   («كل مقاس بيلبس لحد كام كيلو» — source "calibration"), then the
+//   category size guide (source "size_guide"), then a general size
+//   table (source "general") — each step caps confidence lower and
+//   the UI says plainly which basis was used. The admin never has to
+//   measure a garment: one weight ceiling per size, set once, plus a
+//   one-tap per-model deviation (تلبيسه صغير/مظبوط/واسع).
+// - Real customer outcomes (approved-review fit answers + approved
+//   size exchanges) can add a small learned bias per product, shown
+//   only past a real-data threshold — never invented.
 // - Body measurements are ESTIMATES from height/weight (or a body-shape
 //   pick), never presented as exact. Confidence is capped below 100.
 //
@@ -30,6 +36,8 @@ export type FitProfileMode =
   | "kids";
 export type GarmentFitType = "slim" | "regular" | "oversize";
 export type FabricStretch = "none" | "low" | "high";
+/** Per-model deviation from the brand's usual sizing (one tap). */
+export type FitDeviation = "small" | "true" | "large";
 
 export const FIT_PREFERENCE_LABELS: Record<FitPreference, string> = {
   exact: "مظبوط",
@@ -56,6 +64,76 @@ export const FABRIC_STRETCH_LABELS: Record<FabricStretch, string> = {
   low: "مطاطية خفيفة",
   high: "مطاطية عالية",
 };
+export const FIT_DEVIATION_LABELS: Record<FitDeviation, string> = {
+  small: "تلبيسه صغير",
+  true: "مظبوط",
+  large: "تلبيسه واسع",
+};
+
+/**
+ * Brand calibration: ONE row per size label — the max body weight
+ * (kg) that size comfortably fits, in the language Egyptian sellers
+ * already use («يلبس لحد كام كيلو»). Set once in admin settings,
+ * inherited by every product.
+ */
+export interface BrandCalibrationEntry {
+  size: string;
+  maxWeightKg: number;
+}
+
+/** Sensible Egyptian-market starting point — admin edits to his brand. */
+export const DEFAULT_BRAND_CALIBRATION: BrandCalibrationEntry[] = [
+  { size: "XS", maxWeightKg: 48 },
+  { size: "S", maxWeightKg: 55 },
+  { size: "M", maxWeightKg: 65 },
+  { size: "L", maxWeightKg: 75 },
+  { size: "XL", maxWeightKg: 85 },
+  { size: "XXL", maxWeightKg: 95 },
+  { size: "XXXL", maxWeightKg: 110 },
+];
+
+/**
+ * Learned per-product fit bias from REAL outcomes only (approved
+ * reviews + approved/done exchanges). direction null = not enough
+ * real data yet; the UI then shows nothing about it.
+ */
+export interface FitBias {
+  direction: "small" | "large" | null;
+  /** Directional signals behind the call (0 when none). */
+  signals: number;
+}
+
+export const FIT_BIAS_MIN_SIGNALS = 5;
+
+/**
+ * Pure bias call: needs ≥5 directional signals and ≥65% of them
+ * pointing one way. reviewSmall = approved reviews saying «ضيق»,
+ * exchangeUp = approved exchanges to a LARGER size (both mean the
+ * model runs small); reviewLarge/exchangeDown mirror that.
+ */
+export function computeFitBias(input: {
+  reviewSmall?: number;
+  reviewLarge?: number;
+  exchangeUp?: number;
+  exchangeDown?: number;
+}): FitBias {
+  const smallSignals = (input.reviewSmall ?? 0) + (input.exchangeUp ?? 0);
+  const largeSignals = (input.reviewLarge ?? 0) + (input.exchangeDown ?? 0);
+  const total = smallSignals + largeSignals;
+  if (total < FIT_BIAS_MIN_SIGNALS) return { direction: null, signals: total };
+  if (smallSignals / total >= 0.65)
+    return { direction: "small", signals: total };
+  if (largeSignals / total >= 0.65)
+    return { direction: "large", signals: total };
+  return { direction: null, signals: total };
+}
+
+function biasNoteText(bias: FitBias | null | undefined): string | null {
+  if (!bias || !bias.direction) return null;
+  return bias.direction === "small"
+    ? "الموديل ده تلبيسه صغير حسب تجارب عملاء استلموا فعلًا، فحسبنا ده في الترشيح."
+    : "الموديل ده تلبيسه واسع حسب تجارب عملاء استلموا فعلًا، فحسبنا ده في الترشيح.";
+}
 
 export interface FitProfile {
   mode: FitProfileMode;
@@ -64,6 +142,9 @@ export interface FitProfile {
   usualSize?: string;
   usualFit?: UsualFit;
   bodyShape?: BodyShape;
+  /** Optional real body circumferences (cm) — «عايزة دقة أعلى؟». */
+  chestCircCm?: number;
+  waistCircCm?: number;
   /** Kids path. */
   ageYears?: number;
   kidHeightCm?: number;
@@ -86,9 +167,19 @@ export interface GarmentFitData {
   fabricStretch?: FabricStretch | string | null;
   /** Category size guide fallback (owner-written table). */
   sizeGuide?: SizeGuide | null;
+  /** One-tap per-model deviation (null/absent = مظبوط). */
+  deviation?: FitDeviation | string | null;
+  /** Brand weight calibration set once by the admin. */
+  calibration?: BrandCalibrationEntry[] | null;
+  /** Learned bias from real reviews/exchanges (null = no data). */
+  bias?: FitBias | null;
 }
 
-export type RecommendationSource = "garment" | "size_guide" | "general";
+export type RecommendationSource =
+  | "garment"
+  | "calibration"
+  | "size_guide"
+  | "general";
 
 export interface FitRecommendation {
   size: string;
@@ -101,6 +192,10 @@ export interface FitRecommendation {
   source: RecommendationSource;
   /** Honesty note about the basis, shown under the result. */
   basisNote: string;
+  /** True when honestly between two sizes (larger one recommended). */
+  betweenSizes?: boolean;
+  /** Learned-bias note, only with real data behind it. */
+  biasNote?: string | null;
 }
 
 // ---------------------------------------------------------------------
@@ -117,6 +212,8 @@ export type FitProfileFieldErrors = Partial<
     | "bodyShape"
     | "ageYears"
     | "kidHeightCm"
+    | "chestCircCm"
+    | "waistCircCm"
     | "preference",
     string
   >
@@ -206,6 +303,21 @@ export function validateFitProfile(input: unknown):
     else profile.kidHeightCm = kidHeightCm;
   }
 
+  // Optional real circumferences («عايزة دقة أعلى؟») — validated when
+  // present, never required.
+  if (raw.chestCircCm !== undefined && raw.chestCircCm !== null && raw.chestCircCm !== "") {
+    const chestCircCm = numInRange(raw.chestCircCm, 60, 170);
+    if (chestCircCm === undefined)
+      fieldErrors.chestCircCm = "محيط الصدر لازم يكون رقم من 60 لـ170 سم، أو سيبيه فاضي.";
+    else profile.chestCircCm = chestCircCm;
+  }
+  if (raw.waistCircCm !== undefined && raw.waistCircCm !== null && raw.waistCircCm !== "") {
+    const waistCircCm = numInRange(raw.waistCircCm, 45, 170);
+    if (waistCircCm === undefined)
+      fieldErrors.waistCircCm = "محيط الوسط لازم يكون رقم من 45 لـ170 سم، أو سيبيه فاضي.";
+    else profile.waistCircCm = waistCircCm;
+  }
+
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   return { ok: true, profile };
 }
@@ -220,7 +332,9 @@ export function fitProfileSummary(profile: FitProfile): string {
   const pref = `وبتحبيه ${FIT_PREFERENCE_LABELS[profile.preference]}`;
   switch (profile.mode) {
     case "height_weight":
-      return `طولك ${profile.heightCm} سم ووزنك ${profile.weightKg} كيلو ${pref}`;
+      return `طولك ${profile.heightCm} سم ووزنك ${profile.weightKg} كيلو${
+        profile.chestCircCm ? ` ومحيط صدرك ${profile.chestCircCm} سم` : ""
+      } ${pref}`;
     case "usual_size":
       return `مقاسك المعتاد ${profile.usualSize} وبيبقى ${
         profile.usualFit ? USUAL_FIT_LABELS[profile.usualFit] : ""
@@ -383,6 +497,9 @@ function cleanFitType(value: unknown): GarmentFitType {
 function cleanStretch(value: unknown): FabricStretch {
   return value === "low" || value === "high" ? value : "none";
 }
+export function cleanFitDeviation(value: unknown): FitDeviation {
+  return value === "small" || value === "large" ? value : "true";
+}
 
 // ---------------------------------------------------------------------
 // Garment measurements: cleaning (admin save) + size-guide parsing
@@ -471,6 +588,7 @@ export function validateGarmentFitInput(
       ok: true;
       fitType: GarmentFitType | null;
       fabricStretch: FabricStretch | null;
+      deviation: FitDeviation;
       measurements: GarmentMeasurement[];
     }
   | { ok: false; error: string } {
@@ -496,12 +614,24 @@ export function validateGarmentFitInput(
   ) {
     return { ok: false, error: "مطاطية القماش مش صالحة." };
   }
+  const deviationRaw = body.deviation;
+  if (
+    deviationRaw !== null &&
+    deviationRaw !== undefined &&
+    deviationRaw !== "" &&
+    deviationRaw !== "small" &&
+    deviationRaw !== "true" &&
+    deviationRaw !== "large"
+  ) {
+    return { ok: false, error: "اختيار تلبيس الموديل مش صالح (صغير/مظبوط/واسع)." };
+  }
   const checked = validateGarmentMeasurements(body.measurements, allowedSizes);
   if (!checked.ok) return checked;
   return {
     ok: true,
     fitType: (fitTypeRaw as GarmentFitType) || null,
     fabricStretch: (stretchRaw as FabricStretch) || null,
+    deviation: cleanFitDeviation(deviationRaw),
     measurements: checked.measurements,
   };
 }
@@ -557,6 +687,100 @@ export function measurementsFromSizeGuide(
     out.push({ size, chestCm, waistCm, lengthCm });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------
+// Brand calibration («يلبس لحد كام كيلو» — set once by the admin)
+// ---------------------------------------------------------------------
+
+export const BRAND_CALIBRATION_KEY = "fit_brand_calibration";
+
+/**
+ * Validate admin calibration rows. Empty rows are dropped; weights
+ * must rise with size (an L that fits less than the M is a typo, and
+ * saying so beats silently recommending wrong sizes).
+ */
+export function validateBrandCalibration(
+  value: unknown
+):
+  | { ok: true; calibration: BrandCalibrationEntry[] }
+  | { ok: false; error: string } {
+  if (value === null || value === undefined) return { ok: true, calibration: [] };
+  if (!Array.isArray(value))
+    return { ok: false, error: "معايرة المقاسات مش بصيغة صالحة." };
+  if (value.length > 20)
+    return { ok: false, error: "عدد صفوف المعايرة كبير جدًا." };
+  const seen = new Set<string>();
+  const calibration: BrandCalibrationEntry[] = [];
+  for (const entry of value) {
+    const row = (entry ?? {}) as Record<string, unknown>;
+    const size = typeof row.size === "string" ? row.size.trim().slice(0, 20) : "";
+    if (!size) continue;
+    if (
+      row.maxWeightKg === null ||
+      row.maxWeightKg === undefined ||
+      row.maxWeightKg === ""
+    )
+      continue; // cleared row = size not calibrated
+    const maxWeightKg = numInRange(row.maxWeightKg, 30, 200);
+    if (maxWeightKg === undefined)
+      return {
+        ok: false,
+        error: `وزن مقاس ${size} لازم يكون رقم من 30 لـ200 كيلو.`,
+      };
+    const key = normalizeFitSizeLabel(size);
+    if (seen.has(key))
+      return { ok: false, error: `المقاس «${size}» متكرر في المعايرة.` };
+    seen.add(key);
+    calibration.push({ size, maxWeightKg });
+  }
+  const ordered = sortFitSizes(calibration.map((c) => c.size)).map(
+    (size) => calibration.find((c) => c.size === size)!
+  );
+  for (let i = 1; i < ordered.length; i++) {
+    if (ordered[i].maxWeightKg <= ordered[i - 1].maxWeightKg)
+      return {
+        ok: false,
+        error: `مقاس ${ordered[i].size} لازم يلبس وزن أكبر من مقاس ${ordered[i - 1].size} — راجع الأرقام.`,
+      };
+  }
+  return { ok: true, calibration: ordered };
+}
+
+/** Read stored calibration defensively (JSON string or array). */
+export function cleanBrandCalibration(value: unknown): BrandCalibrationEntry[] {
+  let parsed: unknown = value;
+  if (typeof value === "string") {
+    if (!value.trim()) return [];
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  const checked = validateBrandCalibration(parsed);
+  return checked.ok ? checked.calibration : [];
+}
+
+/**
+ * Weight ceiling for one product size label from the calibration:
+ * direct label, numeric↔letter equivalent, or «ML» as the midpoint
+ * of M and L when both are calibrated. Null = not calibrated.
+ */
+export function calibrationCeilingKg(
+  sizeLabel: string,
+  calibration: BrandCalibrationEntry[]
+): number | null {
+  const byKey = new Map(
+    calibration.map((c) => [normalizeFitSizeLabel(c.size), c.maxWeightKg])
+  );
+  const key = normalizeFitSizeLabel(sizeLabel);
+  if (byKey.has(key)) return byKey.get(key)!;
+  const letter = NUMERIC_TO_LETTER[parseInt(key, 10)];
+  if (letter && byKey.has(letter)) return byKey.get(letter)!;
+  if (key === "ML" && byKey.has("M") && byKey.has("L"))
+    return Math.round(((byKey.get("M")! + byKey.get("L")!) / 2) * 10) / 10;
+  return null;
 }
 
 // ---------------------------------------------------------------------
@@ -618,6 +842,8 @@ function neighbour(
 
 const BASIS_NOTES: Record<RecommendationSource, string> = {
   garment: "الحساب ده على قياسات القطعة دي نفسها اللي صاحب المتجر مدخلها.",
+  calibration:
+    "الحساب ده على معايرة مقاسات البراند نفسه — كل مقاس معروف بيلبس لحد كام كيلو — مش جدول عام.",
   size_guide:
     "لسه مفيش قياسات خاصة بالقطعة دي، فحسبنا على دليل مقاسات القسم — عشان كده الثقة أقل شوية.",
   general:
@@ -688,14 +914,21 @@ function recommendFromBody(
       if (best.lengthCm)
         fitBits.push(`وطول المقاس ده ${best.lengthCm} سم`);
 
+      const betweenSizes = Boolean(second && second.score - best.score < 2);
       return {
         size: best.size,
         alternativeSize:
           alternative && alternative !== best.size ? alternative : null,
         confidence,
-        reason: `مقاس ${best.size} هو الأقرب ليكي — ${fitBits.join("، ")}.`,
+        reason:
+          `مقاس ${best.size} هو الأقرب ليكي — ${fitBits.join("، ")}.` +
+          (betweenSizes
+            ? " انتي قريبة من مقاسين، فلو بتحبيها أوسع خدي الأكبر — والاستبدال سهل."
+            : ""),
         source,
         basisNote: BASIS_NOTES[source],
+        betweenSizes,
+        biasNote: biasNoteText(garment.bias),
       };
     }
   }
@@ -706,8 +939,23 @@ function recommendFromBody(
   // slim is cut close so it needs the bigger one.
   const cutAdjustCm =
     fitType === "oversize" ? -6 : fitType === "slim" ? 3 : 0;
+  // One-tap deviation + learned bias shift the effective body: a
+  // model that runs small needs the bigger size, and vice versa.
+  const deviation = cleanFitDeviation(garment.deviation);
+  const deviationAdjustCm =
+    deviation === "small" ? 4 : deviation === "large" ? -4 : 0;
+  const biasAdjustCm =
+    garment.bias?.direction === "small"
+      ? 2.5
+      : garment.bias?.direction === "large"
+        ? -2.5
+        : 0;
   const effectiveBodyCm =
-    body.chestCm + cutAdjustCm + (profile.preference === "loose" ? 5 : 0);
+    body.chestCm +
+    cutAdjustCm +
+    deviationAdjustCm +
+    biasAdjustCm +
+    (profile.preference === "loose" ? 5 : 0);
   const generalScored = orderedSizes
     .map((size) => {
       const key = normalizeFitSizeLabel(size);
@@ -742,6 +990,7 @@ function recommendFromBody(
       reason: `مقاس ${best.size} هو الأقرب ليكي على جدول المقاسات العام — ${bodyReason}.`,
       source: "general",
       basisNote: BASIS_NOTES.general,
+      biasNote: biasNoteText(garment.bias),
     };
   }
 
@@ -755,6 +1004,133 @@ function recommendFromBody(
     reason: `مقاسات القطعة دي مكتوبة بصيغة مش معتادة، فده ترشيح تقريبي — راجعي دليل المقاسات أو كلّمينا واتساب قبل الطلب.`,
     source: "general",
     basisNote: BASIS_NOTES.general,
+  };
+}
+
+/**
+ * Brand-calibration path (height/weight): the admin set once what
+ * weight each size fits up to; the shopper's weight is adjusted for
+ * height (same weight, taller = slimmer), real circumferences when
+ * given, the model's one-tap deviation, learned bias and loose
+ * preference — then matched to the first size whose ceiling covers
+ * it. Near a ceiling she is honestly "between sizes" and gets the
+ * larger one with the exchange note, never fake confidence.
+ * Returns null when fewer than two product sizes are calibrated.
+ */
+function recommendFromCalibration(
+  profile: FitProfile,
+  garment: GarmentFitData,
+  orderedSizes: string[]
+): FitRecommendation | null {
+  const calibration = cleanBrandCalibration(garment.calibration);
+  if (calibration.length === 0) return null;
+  const entries = orderedSizes
+    .map((size) => ({ size, ceiling: calibrationCeilingKg(size, calibration) }))
+    .filter(
+      (e): e is { size: string; ceiling: number } => e.ceiling !== null
+    )
+    .sort((a, b) => a.ceiling - b.ceiling);
+  if (entries.length < 2) return null;
+
+  const heightCm = profile.heightCm!;
+  const weightKg = profile.weightKg!;
+  // Normalize weight to a 165cm frame: taller at the same weight is
+  // slimmer and fits the smaller size; shorter is the reverse.
+  const heightFactor = Math.min(
+    1.15,
+    Math.max(0.85, Math.pow(165 / heightCm, 1.5))
+  );
+  let effectiveKg = weightKg * heightFactor;
+
+  const hasCirc =
+    profile.chestCircCm !== undefined || profile.waistCircCm !== undefined;
+  if (hasCirc) {
+    const estimate = estimateBodyFromHeightWeight(heightCm, weightKg);
+    let circAdjustKg = 0;
+    if (profile.chestCircCm !== undefined)
+      circAdjustKg += (profile.chestCircCm - estimate.chestCm) * 0.8;
+    if (profile.waistCircCm !== undefined)
+      circAdjustKg += (profile.waistCircCm - estimate.waistCm) * 0.4;
+    effectiveKg += Math.min(8, Math.max(-8, circAdjustKg));
+  }
+
+  const deviation = cleanFitDeviation(garment.deviation);
+  if (deviation === "small") effectiveKg += 6;
+  else if (deviation === "large") effectiveKg -= 6;
+  if (garment.bias?.direction === "small") effectiveKg += 4;
+  else if (garment.bias?.direction === "large") effectiveKg -= 4;
+  if (profile.preference === "loose") effectiveKg += 4;
+
+  const deviationBit =
+    deviation === "small"
+      ? "، والموديل ده تلبيسه صغير شوية فحسبنا ده"
+      : deviation === "large"
+        ? "، والموديل ده تلبيسه واسع فحسبنا ده"
+        : "";
+  const baseReason = (size: string, ceiling: number) =>
+    `مقاس ${size} — على أساس طولك ${heightCm} سم ووزنك ${weightKg} كيلو، والمقاس ده عند البراند ده بيلبس لحد ${ceiling} كيلو${deviationBit}.`;
+
+  const pickIndex = entries.findIndex((e) => effectiveKg <= e.ceiling);
+
+  // Heavier than the largest calibrated size: say so plainly.
+  if (pickIndex === -1) {
+    const largest = entries[entries.length - 1];
+    return {
+      size: largest.size,
+      alternativeSize: null,
+      confidence: 50,
+      reason: `أكبر مقاس متوفر هو ${largest.size} وبيلبس لحد ${largest.ceiling} كيلو عند البراند ده — وزنك أعلى من كده شوية، فممكن يبقى ضيق. لو مترددة كلّمينا واتساب قبل الطلب.`,
+      source: "calibration",
+      basisNote: BASIS_NOTES.calibration,
+      betweenSizes: false,
+      biasNote: biasNoteText(garment.bias),
+    };
+  }
+
+  const pick = entries[pickIndex];
+  const marginKg = pick.ceiling - effectiveKg;
+  const next = entries[pickIndex + 1] ?? null;
+  const prevCeiling = pickIndex > 0 ? entries[pickIndex - 1].ceiling : null;
+
+  // Confidence gating: comfortably inside a size = confident; hugging
+  // a ceiling = between sizes, recommend the larger one honestly.
+  let confidence = hasCirc ? 88 : 82;
+  let betweenSizes = false;
+  let finalPick = pick;
+  if (marginKg <= 2.5 && next) {
+    betweenSizes = true;
+    finalPick = next;
+    confidence -= 14;
+  } else if (marginKg <= 5) {
+    confidence -= 6;
+  }
+  if (prevCeiling !== null && effectiveKg - prevCeiling <= 2) {
+    // Just above the smaller size's ceiling — already on the larger
+    // one, but honestly close to the boundary.
+    betweenSizes = true;
+    confidence -= 8;
+  }
+  if (pickIndex === 0 && marginKg > 15) confidence -= 6; // very light for smallest
+  confidence = Math.max(48, Math.round(confidence));
+
+  return {
+    size: finalPick.size,
+    alternativeSize: betweenSizes
+      ? pick.size === finalPick.size
+        ? (next?.size ?? null)
+        : pick.size
+      : (next?.size ??
+        (pickIndex > 0 ? entries[pickIndex - 1].size : null)),
+    confidence,
+    reason:
+      baseReason(finalPick.size, finalPick.ceiling) +
+      (betweenSizes
+        ? " انتي بين مقاسين، فاخترنا الأكبر أأمن — ولو طلع واسع الاستبدال سهل خلال 14 يوم."
+        : ""),
+    source: "calibration",
+    basisNote: BASIS_NOTES.calibration,
+    betweenSizes,
+    biasNote: biasNoteText(garment.bias),
   };
 }
 
@@ -815,6 +1191,13 @@ function recommendFromUsualSize(
   let shift = 0;
   if (profile.usualFit === "tight") shift = 1;
   else if (profile.usualFit === "loose") shift = -1;
+  // One-tap model deviation: a small-running model pushes one size
+  // up (unless she already finds her usual size loose), and reverse.
+  const deviation = cleanFitDeviation(garment.deviation);
+  if (shift === 0 && deviation === "small" && profile.usualFit !== "loose")
+    shift = 1;
+  else if (shift === 0 && deviation === "large" && profile.usualFit !== "tight")
+    shift = -1;
   // Wanting it loose on a slim cut also pushes one size up; an
   // oversize cut already gives the room, so no shift there.
   if (profile.preference === "loose" && shift === 0 && fitType === "slim")
@@ -830,8 +1213,11 @@ function recommendFromUsualSize(
   const clamped = targetIndex !== index + shift;
 
   const own = cleanGarmentMeasurements(garment.measurements);
-  const source: RecommendationSource = own.length > 0 ? "garment" : "general";
-  let confidence = source === "garment" ? 84 : 74;
+  const calibrated = cleanBrandCalibration(garment.calibration).length > 0;
+  const source: RecommendationSource =
+    own.length > 0 ? "garment" : calibrated ? "calibration" : "general";
+  let confidence =
+    source === "garment" ? 84 : source === "calibration" ? 80 : 74;
   if (converted) confidence -= 6;
   if (clamped) confidence -= 8;
 
@@ -839,11 +1225,15 @@ function recommendFromUsualSize(
     shift > 0
       ? profile.usualFit === "tight"
         ? `مقاسك المعتاد ${profile.usualSize} بيبقى ضيق عليكي، فطلعنا مقاس`
-        : `عايزاه واسع والقصّة سليم، فطلعنا مقاس`
+        : deviation === "small"
+          ? `الموديل ده تلبيسه صغير، فطلعنا مقاس عن مقاسك المعتاد ${profile.usualSize}`
+          : `عايزاه واسع والقصّة سليم، فطلعنا مقاس`
       : shift < 0
         ? profile.usualFit === "loose"
           ? `مقاسك المعتاد ${profile.usualSize} بيبقى واسع عليكي، فنزلنا مقاس`
-          : `القطعة أوفرسايز، فنزلنا مقاس عن مقاسك المعتاد`
+          : deviation === "large"
+            ? `الموديل ده تلبيسه واسع، فنزلنا مقاس عن مقاسك المعتاد ${profile.usualSize}`
+            : `القطعة أوفرسايز، فنزلنا مقاس عن مقاسك المعتاد`
         : `ده نفس مقاسك المعتاد ${profile.usualSize} وبيبقى مظبوط عليكي`;
 
   return {
@@ -857,7 +1247,10 @@ function recommendFromUsualSize(
     basisNote:
       source === "garment"
         ? BASIS_NOTES.garment
-        : "الحساب على مقاسك المعتاد وجدول المقاسات العام، من غير قياسات خاصة بالقطعة دي.",
+        : source === "calibration"
+          ? BASIS_NOTES.calibration
+          : "الحساب على مقاسك المعتاد وجدول المقاسات العام، من غير قياسات خاصة بالقطعة دي.",
+    biasNote: biasNoteText(garment.bias),
   };
 }
 
@@ -1016,14 +1409,29 @@ export function recommendSize(
 
   switch (p.mode) {
     case "height_weight": {
-      const body = estimateBodyFromHeightWeight(p.heightCm!, p.weightKg!);
+      const estimate = estimateBodyFromHeightWeight(p.heightCm!, p.weightKg!);
+      // Real circumferences beat the height/weight estimate.
+      const body = {
+        chestCm: p.chestCircCm ?? estimate.chestCm,
+        waistCm: p.waistCircCm ?? estimate.waistCm,
+      };
+      const hasMeasurements =
+        cleanGarmentMeasurements(garment.measurements).length > 0;
+      if (!hasMeasurements) {
+        const calibrated = recommendFromCalibration(p, garment, orderedSizes);
+        if (calibrated) return calibrated;
+      }
+      const hasCirc =
+        p.chestCircCm !== undefined || p.waistCircCm !== undefined;
       return recommendFromBody(
         p,
         garment,
         orderedSizes,
         body,
-        `على أساس طولك ${p.heightCm} سم ووزنك ${p.weightKg} كيلو`,
-        92
+        hasCirc
+          ? `على أساس مقاسات جسمك اللي كتبتيها`
+          : `على أساس طولك ${p.heightCm} سم ووزنك ${p.weightKg} كيلو`,
+        hasCirc ? 95 : 92
       );
     }
     case "body_shape": {

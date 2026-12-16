@@ -8,6 +8,11 @@ import {
   cleanSizeGuide,
   selectCompleteLookFallback,
 } from "@/lib/creative-display";
+import {
+  getBrandCalibrationServer,
+  getProductFitBiasServer,
+} from "@/lib/fit-calibration-server";
+import type { BrandCalibrationEntry, FitBias } from "@/lib/fit-engine";
 import type {
   BillboardRecord,
   Category,
@@ -171,7 +176,12 @@ export async function getProductDisplayExtrasServer(product: {
   category: string;
   categoryId?: string | null;
   completeLookIds?: string[] | null;
-}): Promise<{ completeLook: CompleteLook; sizeGuide: SizeGuide | null }> {
+}): Promise<{
+  completeLook: CompleteLook;
+  sizeGuide: SizeGuide | null;
+  fitCalibration: BrandCalibrationEntry[];
+  fitBias: FitBias;
+}> {
   const pickedIds = (product.completeLookIds ?? []).filter(
     (id) => typeof id === "string" && id && id !== product.id
   );
@@ -237,7 +247,15 @@ export async function getProductDisplayExtrasServer(product: {
     ...completeLook,
     products: await attachRatingSummaries(completeLook.products),
   };
-  return { completeLook, sizeGuide };
+  // Fit-simple: brand calibration (set once in admin settings) +
+  // learned bias from real reviews/exchanges. Both degrade to
+  // empty/null-direction on any failure — the fit card then honestly
+  // falls back to the size guide / general table.
+  const [fitCalibration, fitBias] = await Promise.all([
+    getBrandCalibrationServer(),
+    getProductFitBiasServer(product.id),
+  ]);
+  return { completeLook, sizeGuide, fitCalibration, fitBias };
 }
 
 /**

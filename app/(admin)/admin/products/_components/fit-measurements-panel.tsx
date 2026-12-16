@@ -3,27 +3,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { Loader2, Ruler, Wand2 } from "lucide-react";
+import { ChevronDown, Loader2, Ruler, Wand2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
   FABRIC_STRETCH_LABELS,
+  FIT_DEVIATION_LABELS,
   GARMENT_FIT_TYPE_LABELS,
+  cleanFitDeviation,
   cleanGarmentMeasurements,
   sortFitSizes,
   type FabricStretch,
+  type FitDeviation,
   type GarmentFitType,
   type GarmentMeasurement,
 } from "@/lib/fit-engine";
 
-// Fit Engine phase («مقاسك مضمون»): admin panel on the product edit
-// page — cut type, fabric stretch and the REAL garment measurements
-// per size, so the storefront can recommend a size from this
-// product's own numbers instead of a general table. Visual pickers
-// (shirt silhouettes), one row per size the product is sold in, and a
-// one-tap auto-fill (+2cm per size from the first filled row) because
-// measuring every size by hand is the part owners skip. Saves through
-// its own admin route; the main edit form never touches these fields.
+// Fit-simple phase («مقاسك مضمون»): the admin answers ONE question
+// here — «تلبيس الموديل ده؟» صغير / مظبوط / واسع — because the brand
+// calibration (admin settings, set once) already covers every
+// product. Cut type, fabric stretch and manual cm measurements still
+// work exactly as before, but live collapsed under «خيارات متقدمة»
+// for whoever wants extra precision; nobody has to measure a
+// garment. Saves through its own admin route; the main edit form
+// never touches these fields.
 
 type Props = {
   productId: string;
@@ -31,6 +34,7 @@ type Props = {
   sizes: string[];
   fitType?: string | null;
   fabricStretch?: string | null;
+  fitDeviation?: string | null;
   garmentMeasurements?: GarmentMeasurement[] | null;
   onSaved?: () => void;
 };
@@ -71,6 +75,7 @@ const FitMeasurementsPanel = ({
   sizes,
   fitType: initialFitType,
   fabricStretch: initialStretch,
+  fitDeviation: initialDeviation,
   garmentMeasurements,
   onSaved,
 }: Props) => {
@@ -103,6 +108,10 @@ const FitMeasurementsPanel = ({
       };
     });
   });
+  const [deviation, setDeviation] = useState<FitDeviation>(
+    cleanFitDeviation(initialDeviation)
+  );
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   // Draft protection: refetches (after saving the main form, which may
   // change the size list) re-sync rows only while the admin has not
@@ -182,6 +191,7 @@ const FitMeasurementsPanel = ({
       await axios.put(`/api/admin/products/${productId}/fit`, {
         fitType,
         fabricStretch: stretch,
+        deviation,
         measurements: rows.map((row) => ({
           size: row.size,
           chestCm: row.chestCm ? Number(row.chestCm) : null,
@@ -191,14 +201,14 @@ const FitMeasurementsPanel = ({
       });
       toast.success(
         filledCount > 0
-          ? "اتحفظت قياسات القطعة — الترشيح هيبقى على قياساتها الحقيقية"
-          : "اتحفظ نوع القصّة — من غير قياسات الترشيح هيبقى تقريبي"
+          ? "اتحفظ — الترشيح هيبقى على قياسات القطعة الحقيقية"
+          : "اتحفظ — الترشيح هيشتغل بمعايرة مقاسات البراند"
       );
       dirtyRef.current = false;
       onSaved?.();
     } catch (error: any) {
       toast.error(
-        error?.response?.data?.error ?? "حدث خطأ أثناء حفظ قياسات القطعة"
+        error?.response?.data?.error ?? "حدث خطأ أثناء الحفظ"
       );
     } finally {
       setSaving(false);
@@ -209,14 +219,67 @@ const FitMeasurementsPanel = ({
     <section className="mt-8 w-full max-w-3xl border-2 border-ink bg-paper p-4 shadow-hard sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-black">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
-        مقاسك مضمون — قياسات القطعة
+        مقاسك مضمون
       </h2>
-      <p className="mt-2 text-sm font-semibold text-neutral-600">
-        القياسات دي هي اللي بنرشّح بيها المقاس للعميلة. كل ما كانت حقيقية
-        ومقاسة بالمازورة، كل ما الترشيح بقى أدق وقلّت الاستبدالات. من
-        غيرها الترشيح بيبقى على جدول عام وبثقة أقل — وهنقول كده للعميلة
-        بصراحة.
+      <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600">
+        الموقع بيقول للعميلة مقاسها من طولها ووزنها، على أساس معايرة
+        مقاسات البراند اللي ظبطتها مرة واحدة في الإعدادات. هنا سؤال واحد
+        بس عن الموديل ده:
       </p>
+
+      {/* The one simple question */}
+      <h3 className="mt-5 font-black">تلبيس الموديل ده؟</h3>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {(Object.keys(FIT_DEVIATION_LABELS) as FitDeviation[]).map(
+          (value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={deviation === value}
+              onClick={() => { dirtyRef.current = true; setDeviation(value); }}
+              className={`border-2 border-ink px-2 py-3 text-sm font-black transition sm:text-base ${
+                deviation === value
+                  ? "bg-ink text-paper shadow-hard"
+                  : "bg-white text-neutral-600 hover:bg-paper"
+              }`}
+            >
+              {FIT_DEVIATION_LABELS[value]}
+            </button>
+          )
+        )}
+      </div>
+      <p className="mt-2 text-sm font-semibold text-neutral-600">
+        {deviation === "small"
+          ? "يعني الموديل ده أصغر من مقاساتك المعتادة — الموقع هيطلّع العميلة مقاس أكبر."
+          : deviation === "large"
+            ? "يعني الموديل ده أوسع من مقاساتك المعتادة — الموقع هينزّل العميلة مقاس."
+            : "يعني الموديل ده زي باقي مقاسات البراند بالظبط — وده الاختيار المعتاد."}
+      </p>
+
+      {/* Advanced: cut / stretch / manual measurements, collapsed */}
+      <button
+        type="button"
+        aria-expanded={advancedOpen}
+        onClick={() => setAdvancedOpen((value) => !value)}
+        className="mt-6 flex w-full items-center justify-between border-2 border-ink bg-white px-4 py-3 text-start font-black"
+      >
+        <span>
+          خيارات متقدمة — قياسات القطعة بالمازورة
+          {filledCount > 0 ? ` (متعبّي ${filledCount} مقاس)` : " (اختياري)"}
+        </span>
+        <ChevronDown
+          size={20}
+          aria-hidden
+          className={`shrink-0 transition ${advancedOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {advancedOpen ? (
+        <div>
+          <p className="mt-3 text-sm font-semibold leading-relaxed text-neutral-600">
+            لو عايز دقة زيادة لموديل معين، قيس القطعة بالمازورة واكتب
+            قياساتها هنا — الترشيح هيبقى عليها هي بدل المعايرة. لو
+            مش عايز، سيبها فاضية خالص والمعايرة هتشتغل لوحدها.
+          </p>
 
       {/* Cut type — visual picker */}
       <h3 className="mt-5 font-black">نوع القصّة</h3>
@@ -327,6 +390,9 @@ const FitMeasurementsPanel = ({
         </div>
       )}
 
+        </div>
+      ) : null}
+
       <Button
         type="button"
         disabled={saving}
@@ -339,7 +405,7 @@ const FitMeasurementsPanel = ({
             جاري الحفظ…
           </>
         ) : (
-          "حفظ قياسات القطعة"
+          "حفظ"
         )}
       </Button>
     </section>

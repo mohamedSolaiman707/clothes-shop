@@ -116,6 +116,14 @@ export interface Product {
    *  (flat chest/waist width + length, cm). Null/absent/empty = none
    *  entered — the fit engine falls back honestly at lower confidence. */
   garmentMeasurements?: import("@/lib/fit-engine").GarmentMeasurement[] | null;
+  /** Fit-simple: "small" | "true" | "large" (null/absent = true). */
+  fitDeviation?: string | null;
+  /** Fit-simple: brand weight calibration, attached by product-detail
+   *  reads only (null/absent = admin has not calibrated yet). */
+  fitCalibration?: import("@/lib/fit-engine").BrandCalibrationEntry[] | null;
+  /** Fit-simple: learned bias from real reviews/exchanges, attached
+   *  by product-detail reads only. direction null = not enough data. */
+  fitBias?: import("@/lib/fit-engine").FitBias | null;
   /** Reviews phase: approved-review summary, attached by list reads.
    *  Absent/null = no approved reviews yet — cards show NO stars. */
   ratingSummary?: { average: number; count: number; score: number } | null;

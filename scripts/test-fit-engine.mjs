@@ -355,5 +355,114 @@ console.log("excel import fit columns");
   );
 }
 
+
+// ---- Fit-simple: brand calibration / deviation / gating / bias ----
+{
+  const CAL = fit.DEFAULT_BRAND_CALIBRATION;
+  const hw = (heightCm, weightKg, extra = {}) => ({
+    mode: "height_weight", heightCm, weightKg, preference: "exact", ...extra,
+  });
+  const garment = (extra = {}) => ({
+    sizes: ["S", "M", "L", "XL", "XXL"], calibration: CAL, ...extra,
+  });
+
+  const basic = fit.recommendSize(hw(165, 70), garment());
+  check("calibration: 165/70 -> L", basic.size === "L", JSON.stringify(basic));
+  check("calibration: source + honest basis",
+    basic.source === "calibration" && basic.basisNote.includes("معايرة"));
+  check("calibration: confidence below garment-measurement cap",
+    basic.confidence <= 82, String(basic.confidence));
+
+  const between = fit.recommendSize(hw(165, 63), garment());
+  check("gating: near ceiling -> between sizes, larger recommended",
+    between.betweenSizes === true && between.size === "L" &&
+      between.alternativeSize === "M",
+    JSON.stringify(between));
+  check("gating: between-sizes confidence honestly lower",
+    between.confidence < basic.confidence, String(between.confidence));
+  check("gating: exchange note shown", between.reason.includes("الاستبدال سهل"));
+
+  const smallDev = fit.recommendSize(hw(165, 70), garment({ deviation: "small" }));
+  check("deviation small -> one size up (XL)", smallDev.size === "XL", JSON.stringify(smallDev));
+  const largeDev = fit.recommendSize(hw(165, 68), garment({ deviation: "large" }));
+  check("deviation large -> one size down (M)", largeDev.size === "M", JSON.stringify(largeDev));
+
+  const bias = fit.computeFitBias({ reviewSmall: 3, exchangeUp: 2 });
+  check("bias: 5 small signals -> runs small",
+    bias.direction === "small" && bias.signals === 5, JSON.stringify(bias));
+  check("bias: below threshold -> no call",
+    fit.computeFitBias({ reviewSmall: 4 }).direction === null);
+  check("bias: split signals -> no call",
+    fit.computeFitBias({ reviewSmall: 3, reviewLarge: 3 }).direction === null);
+  const biased = fit.recommendSize(hw(165, 72), garment({ bias }));
+  const unbiased = fit.recommendSize(hw(165, 72), garment());
+  check("bias adjusts recommendation up + honest note",
+    unbiased.size === "L" && biased.size === "XL" &&
+      typeof biased.biasNote === "string" && biased.biasNote.includes("تلبيسه صغير"),
+    JSON.stringify({ biased, unbiased }));
+  check("no bias data -> no bias note", !unbiased.biasNote);
+
+  const circ = fit.recommendSize(hw(165, 70, { chestCircCm: 110 }), garment());
+  check("real chest circumference shifts size + raises confidence basis",
+    circ.size === "XL" && circ.confidence > basic.confidence,
+    JSON.stringify(circ));
+  check("circumference validation rejects nonsense",
+    !fit.validateFitProfile(hw(165, 70, { chestCircCm: 200 })).ok);
+  check("circumference optional + saved in profile",
+    fit.validateFitProfile(hw(165, 70, { chestCircCm: 92 })).profile.chestCircCm === 92);
+
+  const beyond = fit.recommendSize(hw(165, 120), garment());
+  check("beyond largest ceiling -> largest size, low confidence, plain words",
+    beyond.size === "XXL" && beyond.confidence <= 50 &&
+      beyond.reason.includes("أكبر مقاس"),
+    JSON.stringify(beyond));
+
+  const ml = fit.recommendSize(hw(165, 66), {
+    sizes: ["ML", "XL", "XXL"], calibration: CAL,
+  });
+  check("ML label calibrated as M/L midpoint", ml.size === "ML", JSON.stringify(ml));
+
+  const tall = fit.recommendSize(hw(180, 80), garment());
+  const short = fit.recommendSize(hw(160, 80), garment());
+  check("same weight: taller fits smaller size than shorter",
+    tall.size === "L" && short.size === "XXL",
+    JSON.stringify({ tall, short }));
+
+  const measured = fit.recommendSize(hw(165, 70), garment({
+    measurements: [
+      { size: "S", chestCm: 47 }, { size: "M", chestCm: 50 },
+      { size: "L", chestCm: 53 }, { size: "XL", chestCm: 57 },
+      { size: "XXL", chestCm: 60 },
+    ],
+  }));
+  check("garment measurements still beat calibration",
+    measured.source === "garment", JSON.stringify(measured));
+
+  const usualDev = fit.recommendSize(
+    { mode: "usual_size", usualSize: "M", usualFit: "exact", preference: "exact" },
+    garment({ deviation: "small" })
+  );
+  check("usual-size path: small deviation shifts up",
+    usualDev.size === "L" && usualDev.source === "calibration",
+    JSON.stringify(usualDev));
+
+  check("calibration validation: weights must rise with size",
+    !fit.validateBrandCalibration([
+      { size: "M", maxWeightKg: 75 }, { size: "L", maxWeightKg: 65 },
+    ]).ok);
+  check("calibration validation: cleared rows dropped",
+    fit.validateBrandCalibration([
+      { size: "M", maxWeightKg: 65 }, { size: "L", maxWeightKg: null },
+    ]).calibration.length === 1);
+  check("calibration read from stored JSON string",
+    fit.cleanBrandCalibration(JSON.stringify(CAL)).length === CAL.length);
+  check("calibration ceiling: numeric 42 maps to L",
+    fit.calibrationCeilingKg("42", CAL) === 75);
+  check("garment fit input carries deviation",
+    fit.validateGarmentFitInput({ deviation: "small", measurements: [] }).deviation === "small");
+  check("garment fit input rejects bad deviation",
+    !fit.validateGarmentFitInput({ deviation: "banana", measurements: [] }).ok);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
