@@ -48,6 +48,10 @@ const AiModelPanel = ({ productId, imageURLs, images, onApproved }: Props) => {
     [imageURLs, images]
   );
   const [configured, setConfigured] = useState<boolean | null>(null);
+  // Paid-panel gate (default OFF): panel stays hidden until the
+  // admin enables it in settings. null = not loaded yet (hidden,
+  // so it never flashes before the gate answer arrives).
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string>(gallery[0]?.url ?? "");
   const [sourceData, setSourceData] = useState<string>("");
   const [sourcePreview, setSourcePreview] = useState<string>("");
@@ -61,8 +65,14 @@ const AiModelPanel = ({ productId, imageURLs, images, onApproved }: Props) => {
   useEffect(() => {
     axios
       .get("/api/admin/ai-model/config")
-      .then((res) => setConfigured(Boolean(res.data?.configured)))
-      .catch(() => setConfigured(false));
+      .then((res) => {
+        setConfigured(Boolean(res.data?.configured));
+        setEnabled(res.data?.enabled === true);
+      })
+      .catch(() => {
+        setConfigured(false);
+        setEnabled(false);
+      });
   }, []);
 
   const sourceColor =
@@ -229,6 +239,8 @@ const AiModelPanel = ({ productId, imageURLs, images, onApproved }: Props) => {
     `border-2 border-ink px-3 py-1.5 text-sm font-bold transition ${
       active ? "bg-brand text-white" : "bg-white text-ink hover:bg-paper"
     }`;
+
+  if (enabled !== true) return null;
 
   return (
     <section className="mt-8 w-full max-w-3xl border-2 border-ink bg-paper p-4 shadow-hard sm:p-6">

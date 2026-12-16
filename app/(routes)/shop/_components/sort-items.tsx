@@ -23,8 +23,26 @@ const SortItemsInner = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const sortParam = searchParams.get("sort") ?? "";
+  // URL is the source of truth; an unknown sort value (hand-edited
+  // link) falls back to the default instead of a blank select.
+  const KNOWN_SORTS = [
+    "",
+    "best-selling",
+    "top-rated",
+    "latest-arrivals",
+    "price-low-to-high",
+    "price-high-to-low",
+  ];
+  const rawSort = searchParams.get("sort") ?? "";
+  const sortParam = KNOWN_SORTS.includes(rawSort) ? rawSort : "";
   const ratingActive = searchParams.get("rating") === "4";
+  const hasAnyFilter = Boolean(
+    sortParam ||
+      ratingActive ||
+      searchParams.get("price") ||
+      searchParams.get("size") ||
+      searchParams.get("q")
+  );
   const [selectedSort, setSelectedSort] = useState<string>(sortParam);
 
   // Keep the select in sync when the URL changes around us (back
@@ -70,12 +88,24 @@ const SortItemsInner = () => {
       >
         ★ 4 نجوم فأعلى
       </button>
+      {hasAnyFilter && (
+        <button
+          type="button"
+          onClick={() => router.replace(pathName)}
+          className="border-2 border-ink bg-white px-3 py-1.5 text-sm font-black shadow-hard transition hover:bg-paper"
+        >
+          مسح كل الفلاتر
+        </button>
+      )}
       <div className="flex items-center ms-auto">
-        <p className="font-black text-sm">ترتيب حسب</p>
+        <label htmlFor="shop-sort" className="font-black text-sm">
+          ترتيب حسب
+        </label>
         <select
-          className="ms-2 border-2 border-ink bg-white p-1.5 text-sm font-bold"
+          className="ms-2 min-h-11 border-2 border-ink bg-white p-1.5 text-sm font-bold"
           name="sorting"
-          id=""
+          id="shop-sort"
+          aria-label="ترتيب المنتجات"
           value={selectedSort}
           onChange={(e) => handleSortChange(e.target.value)}
         >

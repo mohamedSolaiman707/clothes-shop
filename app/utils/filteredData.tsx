@@ -1,7 +1,9 @@
 import { Product } from "@/types";
 import { compareByRating, passesRatingFilter } from "@/lib/reviews";
 import { compareByBestSelling } from "@/lib/best-selling";
-import { smartSearch, isSoldOut } from "@/lib/smart-search";
+import { smartSearch } from "@/lib/smart-search";
+import { partitionSoldOutLast } from "@/lib/hardening";
+import { priceDisplay } from "@/lib/variants";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -19,11 +21,10 @@ export const productAvailableInSize = (
 };
 
 const filteredData = (params: any, data: Product[]) => {
-  const getPriceForSorting = (product: Product) => {
-    return product.finalPrice && product.finalPrice > 0
-      ? product.finalPrice
-      : product.price;
-  };
+  // Card price = min in-stock variant price (lib/variants), so sort
+  // and the price filter agree with what the card actually shows.
+  const getPriceForSorting = (product: Product) =>
+    priceDisplay(product).price;
 
   // Quick-fixes phase: filters compose — sort, price, size, and search
   // all apply together instead of the first one winning.
@@ -70,13 +71,9 @@ const filteredData = (params: any, data: Product[]) => {
   }
 
   if (params.price) {
-    result = result.filter((product: Product) => {
-      if (product.finalPrice && product.finalPrice > 0) {
-        return +product.finalPrice <= +params.price;
-      } else {
-        return +product.price <= +params.price;
-      }
-    });
+    result = result.filter(
+      (product: Product) => getPriceForSorting(product) <= +params.price
+    );
   }
 
   if (params.size) {
@@ -98,10 +95,11 @@ const filteredData = (params: any, data: Product[]) => {
       result = results;
     }
     // Sold-out always below in-stock, even under an explicit sort.
-    result = [
-      ...result.filter((product) => !isSoldOut(product as any)),
-      ...result.filter((product) => isSoldOut(product as any)),
-    ];
+    result = partitionSoldOutLast(result);
+  } else if (!params.sort || params.sort === "best-selling") {
+    // Default + best-sellers: buyable first, sold-out last (stable).
+    // Explicit price/latest/top-rated sorts keep their pure order.
+    result = partitionSoldOutLast(result);
   }
 
   return result;

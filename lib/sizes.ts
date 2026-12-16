@@ -71,6 +71,9 @@ export function sizeSortKey(name: string): [number, number, string] {
   if (letterRank !== -1) return [0, letterRank, key];
   const numeric = Number(key.replace(",", "."));
   if (key !== "" && Number.isFinite(numeric)) return [1, numeric, key];
+  // Explicit markers ("eu 42", "w32") sort by their number too.
+  const marked = key.match(/^(?:eu|w)[\s-]?(\d+(?:\.\d+)?)$/);
+  if (marked) return [1, Number(marked[1]), key];
   return [2, 0, key];
 }
 
@@ -141,4 +144,70 @@ export function countDuplicateSizes(sizes: SizeLike[]): number {
     (total, group) => total + group.duplicates.length,
     0
   );
+}
+
+export type SizeGroupKey = "letter" | "waist" | "eu" | "other";
+
+export interface SizeGroup {
+  key: SizeGroupKey;
+  /** Arabic heading shown above the group in the shop filter. */
+  label: string;
+  sizes: string[];
+}
+
+const SIZE_GROUP_LABELS: Record<SizeGroupKey, string> = {
+  letter: "مقاسات حرفية",
+  waist: "مقاس الخصر",
+  eu: "مقاسات أوروبية (EU)",
+  other: "مقاسات أخرى",
+};
+
+/**
+ * Which filter group a size belongs to. Explicit markers win
+ * ("EU 42", "42 EU", "W32"); bare numbers use the store's convention:
+ * 26–34 are waist inches (jeans), 35+ are EU clothing/shoe sizes
+ * (38/40/42…). A bare number cannot be told apart with certainty —
+ * this is the least surprising split for an Egyptian clothing store,
+ * and admins can force a group with the explicit marker.
+ */
+export function sizeGroupKey(name: string): SizeGroupKey {
+  const raw = cleanSizeName(name);
+  const key = normalizeSizeName(raw);
+  if (LETTER_SIZE_ORDER.includes(key)) return "letter";
+  if (/^eu[\s-]?\d/i.test(raw) || /\d\s*eu$/i.test(raw)) return "eu";
+  if (/^w[\s-]?\d/i.test(raw)) return "waist";
+  const numeric = Number(key.replace(",", "."));
+  if (key !== "" && Number.isFinite(numeric)) {
+    return numeric <= 34 ? "waist" : "eu";
+  }
+  return "other";
+}
+
+/**
+ * Group size names for the shop filter: letter / waist / EU / other,
+ * each group in logical wearing order, empty groups omitted.
+ * Duplicates (normalized) collapse to the first display form.
+ */
+export function groupSizeNames(sizes: string[]): SizeGroup[] {
+  const seen = new Set<string>();
+  const byGroup = new Map<SizeGroupKey, string[]>();
+  for (const size of sizes) {
+    const display = cleanSizeName(size);
+    if (!display) continue;
+    const dedupeKey = normalizeSizeName(display);
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    const group = sizeGroupKey(display);
+    const list = byGroup.get(group) ?? [];
+    list.push(display);
+    byGroup.set(group, list);
+  }
+  const order: SizeGroupKey[] = ["letter", "waist", "eu", "other"];
+  return order
+    .filter((key) => (byGroup.get(key)?.length ?? 0) > 0)
+    .map((key) => ({
+      key,
+      label: SIZE_GROUP_LABELS[key],
+      sizes: (byGroup.get(key) ?? []).sort(compareSizeNames),
+    }));
 }

@@ -28,6 +28,10 @@ import type { FitCounts } from "@/lib/reviews";
 
 export interface FitFinderCardProps {
   garment: GarmentFitData;
+  /** Kids product (category/name) — only then the kids tab shows. */
+  isKids?: boolean;
+  /** Clear the «مقاسك ✓» badge when the recommendation goes stale. */
+  onClearRecommendation?: () => void;
   /** Real approved-review fit counts; null/empty = hidden entirely. */
   fitCounts?: FitCounts | null;
   /** Called with the recommended (or alternative-picked) size label. */
@@ -38,6 +42,8 @@ export default function FitFinderCard({
   garment,
   fitCounts,
   onRecommend,
+  isKids = false,
+  onClearRecommendation,
 }: FitFinderCardProps) {
   const { isLoaded, isSignedIn, user } = useUser();
   const storedProfile = useFitProfile((state) => state.profile);
@@ -47,6 +53,15 @@ export default function FitFinderCard({
   const [sessionProfile, setSessionProfile] = useState<FitProfile | null>(
     null
   );
+  // Stale-recommendation guard: once the shopper starts changing the
+  // form (or submits something invalid), the old recommendation is
+  // hidden and its size badge cleared until they recalculate — a
+  // stale «مقاسك» next to edited inputs is worse than none.
+  const [recommendationStale, setRecommendationStale] = useState(false);
+  const markStale = () => {
+    setRecommendationStale(true);
+    onClearRecommendation?.();
+  };
 
   useEffect(() => setMounted(true), []);
 
@@ -60,12 +75,16 @@ export default function FitFinderCard({
   const calibrationKey = JSON.stringify(garment.calibration ?? null);
   const biasKey = JSON.stringify(garment.bias ?? null);
   const recommendation = useMemo(
-    () => (profile ? recommendSize(profile, garment) : null),
+    () =>
+      profile && !recommendationStale
+        ? recommendSize(profile, garment)
+        : null,
     // garment identity changes per render in the parent; sizesKey +
     // the measurement fields are the real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       profile,
+      recommendationStale,
       sizesKey,
       garment.fitType,
       garment.fabricStretch,
@@ -95,6 +114,8 @@ export default function FitFinderCard({
   if (garment.sizes.length === 0) return null;
 
   const handleSubmit = async (next: FitProfile, save: boolean) => {
+    setRecommendationStale(false);
+    appliedFor.current = "";
     setSessionProfile(next);
     setEditing(false);
     setExpanded(false);
@@ -116,6 +137,7 @@ export default function FitFinderCard({
   };
 
   const handleDelete = async () => {
+    markStale();
     setSessionProfile(null);
     setEditing(false);
     try {
@@ -221,7 +243,7 @@ export default function FitFinderCard({
               <button
                 type="button"
                 onClick={() => onRecommend(recommendation.alternativeSize!)}
-                className="font-black text-brand underline decoration-2 underline-offset-4"
+                className="font-black text-brand-dark underline decoration-2 underline-offset-4"
               >
                 مقاس {recommendation.alternativeSize}
               </button>
@@ -247,7 +269,7 @@ export default function FitFinderCard({
                   setExpanded(true);
                   setEditing(true);
                 }}
-                className="inline-flex items-center gap-1 font-black text-brand underline decoration-2 underline-offset-4"
+                className="inline-flex items-center gap-1 font-black text-brand-dark underline decoration-2 underline-offset-4"
               >
                 <Pencil size={14} aria-hidden />
                 تعديل البيانات
@@ -273,6 +295,8 @@ export default function FitFinderCard({
             sizeOptions={garment.sizes}
             submitLabel="حساب المقاس"
             showSaveToggle
+            showKidsTab={isKids}
+            onFormChange={markStale}
             onSubmit={handleSubmit}
           />
           <p className="mt-3 text-xs font-semibold text-neutral-500">

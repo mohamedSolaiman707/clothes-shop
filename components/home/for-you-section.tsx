@@ -15,7 +15,15 @@ import type { Product } from "@/types";
 // Cold start (no real signal) renders nothing and the homepage is
 // unchanged. Honest label + one-tap clear; no account, no server
 // tracking, no fake personalization.
-const ForYouSection = ({ products }: { products: Product[] }) => {
+const ForYouSection = ({
+  products,
+  excludeProductIds = [],
+}: {
+  products: Product[];
+  /** Products already shown in the rail below («وصل حديثًا») — the
+   *  taste rail never repeats them. */
+  excludeProductIds?: string[];
+}) => {
   const profile = useTasteProfile((state) => state.profile);
   const clearTaste = useTasteProfile((state) => state.clear);
   const fitProfile = useFitProfile((state) => state.profile);
@@ -26,11 +34,14 @@ const ForYouSection = ({ products }: { products: Product[] }) => {
 
   const picks = useMemo(() => {
     if (!mounted || dismissed || !hasEnoughTasteSignal(profile)) return [];
+    const excluded = new Set(excludeProductIds);
     return rankForTaste(products, profile, {
       fitSize: fitProfile?.usualSize ?? null,
-      limit: 8,
-    });
-  }, [mounted, dismissed, products, profile, fitProfile]);
+      limit: 12,
+    })
+      .filter((product) => !excluded.has(product.id))
+      .slice(0, 8);
+  }, [mounted, dismissed, products, profile, fitProfile, excludeProductIds]);
 
   if (picks.length < 2) return null;
 

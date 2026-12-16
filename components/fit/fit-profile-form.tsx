@@ -14,6 +14,7 @@ import {
   type FitProfileMode,
   type UsualFit,
 } from "@/lib/fit-engine";
+import { compareSizeNames } from "@/lib/sizes";
 
 // Fit Engine phase: the shared «مساعد المقاس» form — used by the
 // product-page fit card and by «بياناتي» (/profile). Four paths:
@@ -64,12 +65,19 @@ const inputClass = (hasError?: string) =>
   }`;
 
 const chipClass = (active: boolean) =>
-  `border-2 border-ink px-3 py-2 text-sm font-black transition ${
+  `min-h-11 border-2 border-ink px-3 py-2 text-sm font-black transition ${
     active ? "bg-ink text-paper shadow-hard" : "bg-white hover:bg-paper"
   }`;
 
 export interface FitProfileFormProps {
   initial?: FitProfile | null;
+  /** Kids tab shows ONLY on kids products (default hidden). The
+   *  profile page passes true so a parent can still save/edit a
+   *  kids profile there. */
+  showKidsTab?: boolean;
+  /** Fired on any field change / invalid submit so the parent can
+   *  clear a now-stale recommendation instead of leaving it up. */
+  onFormChange?: () => void;
   /** Product sizes offered as usual-size chips (merged with commons). */
   sizeOptions?: string[];
   submitLabel?: string;
@@ -80,13 +88,20 @@ export interface FitProfileFormProps {
 
 export default function FitProfileForm({
   initial,
+  showKidsTab = false,
+  onFormChange,
   sizeOptions = [],
   submitLabel = "حساب المقاس",
   showSaveToggle = false,
   onSubmit,
 }: FitProfileFormProps) {
   const [mode, setMode] = useState<FitProfileMode>(
-    initial?.mode ?? "height_weight"
+    initial?.mode === "kids" && !showKidsTab
+      ? "height_weight"
+      : initial?.mode ?? "height_weight"
+  );
+  const visibleModes = MODES.filter(
+    (item) => item.key !== "kids" || showKidsTab
   );
   const [heightCm, setHeightCm] = useState(
     initial?.heightCm ? String(initial.heightCm) : ""
@@ -131,7 +146,11 @@ export default function FitProfileForm({
   const initialKey = initial ? JSON.stringify(initial) : "";
   useEffect(() => {
     if (!initial || dirtyRef.current) return;
-    setMode(initial.mode);
+    setMode(
+      initial.mode === "kids" && !showKidsTab
+        ? "height_weight"
+        : initial.mode
+    );
     setHeightCm(initial.heightCm ? String(initial.heightCm) : "");
     setWeightKg(initial.weightKg ? String(initial.weightKg) : "");
     setUsualSize(initial.usualSize ?? "");
@@ -148,7 +167,9 @@ export default function FitProfileForm({
 
   const usualSizeOptions = Array.from(
     new Set([...sizeOptions, ...COMMON_SIZES].map((s) => s.trim()).filter(Boolean))
-  ).slice(0, 16);
+  )
+    .sort(compareSizeNames)
+    .slice(0, 18);
 
   const submit = () => {
     const candidate: Record<string, unknown> = { mode, preference };
@@ -169,6 +190,7 @@ export default function FitProfileForm({
     const checked = validateFitProfile(candidate);
     if (!checked.ok) {
       setErrors(checked.fieldErrors);
+      onFormChange?.();
       return;
     }
     setErrors({});
@@ -183,16 +205,24 @@ export default function FitProfileForm({
     ) : null;
 
   return (
-    <div onChange={() => { dirtyRef.current = true; }} onClick={() => { dirtyRef.current = true; }}>
+    <div
+      onChange={() => {
+        dirtyRef.current = true;
+        onFormChange?.();
+      }}
+      onClick={() => {
+        dirtyRef.current = true;
+      }}
+    >
       {/* Path tabs */}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="طريقة حساب المقاس">
-        {MODES.map((item) => (
+        {visibleModes.map((item) => (
           <button
             key={item.key}
             type="button"
             role="tab"
             aria-selected={mode === item.key}
-            onClick={() => setMode(item.key)}
+            onClick={() => { setMode(item.key); onFormChange?.(); }}
             className={chipClass(mode === item.key)}
           >
             {item.label}
@@ -216,6 +246,9 @@ export default function FitProfileForm({
                 value={heightCm}
                 onChange={(e) => setHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
               />
+              <p className="mt-1 text-xs font-semibold text-neutral-500">
+                من 120 لـ220 سم
+              </p>
               {errorLine(errors.heightCm)}
             </div>
             <div>
@@ -231,6 +264,9 @@ export default function FitProfileForm({
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value.replace(/[^\d.]/g, ""))}
               />
+              <p className="mt-1 text-xs font-semibold text-neutral-500">
+                من 35 لـ220 كيلو
+              </p>
               {errorLine(errors.weightKg)}
             </div>
           </div>
@@ -242,7 +278,7 @@ export default function FitProfileForm({
               type="button"
               aria-expanded={moreAccuracyOpen}
               onClick={() => setMoreAccuracyOpen((value) => !value)}
-              className="text-sm font-black text-brand underline decoration-2 underline-offset-4"
+              className="text-sm font-black text-brand-dark underline decoration-2 underline-offset-4"
             >
               دقة أعلى (اختياري) {moreAccuracyOpen ? "▴" : "▾"}
             </button>
@@ -374,6 +410,9 @@ export default function FitProfileForm({
                 value={ageYears}
                 onChange={(e) => setAgeYears(e.target.value.replace(/[^\d.]/g, ""))}
               />
+              <p className="mt-1 text-xs font-semibold text-neutral-500">
+                من سنة لـ16 سنة
+              </p>
               {errorLine(errors.ageYears)}
             </div>
             <div>
@@ -389,6 +428,9 @@ export default function FitProfileForm({
                 value={kidHeightCm}
                 onChange={(e) => setKidHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
               />
+              <p className="mt-1 text-xs font-semibold text-neutral-500">
+                من 70 لـ185 سم
+              </p>
               {errorLine(errors.kidHeightCm)}
             </div>
           </div>

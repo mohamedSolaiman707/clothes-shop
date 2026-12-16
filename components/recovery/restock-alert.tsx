@@ -76,7 +76,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 flex items-center gap-1.5 text-sm font-black text-brand underline decoration-2 underline-offset-4 hover:text-ink"
+        className="mt-3 flex items-center gap-1.5 text-sm font-black text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
       >
         <BellRing size={17} strokeWidth={2.6} aria-hidden />
         المقاس خلص؟ تنبيه عند الرجوع

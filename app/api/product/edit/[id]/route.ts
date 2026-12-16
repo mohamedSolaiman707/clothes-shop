@@ -58,9 +58,15 @@ export async function GET(
       },
     });
 
+    if (!product) {
+      return NextResponse.json(
+        { error: "المنتج غير موجود" },
+        { status: 404 }
+      );
+    }
     return NextResponse.json(product);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting product", status: 500 });
+    return NextResponse.json({ error: "Error getting product" }, { status: 500 });
   }
 }
 
@@ -389,6 +395,6 @@ export async function PUT(
 
     return NextResponse.json({ product, msg: "Successful edit product" });
   } catch (error) {
-    return NextResponse.json({ error: "Error updating task", status: 500 });
+    return NextResponse.json({ error: "Error updating task" }, { status: 500 });
   }
 }

@@ -25,6 +25,6 @@ export async function GET(
     return NextResponse.json(sizeData);
   } catch (error) {
     console.error("Error fetching sizes for category:", error);
-    return NextResponse.json({ error: "Internal Server Error" });
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

@@ -203,23 +203,6 @@ const MobileDrawerInner = () => {
               تتبع طلبك
             </span>
           </Link>
-          {isAdmin ? (
-            <Link
-              href="/admin"
-              onClick={onClose}
-              className="border-b border-paper/10 py-2.5"
-            >
-              <span
-                className={`text-xl font-black text-paper transition hover:text-brand ${
-                  isRouteActive("/admin")
-                    ? "underline decoration-brand decoration-[3px] underline-offset-4"
-                    : ""
-                }`}
-              >
-                لوحة التحكم
-              </span>
-            </Link>
-          ) : null}
         </nav>
 
         {categories.length > 0 ? (
@@ -277,6 +260,16 @@ const MobileDrawerInner = () => {
                 <span>بياناتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
               </Link>
+              {isAdmin ? (
+                <Link
+                  href="/admin"
+                  onClick={onClose}
+                  className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+                >
+                  <span>لوحة التحكم</span>
+                  <ChevronLeft className="h-4 w-4 text-brand" />
+                </Link>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 pt-0.5">

@@ -20,6 +20,7 @@ import { formatPrice } from "@/lib/format";
 import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
 import { colorHex } from "@/lib/color-map";
 import { DEFAULT_COLOR, colorOptionsFor, effectivePrice } from "@/lib/variants";
+import { compareSizeNames } from "@/lib/sizes";
 import type { Product, ProductVariant } from "@/types";
 
 export interface LookSelection {
@@ -42,7 +43,7 @@ export function lookSizeLabels(product: Product): string[] {
           .map((v) => (v.size?.name ?? "").trim())
           .filter(Boolean)
       )
-    );
+    ).sort(compareSizeNames);
   }
   return Array.from(
     new Set(
@@ -50,7 +51,7 @@ export function lookSizeLabels(product: Product): string[] {
         .map((s) => (s.name ?? "").trim())
         .filter(Boolean)
     )
-  );
+  ).sort(compareSizeNames);
 }
 
 /**
@@ -180,6 +181,8 @@ type Props = {
   onChange: (selection: LookSelection) => void;
   /** Include/exclude checkbox (look module); omit in the cart. */
   included?: boolean;
+  /** Checkbox disabled until the hero size is chosen (look module). */
+  includedDisabled?: boolean;
   onToggleIncluded?: (included: boolean) => void;
   badge?: string;
 };
@@ -190,6 +193,7 @@ export default function LookItemPicker({
   recommendedSize,
   onChange,
   included,
+  includedDisabled = false,
   onToggleIncluded,
   badge,
 }: Props) {
@@ -208,7 +212,7 @@ export default function LookItemPicker({
     imageUrlForColor(product, selection?.color)
   );
   const scarcity = lowStockNote(selection?.stock);
-  const dimmed = included === false;
+  const dimmed = onToggleIncluded ? included !== true : false;
 
   const pickColor = (color: string) => {
     // Keep the size when the new color offers it in stock, else fall
@@ -242,10 +246,11 @@ export default function LookItemPicker({
       {onToggleIncluded ? (
         <input
           type="checkbox"
-          checked={included !== false}
+          checked={included === true}
+          disabled={includedDisabled}
           onChange={(e) => onToggleIncluded(e.target.checked)}
           aria-label={`ضمّن ${product.title} في اللوك`}
-          className="mt-1 h-5 w-5 shrink-0 accent-[#FF4D00]"
+          className="mt-1 h-6 w-6 shrink-0 accent-[#B23A00] disabled:cursor-not-allowed disabled:opacity-40"
         />
       ) : null}
       <Link
@@ -272,11 +277,11 @@ export default function LookItemPicker({
         ) : null}
         <Link
           href={`/product/${product.id}`}
-          className="block truncate text-sm font-black hover:text-brand"
+          className="block truncate text-sm font-black hover:text-brand-dark"
         >
           {product.title}
         </Link>
-        <p className="mt-0.5 text-base font-black text-brand">
+        <p className="mt-0.5 text-base font-black text-brand-dark">
           {formatPrice(selection?.price ?? effectivePrice(product))}
         </p>
         {scarcity ? (
@@ -293,7 +298,7 @@ export default function LookItemPicker({
                 aria-label={`لون ${color}`}
                 aria-pressed={selection?.color === color}
                 title={color}
-                className={`h-7 w-7 border-2 ${
+                className={`h-9 w-9 border-2 ${
                   selection?.color === color
                     ? "border-brand ring-2 ring-brand/40"
                     : "border-ink/30"
@@ -328,7 +333,7 @@ export default function LookItemPicker({
                   disabled={soldOut}
                   onClick={() => pickSize(sizeName)}
                   aria-pressed={active}
-                  className={`min-h-9 border-2 px-2.5 text-sm font-black transition ${
+                  className={`min-h-11 min-w-11 border-2 px-3 text-sm font-black transition ${
                     active
                       ? "border-ink bg-ink text-paper"
                       : "border-ink/30 bg-white text-ink hover:border-ink"
@@ -336,7 +341,7 @@ export default function LookItemPicker({
                 >
                   {sizeName}
                   {recommendedSize === sizeName ? (
-                    <span className="mr-1 text-[11px] text-brand">مقاسك ✓</span>
+                    <span className="mr-1 text-[11px] font-black text-brand-dark">مقاسك ✓</span>
                   ) : null}
                 </button>
               );

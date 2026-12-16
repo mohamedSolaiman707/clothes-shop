@@ -1,6 +1,7 @@
 import { UserProfile } from "@clerk/nextjs";
 
 import FitCalibrationPanel from "./_components/fit-calibration-panel";
+import AiPanelToggle from "./_components/ai-panel-toggle";
 
 const SettingsPage = () => {
   return (
@@ -8,6 +9,7 @@ const SettingsPage = () => {
       {/* Fit-simple: brand size calibration first — it powers the
           storefront size recommendation for every product. */}
       <FitCalibrationPanel />
+      <AiPanelToggle />
       <UserProfile />
     </div>
   );

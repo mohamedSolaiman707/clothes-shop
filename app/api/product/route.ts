@@ -152,7 +152,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ msg: "Successful create product", product });
   } catch (error) {
-    return NextResponse.json({ error: "Error uploading file" });
+    return NextResponse.json({ error: "Error uploading file" }, { status: 500 });
   }
 }
 
@@ -240,6 +240,6 @@ export async function GET(req: Request) {
     });
     return NextResponse.json(tasks);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting products", status: 500 });
+    return NextResponse.json({ error: "Error getting products" }, { status: 500 });
   }
 }

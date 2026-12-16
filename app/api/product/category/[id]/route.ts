@@ -25,6 +25,6 @@ export async function GET(
 
     return NextResponse.json(product);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting product", status: 500 });
+    return NextResponse.json({ error: "Error getting product" }, { status: 500 });
   }
 }

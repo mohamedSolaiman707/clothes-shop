@@ -259,3 +259,111 @@ export function planVariantDiff(
 export function escapeCsvFormula(text: string): string {
   return /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
 }
+
+// ---------------------------------------------------------------------
+// Group B (UX/frontend honesty): sold-out partitioning, homepage rail
+// dedupe, AI-panel gate, real empty-search suggestions.
+// ---------------------------------------------------------------------
+
+/** StoreSetting key gating the PAID FASHN AI panel. Default OFF: the
+ *  panel (and generation) stay hidden/blocked until the admin turns
+ *  it on knowingly in settings — paid credits are never one stray
+ *  click away. */
+export const AI_MODEL_PANEL_KEY = "ai_model_panel_enabled";
+
+/** Only an explicit stored "true"/"1" enables the paid panel. */
+export function parseAiModelPanelEnabled(value: unknown): boolean {
+  return value === true || value === "true" || value === "1";
+}
+
+export interface StockLikeProduct {
+  id: string;
+  variants?: { stock?: number | null }[] | null;
+}
+
+/** Sold out everywhere (legacy no-variant products count as available,
+ *  matching lib/smart-search isSoldOut). */
+export function isSoldOutEverywhere(product: StockLikeProduct): boolean {
+  const variants = product.variants ?? [];
+  return variants.length > 0 && variants.every((v) => (v.stock ?? 0) <= 0);
+}
+
+/**
+ * Stable partition: in-stock products first (original order kept),
+ * sold-out last. Used by shop default sort, best-sellers and homepage
+ * rails so a sold-out piece never leads a list a shopper can buy from.
+ */
+export function partitionSoldOutLast<T extends StockLikeProduct>(
+  products: T[]
+): T[] {
+  return [
+    ...products.filter((p) => !isSoldOutEverywhere(p)),
+    ...products.filter((p) => isSoldOutEverywhere(p)),
+  ];
+}
+
+/**
+ * Homepage repeat-rail rule: a rail that repeats products already
+ * shown above it only earns its place when it still brings at least
+ * 4 DISTINCT new products AND is not mostly overlap (>50% repeats).
+ * Small catalogs therefore show each product once instead of the
+ * same grid three times under different headings.
+ */
+export function shouldShowRepeatRail(
+  candidateIds: string[],
+  alreadyShownIds: Iterable<string>
+): boolean {
+  const shown = new Set(alreadyShownIds);
+  const distinct = Array.from(new Set(candidateIds));
+  if (distinct.length === 0) return false;
+  const fresh = distinct.filter((id) => !shown.has(id));
+  if (fresh.length < 4) return false;
+  const overlap = distinct.length - fresh.length;
+  return overlap <= distinct.length / 2;
+}
+
+/** The fresh (not-yet-shown) products of a rail, order preserved. */
+export function freshRailProducts<T extends { id: string }>(
+  candidate: T[],
+  alreadyShownIds: Iterable<string>
+): T[] {
+  const shown = new Set(alreadyShownIds);
+  const seen = new Set<string>();
+  return candidate.filter((p) => {
+    if (shown.has(p.id) || seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+}
+
+/**
+ * Empty-search suggestions: ONLY categories that really exist in the
+ * catalog (never a hardcoded garment list the store may not sell),
+ * ranked by how many in-stock products they hold. Empty catalog →
+ * no suggestions, just the clear-search action.
+ */
+export function realCategorySuggestions(
+  products: Array<
+    StockLikeProduct & { category?: string | null }
+  >,
+  limit = 5
+): string[] {
+  const counts = new Map<string, { total: number; inStock: number }>();
+  for (const product of products) {
+    const category = (product.category ?? "").trim();
+    if (!category) continue;
+    const entry = counts.get(category) ?? { total: 0, inStock: 0 };
+    entry.total += 1;
+    if (!isSoldOutEverywhere(product)) entry.inStock += 1;
+    counts.set(category, entry);
+  }
+  return Array.from(counts.entries())
+    .sort(
+      (a, b) =>
+        b[1].inStock - a[1].inStock ||
+        b[1].total - a[1].total ||
+        a[0].localeCompare(b[0])
+    )
+    .slice(0, Math.max(0, limit))
+    .map(([category]) => category);
+}

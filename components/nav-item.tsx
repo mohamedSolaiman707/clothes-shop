@@ -1,5 +1,4 @@
 "use client";
-import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import React, { Suspense } from "react";
@@ -38,23 +37,20 @@ const routes: Route[] = [
     href: route.href,
     sort: route.sort,
   })),
-  { label: "لوحة التحكم", href: "/admin" },
+  // Hardening (Group B): NO admin link in the customer nav — it
+  // lives in the account area only (navbar / mobile drawer account
+  // section), and only for admins.
 ];
 
 const NavLinks = ({
   pathname,
   sortParam,
-  isAdmin,
 }: {
   pathname: string;
   sortParam: string | null;
-  isAdmin: boolean;
 }) => (
   <div className="flex items-center gap-0.5 mx-1 xl:gap-2 xl:mx-2 max-md:flex-col max-md:items-start max-md:mt-3">
     {routes.map((route) => {
-      if (route.href === "/admin" && !isAdmin) {
-        return null;
-      }
       const isActive = route.sort
         ? isDiscoveryRouteActive(pathname, sortParam, {
             label: route.label,
@@ -92,24 +88,14 @@ const NavLinks = ({
 const NavItemInner = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const user = useUser();
-
-  // Phase 4: display-only check (the real authorization is server-side in
-  // lib/admin). publicMetadata mirrors the server-side admin flag.
-  const isAdmin = user.user && user.user.publicMetadata?.isAdmin === true;
-
   return (
-    <NavLinks
-      pathname={pathname}
-      sortParam={searchParams.get("sort")}
-      isAdmin={Boolean(isAdmin)}
-    />
+    <NavLinks pathname={pathname} sortParam={searchParams.get("sort")} />
   );
 };
 
 const NavItem = () => (
   <Suspense
-    fallback={<NavLinks pathname="" sortParam={null} isAdmin={false} />}
+    fallback={<NavLinks pathname="" sortParam={null} />}
   >
     <NavItemInner />
   </Suspense>

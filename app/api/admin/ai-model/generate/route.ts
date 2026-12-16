@@ -4,6 +4,7 @@ import { getAdminUser } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { resolveImageUrl } from "@/lib/images";
 import { isFashnConfigured, startFashnGeneration } from "@/lib/fashn";
+import { getAiModelPanelEnabledServer } from "@/lib/store-settings-server";
 import {
   estimateAiCredits,
   isAiAngle,
@@ -27,6 +28,18 @@ export async function POST(req: Request) {
   const admin = await getAdminUser();
   if (!admin) {
     return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+  }
+  // Paid-panel gate (default OFF): generation is blocked server-side
+  // too, not just hidden in the UI.
+  if (!(await getAiModelPanelEnabledServer())) {
+    return NextResponse.json(
+      {
+        error:
+          "لوحة توليد صور الذكاء الاصطناعي مقفولة حاليًا. فعّلها من الإعدادات لو عايز تستخدمها — التوليد مدفوع بالكريديت.",
+        code: "AI_PANEL_DISABLED",
+      },
+      { status: 403 }
+    );
   }
   if (!isFashnConfigured()) {
     return NextResponse.json(

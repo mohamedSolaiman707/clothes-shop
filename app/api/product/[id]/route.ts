@@ -155,7 +155,12 @@ export async function GET(
       },
     });
 
-    if (!product) return NextResponse.json(product);
+    if (!product) {
+      return NextResponse.json(
+        { error: "المنتج غير موجود" },
+        { status: 404 }
+      );
+    }
     // Hardening: archived products are gone from the public API.
     if ((product as { archivedAt?: Date | null }).archivedAt) {
       return NextResponse.json(
@@ -179,6 +184,6 @@ export async function GET(
     );
     return NextResponse.json({ ...product, ...extras });
   } catch (error) {
-    return NextResponse.json({ error: "Error getting product", status: 500 });
+    return NextResponse.json({ error: "Error getting product" }, { status: 500 });
   }
 }

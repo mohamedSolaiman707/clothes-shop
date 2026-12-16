@@ -22,7 +22,12 @@ import {
   getCategoriesServer,
 } from "@/lib/server-data";
 import { getBestSellerProductIds } from "@/lib/home-data";
-import { maxCatalogDiscountPercent } from "@/lib/hardening";
+import {
+  freshRailProducts,
+  maxCatalogDiscountPercent,
+  partitionSoldOutLast,
+  shouldShowRepeatRail,
+} from "@/lib/hardening";
 import {
   getExchangeDaysServer,
   getShippingCoverageServer,
@@ -95,38 +100,44 @@ const HomePage = async () => {
     imageURL: row.imageURL,
   }));
 
-  // «وصل حديثًا»: newest first by creation date.
-  const newArrivals = [...products]
-    .sort(
+  // «وصل حديثًا»: newest first, sold-out partitioned last in every
+  // homepage rail (buyable pieces lead; sold-out never headlines).
+  const newArrivals = partitionSoldOutLast(
+    [...products].sort(
       (a, b) =>
         new Date(b.createdAt ?? 0).getTime() -
         new Date(a.createdAt ?? 0).getTime()
     )
-    .slice(0, 8);
+  ).slice(0, 8);
 
-  const featuredProducts = products
-    .filter((product) => product.featured)
-    .slice(0, 8);
+  const featuredProducts = partitionSoldOutLast(
+    products.filter((product) => product.featured)
+  ).slice(0, 8);
 
   // «الأكثر مبيعًا»: ranked by real order-item quantities. With fewer
   // than 4 distinct sold products the section is honestly labelled
   // «مختارات زيّ» and shows featured products instead — never faked.
   const productById = new Map(products.map((p) => [p.id, p]));
-  const bestSellers = bestSellerIds
-    .map((id) => productById.get(id))
-    .filter((p): p is Product => !!p);
+  const bestSellers = partitionSoldOutLast(
+    bestSellerIds
+      .map((id) => productById.get(id))
+      .filter((p): p is Product => !!p)
+  );
   const hasRealBestSellers = bestSellers.length >= 4;
 
-  // Avoid showing the same products in two adjacent grids when the
-  // catalog is big enough to dedupe without shrinking the section
-  // below a full row; with a tiny catalog, overlap beats emptiness.
+  // Rail dedupe: a repeat rail shows only its FRESH products, and
+  // hides entirely when it brings <4 distinct new pieces or is
+  // mostly overlap with what is already above it — a small catalog
+  // shows each product once, not the same grid under three headings.
   const newArrivalIds = new Set(newArrivals.map((p) => p.id));
   const picksSource = hasRealBestSellers ? bestSellers : featuredProducts;
-  const dedupedPicks = picksSource.filter((p) => !newArrivalIds.has(p.id));
-  const picks = (dedupedPicks.length >= 4 ? dedupedPicks : picksSource).slice(
-    0,
-    8
+  const showPicks = shouldShowRepeatRail(
+    picksSource.map((p) => p.id),
+    newArrivalIds
   );
+  const picks = showPicks
+    ? freshRailProducts(picksSource, newArrivalIds).slice(0, 8)
+    : [];
 
   // Top-rated phase: «الأعلى تقييمًا» — Bayesian-weighted score from
   // APPROVED reviews only (lib/reviews.ts; eligibility minimum and
@@ -138,11 +149,24 @@ const HomePage = async () => {
   // Rating summaries ride along on the catalog read above (one grouped
   // query in lib/server-data), so this costs no extra query: filter +
   // sort over the already-loaded catalog, then slice the cap.
-  const topRated = products
-    .filter((p) => isTopRatedEligible(p.ratingSummary))
-    .sort((a, b) => compareByRating(a.ratingSummary, b.ratingSummary))
-    .slice(0, TOP_RATED_SECTION_MAX_PRODUCTS);
-  const showTopRated = topRated.length >= TOP_RATED_SECTION_MIN_PRODUCTS;
+  const topRatedAll = partitionSoldOutLast(
+    products
+      .filter((p) => isTopRatedEligible(p.ratingSummary))
+      .sort((a, b) => compareByRating(a.ratingSummary, b.ratingSummary))
+  ).slice(0, TOP_RATED_SECTION_MAX_PRODUCTS);
+  const shownAboveIds = new Set<string>([
+    ...Array.from(newArrivalIds),
+    ...picks.map((p) => p.id),
+  ]);
+  const showTopRated =
+    topRatedAll.length >= TOP_RATED_SECTION_MIN_PRODUCTS &&
+    shouldShowRepeatRail(
+      topRatedAll.map((p) => p.id),
+      shownAboveIds
+    );
+  const topRated = showTopRated
+    ? freshRailProducts(topRatedAll, shownAboveIds)
+    : [];
 
   // Editorial campaign image: the store's own imagery only — a billboard
   // (preferring one that is not the hero's first slide), else a product.
@@ -153,19 +177,22 @@ const HomePage = async () => {
       products[0]?.imageURLs?.[0]
   );
 
-  // Lookbook: product photos first (linking to the product), billboards
-  // filling the strip (linking to the shop). Deduped by image URL.
+  // Lookbook («من الشارع»): ONE photo per product — the strip used to
+  // show the same product twice (first + second image) on a small
+  // catalog. Deduped by product id AND image URL; billboards fill.
   const lookbookItems: LookbookItem[] = [];
   const seenSrc = new Set<string>();
+  const seenProductIds = new Set<string>();
   const pushLookbook = (raw: string | undefined, href: string, alt: string) => {
     const src = resolveImageUrl(raw);
     if (!src || seenSrc.has(src) || lookbookItems.length >= 10) return;
     seenSrc.add(src);
     lookbookItems.push({ src, href, alt });
   };
-  for (const product of products) {
+  for (const product of partitionSoldOutLast(products)) {
+    if (seenProductIds.has(product.id)) continue;
+    seenProductIds.add(product.id);
     pushLookbook(product.imageURLs?.[0], `/product/${product.id}`, product.title);
-    pushLookbook(product.imageURLs?.[1], `/product/${product.id}`, product.title);
   }
   for (const row of billboardRows) {
     pushLookbook(row.imageURL, "/shop", row.billboard);
@@ -237,7 +264,7 @@ const HomePage = async () => {
 
       {/* Smart package 2: «على ذوقك» — renders only with real
           on-device taste signal; cold start leaves homepage as-is. */}
-      <ForYouSection products={products} />
+      <ForYouSection products={products} excludeProductIds={Array.from(newArrivalIds)} />
 
       {newArrivals.length > 0 && (
         <section className={sectionPadClass}>

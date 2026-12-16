@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Skeleton from "@/components/ui/skeleton";
+import { groupSizeNames } from "@/lib/sizes";
 
 /** Quick-fixes phase: size filter chips for the shop sidebar.
  *  Toggles the ?size= param while preserving sort/price/search. */
@@ -35,23 +36,31 @@ const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
         المقاس
         <span className="mt-1 block h-1 w-10 bg-brand" />
       </p>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        {sizes.map((size) => (
-          <button
-            key={size}
-            type="button"
-            onClick={() => toggle(size)}
-            aria-pressed={selected === size}
-            className={`min-w-[44px] border-2 border-ink px-2.5 py-1.5 text-sm font-extrabold transition ${
-              selected === size
-                ? "bg-ink text-paper shadow-hard"
-                : "bg-white hover:bg-paper"
-            }`}
-          >
-            {size}
-          </button>
-        ))}
-      </div>
+      {/* Grouped letter / waist / EU with headings — a flat mix of
+          M, 32 and 42 read as one confusing scale. */}
+      {groupSizeNames(sizes).map((group) => (
+        <div key={group.key} className="mt-2.5">
+          <p className="text-xs font-black text-neutral-500">{group.label}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {group.sizes.map((size) => (
+              <button
+                key={size}
+                type="button"
+                onClick={() => toggle(size)}
+                aria-pressed={selected === size}
+                aria-label={`مقاس ${size}`}
+                className={`min-h-11 min-w-[44px] border-2 border-ink px-2.5 py-1.5 text-sm font-extrabold transition ${
+                  selected === size
+                    ? "bg-ink text-paper shadow-hard"
+                    : "bg-white hover:bg-paper"
+                }`}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

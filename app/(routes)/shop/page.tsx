@@ -4,6 +4,7 @@ import { formatProductCount } from "@/lib/format";
 import { buildMetadata } from "@/lib/seo";
 import { getAllProductsServer } from "@/lib/server-data";
 import { smartSearch, removeConceptFromQuery } from "@/lib/smart-search";
+import { realCategorySuggestions } from "@/lib/hardening";
 import Link from "next/link";
 
 // SEO + speed phase: direct Prisma read, always fresh.
@@ -24,14 +25,9 @@ const ShopPage = async (props: {
   const searchParams = await props.searchParams;
   const data = await getAllProductsServer();
 
-  const hasFilters = Boolean(
-    searchParams.sort ||
-      searchParams.price ||
-      searchParams.size ||
-      searchParams.q ||
-      searchParams.rating
-  );
-  const products = hasFilters ? filteredData(searchParams, data) : data ?? [];
+  // Always through filteredData: even with no params it partitions
+  // sold-out products last in the default order.
+  const products = filteredData(searchParams, data ?? []);
 
   // Smart package 2: show what the dialect search understood, as
   // removable chips, plus the spelling correction when one applied.
@@ -78,7 +74,7 @@ const ShopPage = async (props: {
             </Link>
           ))}
           {smart?.intent.correction && (
-            <span className="text-sm font-bold text-brand">
+            <span className="text-sm font-bold text-brand-dark">
               قصدك: {smart.intent.correction.to}؟ عرضنا نتايجها
             </span>
           )}
@@ -92,30 +88,30 @@ const ShopPage = async (props: {
 
       {products.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="text-lg font-bold text-neutral-500">
+          <p className="text-lg font-bold text-neutral-600">
             {query
-              ? `ملقيناش حاجة لـ "${query}" — جرّب كلمة تانية أو شوف دول`
+              ? `لا توجد منتجات مطابقة لـ "${query}"`
               : "لا توجد منتجات مطابقة — جرّب تعديل الفلاتر"}
           </p>
-          {query && (
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {["تيشيرت", "فستان", "بنطلون", "هودي", "عباية"].map((word) => (
-                <Link
-                  key={word}
-                  href={`/shop?q=${encodeURIComponent(word)}`}
-                  className="border-2 border-ink bg-white px-3 py-1.5 font-black shadow-hard transition hover:bg-paper"
-                >
-                  {word}
-                </Link>
-              ))}
+          {/* Suggestions are ONLY real categories from the catalog —
+              never garments the store may not sell. */}
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {realCategorySuggestions(data ?? []).map((categoryName) => (
               <Link
-                href="/shop"
-                className="border-2 border-ink bg-ink px-3 py-1.5 font-black text-paper shadow-hard"
+                key={categoryName}
+                href={`/shop/${encodeURIComponent(categoryName)}`}
+                className="flex min-h-11 items-center border-2 border-ink bg-white px-3 py-1.5 font-black shadow-hard transition hover:bg-paper"
               >
-                كل المنتجات
+                {categoryName}
               </Link>
-            </div>
-          )}
+            ))}
+            <Link
+              href="/shop"
+              className="flex min-h-11 items-center border-2 border-ink bg-ink px-3 py-1.5 font-black text-paper shadow-hard"
+            >
+              {query ? "مسح البحث وكل المنتجات" : "مسح كل الفلاتر"}
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">

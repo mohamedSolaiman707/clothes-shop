@@ -89,7 +89,7 @@ const OrderTrackingView = ({
                   مساعدة، شوف{" "}
                   <Link
                     href="/returns"
-                    className="font-black text-brand underline decoration-2 underline-offset-4"
+                    className="font-black text-brand-dark underline decoration-2 underline-offset-4"
                   >
                     سياسة الاسترجاع والاستبدال
                   </Link>{" "}

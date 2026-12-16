@@ -28,7 +28,12 @@ import LookItemPicker, {
 } from "@/components/look/look-item-picker";
 import useCart from "@/hooks/use-cart";
 import useFitProfile from "@/hooks/use-fit-profile";
-import { heroAlreadyInCart, lookTotal } from "@/lib/complete-look";
+import {
+  heroAlreadyInCart,
+  initialLookIncluded,
+  lookIncludedAfterHeroSizeChosen,
+  lookTotal,
+} from "@/lib/complete-look";
 import { formatPrice } from "@/lib/format";
 import { effectivePrice } from "@/lib/variants";
 import { quickAddDecision } from "@/lib/storefront-display";
@@ -129,12 +134,34 @@ const CompleteLook = ({
         items.map((p) => [p.id, defaultLookSelection(p)])
       )
   );
+  // Least-confusing defaults (lib/complete-look): nothing checked
+  // until the hero size is chosen; then hero + complements check
+  // together once. Checkboxes stay disabled until then, with the
+  // hint below explaining why — no pre-committed look total.
+  const [heroSizeChosen, setHeroSizeChosen] = useState(
+    Boolean(heroSizeName)
+  );
+  const autoCheckedRef = useRef(Boolean(heroSizeName));
   const [included, setIncluded] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(
-      items.map((p) => [p.id, p.id !== hero.id || Boolean(heroSizeName)])
+    initialLookIncluded(
+      items.map((p) => p.id),
+      Boolean(heroSizeName)
     )
   );
   const touched = useRef<Set<string>>(new Set());
+
+  const markHeroSizeChosen = () => {
+    setHeroSizeChosen(true);
+    setIncluded((prev) =>
+      lookIncludedAfterHeroSizeChosen(
+        items.map((p) => p.id),
+        prev,
+        true,
+        autoCheckedRef.current
+      )
+    );
+    autoCheckedRef.current = true;
+  };
 
   // Once the saved fit profile is available (client-only store),
   // default each untouched item to its recommended size.
@@ -167,7 +194,7 @@ const CompleteLook = ({
       : null;
     if (synced) {
       setSelections((prev) => ({ ...prev, [hero.id]: synced }));
-      setIncluded((prev) => ({ ...prev, [hero.id]: true }));
+      markHeroSizeChosen();
     } else if (heroColor) {
       setSelections((prev) => {
         const current = prev[hero.id];
@@ -199,14 +226,15 @@ const CompleteLook = ({
     );
   }
 
+  // Total counts CHECKED pieces only.
   const total = lookTotal(
     items.map((p) => ({
       price: selections[p.id]?.price ?? 0,
-      included: included[p.id] !== false && Boolean(selections[p.id]),
+      included: included[p.id] === true && Boolean(selections[p.id]),
     }))
   );
   const includedCount = items.filter(
-    (p) => included[p.id] !== false && selections[p.id]
+    (p) => included[p.id] === true && selections[p.id]
   ).length;
 
   const addWholeLook = () => {
@@ -214,7 +242,7 @@ const CompleteLook = ({
     let skippedHero = false;
     for (const product of items) {
       const selection = selections[product.id];
-      if (included[product.id] === false || !selection) continue;
+      if (included[product.id] !== true || !selection) continue;
       if (
         product.id === hero.id &&
         heroAlreadyInCart(cart.items, hero.id, selection)
@@ -247,10 +275,10 @@ const CompleteLook = ({
           كمّل اللوك
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
         </h2>
-        <p className="mt-2 text-sm font-bold text-neutral-500">
-          {source === "manual"
-            ? "قطع مختارة تكمل الإطلالة مع المنتج ده — إلغاء أي قطعة غير مطلوبة متاح"
-            : "قطع تكمل الإطلالة مع المنتج ده — إلغاء أي قطعة غير مطلوبة متاح"}
+        <p className="mt-2 text-sm font-bold text-neutral-600">
+          {heroSizeChosen
+            ? "القطع المعلّم عليها هي اللي هتتضاف — إلغاء أي قطعة غير مطلوبة متاح"
+            : "اختار مقاس القطعة الأساسية الأول، وبعدها هنعلّم على اللوك كله — وتقدر تلغي أي قطعة"}
         </p>
       </div>
 
@@ -266,7 +294,8 @@ const CompleteLook = ({
               profile,
               hero.fitCalibration ?? null
             )}
-            included={included[product.id] !== false}
+            included={included[product.id] === true}
+            includedDisabled={!heroSizeChosen}
             onToggleIncluded={(value) =>
               setIncluded((prev) => ({ ...prev, [product.id]: value }))
             }
@@ -274,6 +303,8 @@ const CompleteLook = ({
               touched.current.add(product.id);
               setSelections((prev) => ({ ...prev, [product.id]: selection }));
               if (product.id === hero.id) {
+                // Picking the hero size inside the module counts too.
+                markHeroSizeChosen();
                 onHeroSelectionChange?.(selection.color, selection.sizeName);
               }
             }}
@@ -283,12 +314,12 @@ const CompleteLook = ({
 
       <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4 shadow-hard sm:flex-row sm:items-center sm:justify-between">
         <p className="text-base font-black">
-          إجمالي اللوك قبل الشحن{" "}
+          إجمالي القطع المعلّم عليها قبل الشحن{" "}
           <bdi>
             ({includedCount} {includedCount === 1 ? "قطعة" : "قطع"})
           </bdi>
           :{" "}
-          <span className="text-xl text-brand">{formatPrice(total)}</span>
+          <span className="text-xl text-brand-dark">{formatPrice(total)}</span>
         </p>
         <button
           type="button"

@@ -48,11 +48,13 @@ export const USUAL_FIT_LABELS: Record<UsualFit, string> = {
   loose: "واسع عليّا",
   tight: "ضيق عليّا",
 };
+// Neutral noun labels (not gendered adjectives): the store sells to
+// everyone, so the shape picker never assumes who is shopping.
 export const BODY_SHAPE_LABELS: Record<BodyShape, string> = {
-  slim: "رفيعة",
-  balanced: "متوازنة",
-  curvy: "كيرفي",
-  full: "ممتلئة",
+  slim: "نحيف",
+  balanced: "متوازن",
+  curvy: "منحنيات أوضح",
+  full: "ممتلئ",
 };
 export const GARMENT_FIT_TYPE_LABELS: Record<GarmentFitType, string> = {
   slim: "سليم",
@@ -1468,4 +1470,41 @@ export function recommendSize(
     default:
       return null;
   }
+}
+
+// ---------------------------------------------------------------------
+// Kids-product detection (the kids fit tab shows ONLY on kids
+// products — an adult product offering «للأطفال» confused shoppers).
+// Category/name keywords, Arabic + English, normalized the same way
+// search does (ة/ه، ي/ى، إ/ا) so spelling variants still match.
+// ---------------------------------------------------------------------
+
+const KIDS_PRODUCT_TERMS = [
+  "اطفال", "أطفال", "اولادي", "أولادي", "بناتي اطفال", "بيبي",
+  "رضع", "محير", "محيّر", "kids", "kid", "children", "baby",
+  "toddler", "junior",
+];
+
+function normalizeForKids(text: string): string {
+  return (text ?? "")
+    .toLowerCase()
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/[^a-z0-9\u0600-\u06FF\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** True when title/category say this is a kids product. */
+export function isKidsProduct(product: {
+  title?: string | null;
+  category?: string | null;
+}): boolean {
+  const text = ` ${normalizeForKids(
+    `${product.title ?? ""} ${product.category ?? ""}`
+  )} `;
+  return KIDS_PRODUCT_TERMS.some((term) =>
+    text.includes(` ${normalizeForKids(term)} `)
+  );
 }

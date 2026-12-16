@@ -22,9 +22,15 @@ export async function GET(
       },
     });
 
+    if (!category) {
+      return NextResponse.json(
+        { error: "التصنيف غير موجود" },
+        { status: 404 }
+      );
+    }
     return NextResponse.json(category);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting category", status: 500 });
+    return NextResponse.json({ error: "Error getting category" }, { status: 500 });
   }
 }
 
@@ -76,7 +82,7 @@ export async function PUT(
       categoryProduct,
     });
   } catch (error) {
-    return NextResponse.json({ error: "Error updating category", status: 500 });
+    return NextResponse.json({ error: "Error updating category" }, { status: 500 });
   }
 }
 
@@ -114,6 +120,6 @@ export async function DELETE(
 
     return NextResponse.json(task);
   } catch (error) {
-    return NextResponse.json({ error: "Error deleting task", status: 500 });
+    return NextResponse.json({ error: "Error deleting task" }, { status: 500 });
   }
 }

@@ -19,6 +19,9 @@ interface FavoriteButtonProps {
   className?: string;
   /** Smart package 2: full product so saving teaches on-device taste. */
   product?: TasteProduct;
+  /** Product name for the aria-label (screen readers hear WHICH
+   *  product the heart belongs to, not just «المفضلة»). */
+  productTitle?: string;
 }
 
 const FavoriteButton: React.FC<FavoriteButtonProps> = ({
@@ -26,6 +29,7 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
   variant = "card",
   className = "",
   product,
+  productTitle,
 }) => {
   const ids = useFavorites((state) => state.ids);
   const toggle = useFavorites((state) => state.toggle);
@@ -38,6 +42,7 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
   }, []);
 
   const isSaved = isMounted && ids.includes(productId);
+  const titleForLabel = productTitle ?? product?.title;
 
   const handleClick = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -64,9 +69,17 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
         type="button"
         onClick={handleClick}
         aria-pressed={isSaved}
-        aria-label={isSaved ? "شيل من المفضلة" : "ضيف للمفضلة"}
+        aria-label={
+          titleForLabel
+            ? isSaved
+              ? `شيل ${titleForLabel} من المفضلة`
+              : `ضيف ${titleForLabel} للمفضلة`
+            : isSaved
+              ? "شيل من المفضلة"
+              : "ضيف للمفضلة"
+        }
         className={`flex h-12 items-center gap-2 border-2 border-ink px-4 font-black text-base shadow-hard transition hover:bg-paper ${
-          isSaved ? "bg-white text-brand" : "bg-white text-ink"
+          isSaved ? "bg-white text-brand-dark" : "bg-white text-ink"
         } ${className}`}
       >
         {heart}
@@ -80,8 +93,16 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
       type="button"
       onClick={handleClick}
       aria-pressed={isSaved}
-      aria-label={isSaved ? "شيل من المفضلة" : "ضيف للمفضلة"}
-      className={`flex h-10 w-10 items-center justify-center border-2 border-ink bg-white shadow-hard transition hover:bg-paper active:scale-95 ${className}`}
+      aria-label={
+          titleForLabel
+            ? isSaved
+              ? `شيل ${titleForLabel} من المفضلة`
+              : `ضيف ${titleForLabel} للمفضلة`
+            : isSaved
+              ? "شيل من المفضلة"
+              : "ضيف للمفضلة"
+        }
+      className={`flex h-11 w-11 items-center justify-center border-2 border-ink bg-white shadow-hard transition hover:bg-paper active:scale-95 ${className}`}
     >
       {heart}
     </button>

@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ msg: "Successful create billboard", billboard });
   } catch (error) {
-    return NextResponse.json({ error: "Error uploading file" });
+    return NextResponse.json({ error: "Error uploading file" }, { status: 500 });
   }
 }
 
@@ -67,9 +67,6 @@ export async function GET(req: Request) {
     const category = await db.billboard.findMany();
     return NextResponse.json(category);
   } catch (error) {
-    return NextResponse.json({
-      error: "Error getting billboards.",
-      status: 500,
-    });
+    return NextResponse.json({ error: "Error getting billboards." }, { status: 500 });
   }
 }

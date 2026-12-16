@@ -293,8 +293,31 @@ export function scoreProduct(
 ): number {
   const text = productText(product);
   const title = normalizeArabic(product.title);
+  const titleCategory = normalizeArabic(
+    `${product.title} ${product.category ?? ""}`
+  );
+  // Exact garment type beats related: what the product IS (title /
+  // category garment) outranks a garment merely mentioned in the
+  // description. A sweatshirt whose description says «يتلبس فوق
+  // تيشيرت» is not a تيشيرت result — description-only garment matches
+  // score weakly (never "strong"), and a title/category that clearly
+  // names a DIFFERENT garment demotes the product below exact types.
+  const queryGarments = intent.concepts.filter((c) => c.kind === "garment");
+  const titleGarments = SEARCH_CONCEPTS.filter(
+    (c) =>
+      c.kind === "garment" &&
+      c.matchTerms.some((term) => titleCategory.includes(term))
+  );
+  const conflictingGarment =
+    queryGarments.length > 0 &&
+    titleGarments.length > 0 &&
+    !titleGarments.some((c) => queryGarments.some((q) => q.id === c.id));
+
   let score = 0;
   for (const concept of intent.concepts) {
+    const inTitleCategory = concept.matchTerms.some((term) =>
+      titleCategory.includes(term)
+    );
     let matched = concept.matchTerms.some((term) => text.includes(term));
     if (!matched && concept.kind === "fit") {
       if (concept.id === "wide" && product.fitType === "oversize") matched = true;
@@ -302,10 +325,16 @@ export function scoreProduct(
       if (concept.id === "regular" && (!product.fitType || product.fitType === "regular")) matched = true;
     }
     if (matched) {
-      score += KIND_WEIGHT[concept.kind];
-      if (concept.matchTerms.some((term) => title.includes(term))) score += 8;
+      if (concept.kind === "garment" && !inTitleCategory) {
+        // Related mention only (description/colors): weak signal.
+        score += 15;
+      } else {
+        score += KIND_WEIGHT[concept.kind];
+        if (concept.matchTerms.some((term) => title.includes(term))) score += 8;
+      }
     }
   }
+  if (conflictingGarment) score -= 40;
   for (const term of intent.freeTerms) {
     if (title.includes(term)) score += 25;
     else if (text.includes(term)) score += 10;

@@ -22,6 +22,10 @@ module.exports = {
         paper: "var(--paper)",
         brand: {
           DEFAULT: "var(--brand)",
+          // Darker orange for SMALL text on light backgrounds:
+          // #FF4D00 on white is ~3.3:1 (fails AA for small text);
+          // brand-dark is ~6.0:1. Big display/accents keep brand.
+          dark: "var(--brand-dark)",
           foreground: "#ffffff",
         },
         border: "hsl(var(--border))",

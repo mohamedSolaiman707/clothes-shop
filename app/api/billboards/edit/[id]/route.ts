@@ -40,9 +40,15 @@ export async function GET(
       },
     });
 
+    if (!billboard) {
+      return NextResponse.json(
+        { error: "البانر غير موجود" },
+        { status: 404 }
+      );
+    }
     return NextResponse.json(billboard);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting billboard", status: 500 });
+    return NextResponse.json({ error: "Error getting billboard" }, { status: 500 });
   }
 }
 
@@ -98,10 +104,7 @@ export async function PUT(
 
     return NextResponse.json({ product, msg: "Successful edit billboard" });
   } catch (error) {
-    return NextResponse.json({
-      error: "Error ediiting billboard",
-      status: 500,
-    });
+    return NextResponse.json({ error: "Error ediiting billboard" }, { status: 500 });
   }
 }
 
@@ -142,9 +145,6 @@ export async function DELETE(
 
     return NextResponse.json(task);
   } catch (error) {
-    return NextResponse.json({
-      error: "Error deleting billboard",
-      status: 500,
-    });
+    return NextResponse.json({ error: "Error deleting billboard" }, { status: 500 });
   }
 }

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import { colorHex } from "@/lib/color-map";
-import { DEFAULT_COLOR } from "@/lib/variants";
+import { DEFAULT_COLOR, priceDisplay } from "@/lib/variants";
+import Link from "next/link";
 import FavoriteButton from "@/components/favorite-button";
 import Stars from "@/components/reviews/stars";
 
@@ -36,7 +37,11 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
     return Date.now() - created <= NEW_BADGE_WINDOW_MS;
   })();
 
-  const hasDiscount = !!(data.finalPrice && data.finalPrice > 0 && data.discount);
+  // Honest price: min in-stock variant, compare-at only when
+  // genuinely higher (lib/variants priceDisplay) — the card and the
+  // product page header always show the same number.
+  const display = priceDisplay(data);
+  const hasDiscount = display.discountPercent !== null && display.discountPercent > 0;
 
   const dotColors = (() => {
     const fromField = (data.colors ?? []).filter(
@@ -87,8 +92,8 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         {/* Sticker badges */}
         <div className="absolute top-2 start-2 flex flex-col items-start gap-1.5 z-10 sm:top-3 sm:start-3 sm:gap-2">
           {hasDiscount && (
-            <span className="bg-brand text-white text-xs font-black px-2 py-0.5 border-2 border-ink -rotate-6 sm:text-sm sm:px-2.5 sm:py-1 shadow-hard">
-              خصم <bdi dir="ltr">{data.discount}%</bdi>
+            <span className="bg-brand-dark text-white text-xs font-black px-2 py-0.5 border-2 border-ink -rotate-6 sm:text-sm sm:px-2.5 sm:py-1 shadow-hard">
+              خصم <bdi dir="ltr">{display.discountPercent}%</bdi>
             </span>
           )}
           {isNew && !soldOut && (
@@ -108,6 +113,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         <FavoriteButton
           productId={data.id}
           product={data}
+          productTitle={data.title}
           className="absolute top-2 end-2 z-20 sm:top-3 sm:end-3"
         />
 
@@ -124,7 +130,13 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       {/* Body */}
       <div className="p-2.5 space-y-1.5 sm:p-3 sm:space-y-2">
         <div>
-          <p className="font-extrabold text-sm leading-snug sm:text-base">{data.title}</p>
+          <Link
+            href={`/product/${data.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="font-extrabold text-sm leading-snug hover:text-brand-dark hover:underline sm:text-base"
+          >
+            {data.title}
+          </Link>
           <p className="text-xs font-semibold text-neutral-500">
             {data.category
               ? data.category[0].toUpperCase() + data.category.slice(1)
@@ -158,18 +170,21 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
           </div>
         ) : null}
 
-        <div className="flex items-baseline gap-2">
-          {data.finalPrice && data.finalPrice > 0 ? (
-            <>
-              <span className="text-base font-black text-brand sm:text-lg">
-                {formatPrice(data.finalPrice)}
-              </span>
-              <span className="text-xs font-semibold text-neutral-400 line-through sm:text-sm">
-                {formatPrice(data?.price)}
-              </span>
-            </>
-          ) : (
-            <span className="text-base font-black sm:text-lg">{formatPrice(data?.price)}</span>
+        <div className="flex flex-wrap items-baseline gap-2">
+          {display.isFromPrice && (
+            <span className="text-xs font-bold text-neutral-500">يبدأ من</span>
+          )}
+          <span
+            className={`text-base font-black sm:text-lg ${
+              display.compareAt ? "text-brand-dark" : ""
+            }`}
+          >
+            {formatPrice(display.price)}
+          </span>
+          {display.compareAt !== null && (
+            <span className="text-xs font-semibold text-neutral-500 line-through sm:text-sm">
+              {formatPrice(display.compareAt)}
+            </span>
           )}
         </div>
       </div>

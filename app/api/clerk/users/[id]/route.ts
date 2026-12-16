@@ -22,7 +22,7 @@ export async function DELETE(
     const user = await client.users.deleteUser(id);
     return NextResponse.json({ user });
   } catch (error) {
-    return NextResponse.json({ error: "Error deleting task", status: 500 });
+    return NextResponse.json({ error: "Error deleting task" }, { status: 500 });
   }
 }
 
@@ -55,10 +55,10 @@ export async function PUT(
     return NextResponse.json({ user });
   } catch (error) {
     console.error("Error updating user:", error);
-    return NextResponse.json({
-      success: false,
-      error: "Internal Server Error",
-    });
+    return NextResponse.json(
+      { success: false, error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }
 
@@ -78,9 +78,9 @@ export async function GET(
     return NextResponse.json({ user });
   } catch (error) {
     console.error("Error getting users:", error);
-    return NextResponse.json({
-      success: false,
-      error: "Internal Server Error",
-    });
+    return NextResponse.json(
+      { success: false, error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }

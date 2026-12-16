@@ -55,7 +55,65 @@ export function effectivePrice(
   variant?: VariantLike | null
 ): number {
   if (variant && variant.price != null) return Number(variant.price);
-  if (product.finalPrice && product.finalPrice > 0)
+  // A finalPrice that is not BELOW the base price is not a discount —
+  // never charge/display it as one (fake-discount guard).
+  if (
+    product.finalPrice &&
+    product.finalPrice > 0 &&
+    product.finalPrice < Number(product.price)
+  )
     return Number(product.finalPrice);
   return Number(product.price);
+}
+
+export interface PriceDisplay {
+  /** Price to show big: min in-stock variant price (card + product
+   *  page before a size is picked always agree). */
+  price: number;
+  /** Struck-through compare-at — ONLY when genuinely higher than the
+   *  shown price. A variant priced ABOVE base shows no compare-at:
+   *  a struck-through lower price would fake a discount on an
+   *  increase. Null = no compare-at. */
+  compareAt: number | null;
+  /** Real discount percent vs compareAt (floored), null when none. */
+  discountPercent: number | null;
+  /** True when in-stock variants span a price range («يبدأ من»). */
+  isFromPrice: boolean;
+}
+
+/**
+ * Honest price display for cards and the product page header.
+ * With variants: the cheapest IN-STOCK variant is the headline
+ * (a cheap sold-out size must not bait the card); when everything
+ * is sold out the cheapest variant overall is shown. Compare-at is
+ * the base price only when it is genuinely above the shown price.
+ */
+export function priceDisplay(product: {
+  price: number | string;
+  finalPrice?: number | null;
+  variants?: VariantLike[] | null;
+}): PriceDisplay {
+  const base = Number(product.price);
+  const variants = product.variants ?? [];
+  let price: number;
+  let isFromPrice = false;
+  if (variants.length > 0) {
+    const inStock = variants.filter((v) => (v.stock ?? 0) > 0);
+    const pool = inStock.length > 0 ? inStock : variants;
+    const prices = pool.map((v) => effectivePrice(product, v));
+    price = Math.min(...prices);
+    isFromPrice = Math.max(...prices) > price;
+  } else {
+    price = effectivePrice(product);
+  }
+  const compareAt =
+    Number.isFinite(base) && base > price ? base : null;
+  return {
+    price,
+    compareAt,
+    discountPercent: compareAt
+      ? Math.floor(((compareAt - price) / compareAt) * 100)
+      : null,
+    isFromPrice,
+  };
 }

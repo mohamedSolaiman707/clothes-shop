@@ -6,11 +6,10 @@ import SidebarItems from "./sidebar-items";
 import PriceInput from "./price-input";
 import SizeFilter from "./size-filter";
 import { Product } from "@/types";
+import { compareSizeNames } from "@/lib/sizes";
 
-// Quick-fixes phase: sizes actually buyable somewhere in the catalog,
-// in wearing order (letter sizes first, then numeric, then the rest).
-const SIZE_ORDER = ["XS", "S", "M", "ML", "L", "XL", "XXL", "2XL", "XXXL", "3XL"];
-
+// Sizes actually buyable somewhere in the catalog, in logical
+// wearing order (lib/sizes: letter, then numeric ascending).
 const availableSizes = (products: Product[]): string[] => {
   const names = new Set<string>();
   for (const product of products ?? []) {
@@ -26,17 +25,7 @@ const availableSizes = (products: Product[]): string[] => {
       }
     }
   }
-  return Array.from(names).sort((a, b) => {
-    const ai = SIZE_ORDER.indexOf(a.toUpperCase());
-    const bi = SIZE_ORDER.indexOf(b.toUpperCase());
-    if (ai !== -1 || bi !== -1) {
-      return (ai === -1 ? SIZE_ORDER.length : ai) - (bi === -1 ? SIZE_ORDER.length : bi);
-    }
-    const an = Number(a);
-    const bn = Number(b);
-    if (!Number.isNaN(an) && !Number.isNaN(bn)) return an - bn;
-    return a.localeCompare(b);
-  });
+  return Array.from(names).sort(compareSizeNames);
 };
 
 const SidebarProducts = async () => {

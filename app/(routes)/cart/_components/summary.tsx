@@ -155,7 +155,7 @@ const Summary = () => {
         />
         <div className="flex items-center justify-between border-t-2 border-ink pt-4">
           <div className="text-base font-black">الإجمالي</div>
-          <p className="text-xl font-black text-brand">
+          <p className="text-xl font-black text-brand-dark">
             {formatPrice(grandTotal)}
           </p>
         </div>

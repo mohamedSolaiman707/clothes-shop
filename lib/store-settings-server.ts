@@ -33,3 +33,24 @@ export async function getShippingCoverageServer(): Promise<ShippingCoverage> {
     return shippingCoverage([]);
   }
 }
+
+import {
+  AI_MODEL_PANEL_KEY,
+  parseAiModelPanelEnabled,
+} from "@/lib/hardening";
+
+/**
+ * Paid FASHN AI panel gate (StoreSetting "ai_model_panel_enabled",
+ * default OFF). Any read failure = OFF: paid generation must never
+ * become available by accident.
+ */
+export async function getAiModelPanelEnabledServer(): Promise<boolean> {
+  try {
+    const setting = await db.storeSetting.findUnique({
+      where: { key: AI_MODEL_PANEL_KEY },
+    });
+    return parseAiModelPanelEnabled(setting?.value);
+  } catch {
+    return false;
+  }
+}

@@ -101,6 +101,6 @@ export async function GET(req: Request) {
 
     return NextResponse.json(graphData);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting graph data.", status: 500 });
+    return NextResponse.json({ error: "Error getting graph data." }, { status: 500 });
   }
 }

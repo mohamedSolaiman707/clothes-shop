@@ -22,7 +22,7 @@ export async function GET(
     });
 
     if (!category) {
-      return NextResponse.json({ error: "Category not found" });
+      return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
 
     const sizesForCategory = category.categorySizes.map((cs) => cs.size);
@@ -30,6 +30,6 @@ export async function GET(
     return NextResponse.json(sizesForCategory);
   } catch (error) {
     console.error("Error fetching sizes for category:", error);
-    return NextResponse.json({ error: "Internal Server Error" });
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

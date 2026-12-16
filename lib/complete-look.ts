@@ -552,3 +552,37 @@ export function heroAlreadyInCart(
       (item.color ?? "") === (selection.color ?? "")
   );
 }
+
+// ---------------------------------------------------------------------
+// Include-checkbox defaults (least-confusing rule, documented):
+// NOTHING is checked until the shopper has chosen the hero piece's
+// size — a pre-checked look total before they picked their own size
+// read as a price they had already committed to. The moment the hero
+// size is chosen, hero + complements check together ONCE (the look
+// is the offer), the total counts checked pieces only, and from
+// then on every toggle is the shopper's alone: changing the hero
+// size again never re-checks a piece they unchecked.
+// ---------------------------------------------------------------------
+
+/** Initial included map: all unchecked unless hero size already chosen. */
+export function initialLookIncluded(
+  itemIds: string[],
+  heroSizeChosen: boolean
+): Record<string, boolean> {
+  return Object.fromEntries(itemIds.map((id) => [id, heroSizeChosen]));
+}
+
+/**
+ * The one-time auto-check when the hero size first gets chosen.
+ * Already auto-checked (or hero size not chosen) → current map
+ * unchanged, so manual unchecks are never overridden.
+ */
+export function lookIncludedAfterHeroSizeChosen(
+  itemIds: string[],
+  current: Record<string, boolean>,
+  heroSizeChosen: boolean,
+  alreadyAutoChecked: boolean
+): Record<string, boolean> {
+  if (!heroSizeChosen || alreadyAutoChecked) return current;
+  return Object.fromEntries(itemIds.map((id) => [id, true]));
+}

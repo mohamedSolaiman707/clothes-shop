@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       categoryProduct,
     });
   } catch (error) {
-    return NextResponse.json({ error: "Error creating category" });
+    return NextResponse.json({ error: "Error creating category" }, { status: 500 });
   }
 }
 
@@ -67,6 +67,6 @@ export async function GET(req: Request) {
     );
     return NextResponse.json(withImages);
   } catch (error) {
-    return NextResponse.json({ error: "Error getting category.", status: 500 });
+    return NextResponse.json({ error: "Error getting category." }, { status: 500 });
   }
 }

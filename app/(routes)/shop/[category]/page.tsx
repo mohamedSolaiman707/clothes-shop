@@ -1,6 +1,7 @@
 import filteredData from "@/app/utils/filteredData";
 import JsonLd from "@/components/json-ld";
 import ProductCard from "@/components/ui/product-card";
+import Link from "next/link";
 import { formatProductCount } from "@/lib/format";
 import {
   breadcrumbJsonLd,
@@ -47,14 +48,9 @@ const SearchPage = async (props: {
   const searchParams = await props.searchParams;
   const data = await getCategoryProductsServer(params.category);
 
-  const hasFilters = Boolean(
-    searchParams.sort ||
-      searchParams.price ||
-      searchParams.size ||
-      searchParams.q ||
-      searchParams.rating
-  );
-  const products = hasFilters ? filteredData(searchParams, data) : data ?? [];
+  // Always through filteredData: even with no params it partitions
+  // sold-out products last in the default order.
+  const products = filteredData(searchParams, data ?? []);
   const categoryName = decodeURIComponent(params.category);
 
   return (
@@ -81,9 +77,17 @@ const SearchPage = async (props: {
       </div>
 
       {products.length === 0 ? (
-        <p className="py-16 text-center text-lg font-bold text-neutral-500">
-          لا توجد منتجات مطابقة — جرّب تعديل الفلاتر
-        </p>
+        <div className="py-16 text-center">
+          <p className="text-lg font-bold text-neutral-600">
+            لا توجد منتجات مطابقة — جرّب تعديل الفلاتر
+          </p>
+          <Link
+            href={`/shop/${encodeURIComponent(categoryName)}`}
+            className="mt-5 inline-flex min-h-11 items-center border-2 border-ink bg-ink px-4 py-1.5 font-black text-paper shadow-hard"
+          >
+            مسح كل الفلاتر
+          </Link>
+        </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">
           {products.map((product: Product) => (

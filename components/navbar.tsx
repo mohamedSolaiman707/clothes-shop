@@ -15,6 +15,11 @@ import NavItem from "./nav-item";
 
 const NavBar = async () => {
   const user = await currentUser();
+  // Display-only (real authorization is server-side in lib/admin):
+  // the admin link lives in the account area, never the customer nav.
+  const isAdmin =
+    (user?.publicMetadata as { isAdmin?: unknown } | undefined)?.isAdmin ===
+    true;
 
   return (
     <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
@@ -59,18 +64,28 @@ const NavBar = async () => {
             <div className="max-md:hidden">
               <NavbarActions />
             </div>
+            {/* CLS: the auth area reserves its space up front so the
+                header never shifts when Clerk/user state resolves. */}
             {user ? (
-              <div className="ms-2 flex items-center gap-3">
+              <div className="ms-2 flex min-h-11 items-center gap-3 md:min-w-[11rem] md:justify-end">
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="hidden font-black transition hover:text-brand-dark md:block"
+                  >
+                    لوحة التحكم
+                  </Link>
+                )}
                 <Link
                   href="/my-orders"
-                  className="hidden font-black transition hover:text-brand md:block"
+                  className="hidden font-black transition hover:text-brand-dark md:block"
                 >
                   طلباتي
                 </Link>
                 {/* Saved-address phase: saved delivery details. */}
                 <Link
                   href="/profile"
-                  className="hidden font-black transition hover:text-brand md:block"
+                  className="hidden font-black transition hover:text-brand-dark md:block"
                 >
                   بياناتي
                 </Link>
@@ -94,7 +109,7 @@ const NavBar = async () => {
               // to, so behavior is unchanged.
               // Bottom-nav phase: the mobile «دخول» button moved to the
               // bottom bar's «حسابي» item; md+ keeps both buttons.
-              <div className="flex items-center gap-2 ms-2">
+              <div className="ms-2 flex min-h-11 items-center gap-2 md:min-w-[11rem] md:justify-end">
                 <Button
                   className="hidden rounded-sm font-black md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
                   asChild

@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ user });
   } catch (error) {
-    return NextResponse.json({ error: "Error creating user", status: 500 });
+    return NextResponse.json({ error: "Error creating user" }, { status: 500 });
   }
 }
 
@@ -46,9 +46,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ user });
   } catch (error) {
     console.error("Error getting users:", error);
-    return NextResponse.json({
-      success: false,
-      error: "Internal Server Error",
-    });
+    return NextResponse.json(
+      { success: false, error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }

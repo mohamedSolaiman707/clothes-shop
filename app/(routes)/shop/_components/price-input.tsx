@@ -2,9 +2,10 @@
 
 import { Product } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "@/components/ui/skeleton";
 import { formatPrice } from "@/lib/format";
+import { priceDisplay } from "@/lib/variants";
 
 type PriceInputProps = {
   data: Product[];
@@ -14,36 +15,24 @@ type PriceInputProps = {
 // <Suspense> boundary or the production build fails while prerendering
 // any page that renders this component (dev mode hides it). The default
 // export below is the boundary; the inner component is unchanged.
+//
+// Hardening (Group B): URL ↔ slider state sync. The label always
+// equals the thumb value; the thumb initialises from ?price= (deep
+// links / back button / clear-filters all re-sync it — the old code
+// kept a stale local value that disagreed with the URL). Dragging
+// updates the label instantly and commits to the URL once on release
+// instead of firing a navigation per tick. The slider itself is
+// dir="ltr" so min→max runs left→right like every price scale,
+// inside the RTL page; the min/max captions sit under their ends.
 const PriceInputInner = ({ data }: PriceInputProps) => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const [minPrice, setMinPrice] = useState<number>();
-  const [maxPrice, setMaxPrice] = useState<number>();
-  const [value, setValue] = useState<number>();
-
-  const handleSortChange = useCallback(
-    async (value: string) => {
-      const current = new URLSearchParams(Array.from(searchParams.entries()));
-
-      if (!value || +value === maxPrice) {
-        current.delete("price");
-      } else {
-        current.set("price", value);
-      }
-      const search = current.toString();
-      const query = search ? `?${search}` : "";
-
-      await router.replace(`${pathName}${query}`);
-    },
-    [searchParams, pathName, router, maxPrice]
-  );
-
-  // SEO + speed phase: the price range is derived from the catalog
-  // the server already sent in `data` (filtered to the current
-  // category) instead of re-fetching our own API from the browser.
-  useEffect(() => {
+  // Bounds from the catalog the server already sent (scoped to the
+  // current category), priced the way cards price (min in-stock
+  // variant) so the slider range matches what shoppers see.
+  const bounds = useMemo(() => {
     const categoryName =
       pathName.startsWith("/shop/") && pathName !== "/shop"
         ? decodeURIComponent(pathName.substring("/shop/".length))
@@ -51,17 +40,43 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
     const scoped = categoryName
       ? data.filter((product) => product.category === categoryName)
       : data;
-    const prices = scoped.map((product: Product) =>
-      product.finalPrice && product.finalPrice > 0
-        ? product.finalPrice
-        : +product.price
-    );
-    if (prices.length === 0) return;
-    const max = Math.max(...prices);
-    setMaxPrice(max);
-    setMinPrice(Math.min(...prices));
-    setValue((current) => current ?? max);
+    const prices = scoped
+      .map((product) => priceDisplay(product).price)
+      .filter((price) => Number.isFinite(price) && price > 0);
+    if (prices.length === 0) return null;
+    return { min: Math.min(...prices), max: Math.max(...prices) };
   }, [pathName, data]);
+
+  const priceParam = searchParams.get("price");
+  const urlValue = useMemo(() => {
+    if (!bounds) return null;
+    const parsed = priceParam ? Number(priceParam) : NaN;
+    if (!Number.isFinite(parsed)) return bounds.max;
+    return Math.min(bounds.max, Math.max(bounds.min, parsed));
+  }, [bounds, priceParam]);
+
+  const [value, setValue] = useState<number | null>(null);
+  const draggingRef = useRef(false);
+
+  // Sync thumb from the URL whenever it changes around us (deep link,
+  // back/forward, clear-all-filters) — never while dragging.
+  useEffect(() => {
+    if (!draggingRef.current) setValue(urlValue);
+  }, [urlValue]);
+
+  const commit = useCallback(
+    (next: number) => {
+      if (!bounds) return;
+      const current = new URLSearchParams(Array.from(searchParams.entries()));
+      if (next >= bounds.max) current.delete("price");
+      else current.set("price", String(Math.round(next)));
+      const search = current.toString();
+      router.replace(`${pathName}${search ? `?${search}` : ""}`);
+    },
+    [bounds, searchParams, pathName, router]
+  );
+
+  if (!bounds || value === null) return null;
 
   return (
     <div className="range-container mt-2">
@@ -71,21 +86,50 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
             السعر
             <span className="mt-1 block h-1 w-10 bg-brand" />
           </p>
-          <span className="font-extrabold">{formatPrice(value ?? 0)}</span>
+          <span className="font-extrabold" aria-live="polite">
+            {value >= bounds.max ? "كل الأسعار" : `لحد ${formatPrice(value)}`}
+          </span>
         </div>
       </div>
       <input
         type="range"
-        min={minPrice}
-        max={maxPrice}
-        value={value || 0}
-        step="0.01"
+        dir="ltr"
+        min={bounds.min}
+        max={bounds.max}
+        value={value}
+        step={1}
+        aria-label="أقصى سعر"
+        aria-valuetext={
+          value >= bounds.max ? "كل الأسعار" : `لحد ${formatPrice(value)}`
+        }
         onChange={(e) => {
-          handleSortChange(e.target.value);
+          draggingRef.current = true;
           setValue(parseFloat(e.target.value));
         }}
-        className=" accent-brand w-full h-2 bg-neutral-300 appearance-none cursor-pointer"
+        onPointerUp={(e) => {
+          draggingRef.current = false;
+          commit(parseFloat((e.target as HTMLInputElement).value));
+        }}
+        onKeyUp={(e) => {
+          draggingRef.current = false;
+          commit(parseFloat((e.target as HTMLInputElement).value));
+        }}
+        onBlur={(e) => {
+          if (draggingRef.current) {
+            draggingRef.current = false;
+            commit(parseFloat(e.target.value));
+          }
+        }}
+        className="accent-brand h-11 w-full cursor-pointer"
       />
+      <div
+        dir="ltr"
+        className="flex justify-between text-xs font-bold text-neutral-500"
+        aria-hidden
+      >
+        <span>{formatPrice(bounds.min)}</span>
+        <span>{formatPrice(bounds.max)}</span>
+      </div>
     </div>
   );
 };

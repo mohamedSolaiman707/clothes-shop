@@ -27,7 +27,10 @@ import {
   colorOptionsFor,
   effectivePrice,
   findVariant,
+  priceDisplay,
 } from "@/lib/variants";
+import { compareSizeNames } from "@/lib/sizes";
+import { isKidsProduct } from "@/lib/fit-engine";
 import { formatPrice } from "@/lib/format";
 import { formatDeliveryEstimate } from "@/lib/shipping";
 import { colorHex } from "@/lib/color-map";
@@ -363,7 +366,7 @@ const Info: React.FC<InfoProps> = ({
         <button
           type="button"
           onClick={() => setSizeGuideOpen(true)}
-          className="flex items-center gap-1 text-sm font-black text-brand underline decoration-2 underline-offset-4 hover:text-ink"
+          className="flex items-center gap-1 text-sm font-black text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
         >
           <Ruler size={16} strokeWidth={2.6} aria-hidden />
           دليل المقاسات
@@ -408,7 +411,7 @@ const Info: React.FC<InfoProps> = ({
 
   // Fit Engine: size labels this product is sold in (variant sizes, or
   // legacy category sizes), in display order, de-duplicated.
-  const fitSizeLabels: string[] = hasVariants
+  const fitSizeLabels: string[] = (hasVariants
     ? Array.from(
         new Set(
           variants
@@ -421,7 +424,8 @@ const Info: React.FC<InfoProps> = ({
         .filter((category: any) =>
           availableSizes.some((size: any) => size.sizeId === category.id)
         )
-        .map((category: any) => String(category.name));
+        .map((category: any) => String(category.name))
+  ).sort(compareSizeNames);
 
   const onFitRecommend = (sizeLabel: string) => {
     setRecommendedSize(sizeLabel);
@@ -455,10 +459,16 @@ const Info: React.FC<InfoProps> = ({
       }}
       fitCounts={fitCounts}
       onRecommend={onFitRecommend}
+      isKids={isKidsProduct(data)}
+      onClearRecommendation={() => setRecommendedSize("")}
     />
   );
 
-  const variantsForColor = variants.filter((v) => v.color === selectedColor);
+  const variantsForColor = variants
+    .filter((v) => v.color === selectedColor)
+    .sort((a, b) =>
+      compareSizeNames(a.size?.name ?? "", b.size?.name ?? "")
+    );
   const selectedVariant = findVariant(variants, selectedColor, selectedSizeId);
 
   const sizeNameFor = (sizeId: string, fallback?: string) =>
@@ -523,28 +533,36 @@ const Info: React.FC<InfoProps> = ({
     cart.addItem(productWithSize, legacyQty);
   };
 
-  const legacyUnitPrice =
-    data.finalPrice && data.finalPrice > 0
-      ? Number(data.finalPrice)
-      : Number(data.price);
+  // Honest price display (lib/variants): headline = min in-stock
+  // variant price — same number as the card — compare-at ONLY when
+  // genuinely higher, discount % computed from real prices.
+  const display = priceDisplay(data);
+  const legacyUnitPrice = display.price;
 
   const priceBlock = (
     <div className="mt-2 lg:mt-3">
-      {data.finalPrice && data.finalPrice > 0 ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <p className="text-2xl font-black text-brand leading-none lg:text-3xl">
-            {formatPrice(data.finalPrice)}
-          </p>
-          <span className="text-base text-neutral-400 line-through font-bold lg:text-lg">
-            {formatPrice(data?.price)}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {display.isFromPrice && !selectedVariant ? (
+          <span className="text-sm font-bold text-neutral-500">يبدأ من</span>
+        ) : null}
+        <p
+          className={`text-2xl font-black leading-none lg:text-3xl ${
+            display.compareAt ? "text-brand-dark" : ""
+          }`}
+        >
+          {formatPrice(display.price)}
+        </p>
+        {display.compareAt !== null && (
+          <span className="text-base text-neutral-500 line-through font-bold lg:text-lg">
+            {formatPrice(display.compareAt)}
           </span>
-          <span className="bg-brand text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
-            خصم <bdi dir="ltr">{data?.discount}%</bdi>
+        )}
+        {display.discountPercent !== null && display.discountPercent > 0 && (
+          <span className="bg-brand-dark text-white text-xs font-black px-2 py-0.5 lg:text-sm border-2 border-ink -rotate-3">
+            خصم <bdi dir="ltr">{display.discountPercent}%</bdi>
           </span>
-        </div>
-      ) : (
-        <p className="text-2xl font-black lg:text-3xl">{formatPrice(data?.price)}</p>
-      )}
+        )}
+      </div>
     </div>
   );
 
@@ -573,7 +591,11 @@ const Info: React.FC<InfoProps> = ({
             key={sizeNudge}
             className={`flex flex-wrap gap-2 ${sizeButtonsClass}`}
           >
-            {categories?.map((category: any) => {
+            {[...(categories ?? [])]
+              .sort((a: any, b: any) =>
+                compareSizeNames(String(a.name), String(b.name))
+              )
+              .map((category: any) => {
               const isSizeAvailableInCategory = isSizeAvailable(category.id);
               return (
                 <button
@@ -622,7 +644,7 @@ const Info: React.FC<InfoProps> = ({
             <FavoriteButton productId={data.id} variant="page" product={data} />
           </div>
           {!size && (
-            <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">
+            <p aria-live="polite" className="mt-2 text-sm font-bold text-brand-dark">
               اختر المقاس أولًا
             </p>
           )}
@@ -643,9 +665,6 @@ const Info: React.FC<InfoProps> = ({
   }
 
   // ---------- Phase 1 rendering: color x size with stock ----------
-  const variantPrice =
-    selectedVariant?.price != null ? Number(selectedVariant.price) : null;
-
   const stickyPrice = selectedVariant
     ? effectivePrice(data, selectedVariant)
     : legacyUnitPrice;
@@ -667,13 +686,20 @@ const Info: React.FC<InfoProps> = ({
       <h1 className="text-2xl sm:text-4xl font-black leading-tight">
         {data.title}
       </h1>
-      {variantPrice !== null ? (
+      {selectedVariant ? (
+        // Selected size: its real price. Compare-at ONLY when the
+        // base price is genuinely higher — a variant priced above
+        // base must never show a struck-through lower price.
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:mt-3">
-          <p className="text-2xl font-black leading-none lg:text-3xl">
-            {formatPrice(variantPrice)}
+          <p
+            className={`text-2xl font-black leading-none lg:text-3xl ${
+              Number(data.price) > stickyPrice ? "text-brand-dark" : ""
+            }`}
+          >
+            {formatPrice(stickyPrice)}
           </p>
-          {variantPrice !== Number(data.price) && (
-            <span className="text-base text-neutral-400 line-through font-bold lg:text-lg">
+          {Number(data.price) > stickyPrice && (
+            <span className="text-base text-neutral-500 line-through font-bold lg:text-lg">
               {formatPrice(data.price)}
             </span>
           )}
@@ -697,9 +723,10 @@ const Info: React.FC<InfoProps> = ({
                 type="button"
                 key={colorName}
                 title={colorName}
-                aria-label={colorName}
+                aria-label={`لون ${colorName}`}
+                aria-pressed={selectedColor === colorName}
                 onClick={() => onColorChange(colorName)}
-                className={`h-10 w-10 rounded-full border-2 border-ink transition ${
+                className={`h-11 w-11 rounded-full border-2 border-ink transition ${
                   selectedColor === colorName
                     ? "ring-2 ring-brand ring-offset-2 ring-offset-paper scale-110"
                     : "hover:scale-110"
@@ -772,13 +799,13 @@ const Info: React.FC<InfoProps> = ({
               );
             if (level === "critical")
               return (
-                <p className="mt-2 text-sm font-black text-brand lg:mt-3 lg:text-base">
+                <p className="mt-2 text-sm font-black text-brand-dark lg:mt-3 lg:text-base">
                   {`بسرعة! باقي ${stockPhrase(selectedVariant.stock)} بس`}
                 </p>
               );
             if (level === "low")
               return (
-                <p className="mt-2 text-sm font-black text-brand lg:mt-3">
+                <p className="mt-2 text-sm font-black text-brand-dark lg:mt-3">
                   {`باقي ${stockPhrase(selectedVariant.stock)} بس — اطلب قبل ما يخلص`}
                 </p>
               );
@@ -814,7 +841,7 @@ const Info: React.FC<InfoProps> = ({
           <FavoriteButton productId={data.id} variant="page" product={data} />
         </div>
         {!selectedVariant && !allOutOfStock && (
-          <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">
+          <p aria-live="polite" className="mt-2 text-sm font-bold text-brand-dark">
             اختر المقاس أولًا
           </p>
         )}

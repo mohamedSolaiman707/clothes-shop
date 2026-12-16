@@ -141,6 +141,7 @@ export default function FitProfileSection() {
             key={editing ? "edit" : "new"}
             initial={editing ? profile : null}
             submitLabel={busy ? "جاري الحفظ…" : "حفظ بيانات المقاس"}
+            showKidsTab
             onSubmit={(next) => void save(next)}
           />
           {editing ? (

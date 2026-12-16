@@ -33,6 +33,11 @@ await loadLib("checkout");
 await loadLib("format");
 await loadLib("order-status");
 const coupons = await loadLib("coupons");
+const variants = await loadLib("variants");
+const sizes = await loadLib("sizes");
+const search = await loadLib("smart-search");
+const fit = await loadLib("fit-engine");
+const look = await loadLib("complete-look");
 const analytics = await loadLib("analytics");
 const forecast = await loadLib("inventory-forecast");
 
@@ -174,6 +179,125 @@ check("long new coupon ok", okNew.ok);
 const fiveNew = coupons.validateCouponInput(
   { code: "ABC12", type: "fixed", value: 50 }, { isNew: true });
 check("5-char new coupon ok", fiveNew.ok);
+
+// --- Group B: sold-out partition / rails / suggestions / AI gate ---
+const rail = [
+  { id: "out1", variants: [{ stock: 0 }] },
+  { id: "in1", variants: [{ stock: 2 }] },
+  { id: "legacy", variants: [] },
+  { id: "out2", variants: [{ stock: 0 }, { stock: 0 }] },
+  { id: "in2", variants: [{ stock: 0 }, { stock: 1 }] },
+];
+check("sold-out partitioned last stable",
+  h.partitionSoldOutLast(rail).map((p) => p.id).join() === "in1,legacy,in2,out1,out2");
+check("repeat rail hidden under 4 fresh",
+  !h.shouldShowRepeatRail(["a", "b", "c", "d"], ["a", "b"]));
+check("repeat rail hidden mostly overlap",
+  !h.shouldShowRepeatRail(["a","b","c","d","e","f","g","h","i","j"],
+    ["a","b","c","d","e","f"]));
+check("repeat rail shown with 4+ fresh minority overlap",
+  h.shouldShowRepeatRail(["a","b","c","d","e","f"], ["a","b"]));
+check("repeat rail empty hidden", !h.shouldShowRepeatRail([], []));
+check("fresh rail dedupes",
+  h.freshRailProducts([{id:"a"},{id:"b"},{id:"b"},{id:"c"}], ["a"])
+    .map((p) => p.id).join() === "b,c");
+check("ai panel default off", !h.parseAiModelPanelEnabled(undefined));
+check("ai panel garbage off", !h.parseAiModelPanelEnabled("yes"));
+check("ai panel explicit on", h.parseAiModelPanelEnabled("true"));
+const sugg = h.realCategorySuggestions([
+  { id: "1", category: "تيشيرتات", variants: [{ stock: 1 }] },
+  { id: "2", category: "تيشيرتات", variants: [{ stock: 0 }] },
+  { id: "3", category: "بنطلونات", variants: [{ stock: 5 }] },
+  { id: "4", category: "", variants: [{ stock: 5 }] },
+]);
+check("suggestions real categories only",
+  sugg.join() === "تيشيرتات,بنطلونات");
+check("suggestions empty catalog", h.realCategorySuggestions([]).length === 0);
+
+// --- Group B: variant price honesty ---
+const vp = (price, finalPrice, vars) =>
+  variants.priceDisplay({ price, finalPrice, variants: vars });
+check("card min in-stock variant",
+  vp(1000, null, [
+    { color: "a", sizeId: "s", price: 700, stock: 0 },
+    { color: "a", sizeId: "m", price: 900, stock: 3 },
+    { color: "a", sizeId: "l", price: 1100, stock: 2 },
+  ]).price === 900);
+check("variant above base no compare-at",
+  vp(1000, null, [{ color: "a", sizeId: "s", price: 1200, stock: 1 }])
+    .compareAt === null);
+check("genuine compare-at + percent",
+  (() => { const d = vp(1000, 800, []); return d.price === 800 && d.compareAt === 1000 && d.discountPercent === 20; })());
+check("finalPrice above base is not a discount",
+  (() => { const d = vp(1000, 1200, []); return d.price === 1000 && d.compareAt === null; })());
+check("effectivePrice ignores fake finalPrice",
+  variants.effectivePrice({ price: 500, finalPrice: 600 }) === 500);
+check("from-price range flagged",
+  vp(1000, null, [
+    { color: "a", sizeId: "s", price: 800, stock: 1 },
+    { color: "a", sizeId: "m", price: 900, stock: 1 },
+  ]).isFromPrice);
+check("all sold out still prices",
+  vp(1000, null, [{ color: "a", sizeId: "s", price: 850, stock: 0 }]).price === 850);
+
+// --- Group B: size grouping/order ---
+const groups = sizes.groupSizeNames(["42", "M", "32", "XS", "EU 40", "30", "L", "M"]);
+check("size groups letter/waist/eu",
+  groups.map((g) => g.key).join() === "letter,waist,eu");
+check("letter order logical",
+  groups[0].sizes.join() === "XS,M,L");
+check("waist numeric order", groups[1].sizes.join() === "30,32");
+check("eu explicit + bare", groups[2].sizes.join() === "EU 40,42");
+check("size dedupe", groups[0].sizes.filter((x) => x === "M").length === 1);
+
+// --- Group B: search exact garment beats related ---
+const catalog = [
+  { id: "tee", title: "تيشيرت قطن أسود", category: "تيشيرتات", colors: ["أسود"], variants: [{ color: "أسود", stock: 3 }] },
+  { id: "sweat", title: "سويت شيرت شتوي أسود", category: "هوديز", description: "يتلبس فوق تيشيرت في الشتا", colors: ["أسود"], variants: [{ color: "أسود", stock: 3 }] },
+  { id: "hoodie", title: "هودي واسع", category: "هوديز", variants: [{ color: "رمادي", stock: 2 }] },
+];
+const teeSearch = search.smartSearch(catalog, "تيشيرت");
+check("tee query exact first", teeSearch.results[0]?.id === "tee");
+check("sweatshirt excluded from strong tee results",
+  !teeSearch.results.some((p) => p.id === "sweat"));
+const sweatSearch = search.smartSearch(catalog, "سويت شيرت");
+check("dialect sweatshirt still found",
+  sweatSearch.results.some((p) => p.id === "sweat"));
+check("dialect synonym تيشرت",
+  search.smartSearch(catalog, "تيشرت اسود").results[0]?.id === "tee");
+
+// --- Group B: fit labels + kids detection ---
+check("body shape labels neutral",
+  fit.BODY_SHAPE_LABELS.slim === "نحيف" &&
+  fit.BODY_SHAPE_LABELS.balanced === "متوازن" &&
+  fit.BODY_SHAPE_LABELS.full === "ممتلئ");
+check("kids by category", fit.isKidsProduct({ title: "تيشيرت", category: "أطفال" }));
+check("kids by name", fit.isKidsProduct({ title: "طقم أولادي صيفي", category: "أطقم" }));
+check("adult not kids", !fit.isKidsProduct({ title: "هودي رجالي", category: "هوديز" }));
+check("women not kids", !fit.isKidsProduct({ title: "فستان بناتي سهرة", category: "فساتين" }));
+
+// --- Group B: complete-look defaults ---
+check("nothing checked before hero size",
+  Object.values(look.initialLookIncluded(["h", "a", "b"], false))
+    .every((v) => v === false));
+check("all checked when hero size pre-chosen",
+  Object.values(look.initialLookIncluded(["h", "a"], true))
+    .every((v) => v === true));
+const unchecked = { h: false, a: false };
+check("auto-check once on hero choice",
+  Object.values(
+    look.lookIncludedAfterHeroSizeChosen(["h", "a"], unchecked, true, false)
+  ).every((v) => v === true));
+const manual = { h: true, a: false };
+check("manual uncheck never overridden",
+  look.lookIncludedAfterHeroSizeChosen(["h", "a"], manual, true, true) === manual);
+check("no auto-check without hero size",
+  look.lookIncludedAfterHeroSizeChosen(["h", "a"], unchecked, false, false) === unchecked);
+check("look total checked only",
+  look.lookTotal([
+    { price: 500, included: true },
+    { price: 300, included: false },
+  ]) === 500);
 
 console.log(`test-hardening: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

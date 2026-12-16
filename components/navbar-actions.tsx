@@ -21,7 +21,12 @@ const NavbarActions = () => {
   const favoritesCount = useFavorites((state) => state.ids.length);
 
   if (!isMounted) {
-    return null;
+    // CLS: reserve the exact icon space before mount — returning
+    // null shifted the whole header once cart/favorites hydrated.
+    return <div className="flex items-center gap-x-1 sm:gap-x-4" aria-hidden>
+      <span className="block h-11 w-11" />
+      <span className="block h-11 w-11" />
+    </div>;
   }
 
   const filteredShop = cart?.items?.map((item) => item.quantity);
@@ -38,7 +43,7 @@ const NavbarActions = () => {
       <button
         onClick={() => router.push("/favorites")}
         aria-label="المفضلة"
-        className="flex items-center px-[6px] py-1"
+        className="flex h-11 w-11 items-center justify-center"
       >
         <Badge
           badgeContent={favoritesCount}
@@ -56,7 +61,7 @@ const NavbarActions = () => {
       <button
         onClick={() => router.push("/cart")}
         aria-label="السلة"
-        className="flex items-center px-[6px] py-1"
+        className="flex h-11 w-11 items-center justify-center"
       >
         <Badge
           badgeContent={shopCount}
