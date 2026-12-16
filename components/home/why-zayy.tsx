@@ -1,35 +1,47 @@
 import { Banknote, RefreshCcw, Shirt, Truck } from "lucide-react";
 import { STORE_NAME } from "@/lib/brand";
+import { exchangeDaysLabel } from "@/lib/hardening";
 import Reveal from "@/components/reveal";
 
 // Homepage-wow phase: «ليه زيّ؟» trust/values cards. This replaces the
 // old three-card features strip that sat under the hero (same truthful
 // promises, extended with a quality card and moved into the new homepage
 // flow — no duplication).
-const VALUES = [
-  {
-    icon: RefreshCcw,
-    title: "استبدال مقاس خلال 14 يوم",
-    text: "المقاس مش مظبوط؟ الاستبدال متاح بسهولة من غير تعقيد.",
-  },
-  {
-    icon: Banknote,
-    title: "الدفع عند الاستلام",
-    text: "الدفع نقدًا عند استلام الطلب، من غير دفع مقدم.",
-  },
-  {
-    icon: Truck,
-    title: "شحن لكل المحافظات",
-    text: "التوصيل لحد باب البيت في أي محافظة.",
-  },
-  {
-    icon: Shirt,
-    title: "خامات تعيش معاك",
-    text: "قطع معمولة تتلبس كل يوم وتفضل شكلها حلو.",
-  },
-];
-
-const WhyZayy = () => (
+// Hardening: exchange window + shipping coverage arrive as
+// server-rendered props from the real settings/rates; the discount
+// claim is computed from the actual catalog (0 = no claim shown).
+const WhyZayy = ({
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
+  maxDiscountPercent = 0,
+}: {
+  exchangeDays?: number;
+  shippingCoverageLabel?: string;
+  maxDiscountPercent?: number;
+}) => {
+  const values = [
+    {
+      icon: RefreshCcw,
+      title: `استبدال مقاس خلال ${exchangeDaysLabel(exchangeDays)}`,
+      text: "المقاس مش مظبوط؟ الاستبدال متاح بسهولة من غير تعقيد.",
+    },
+    {
+      icon: Banknote,
+      title: "الدفع عند الاستلام",
+      text: "الدفع نقدًا عند استلام الطلب، من غير دفع مقدم.",
+    },
+    {
+      icon: Truck,
+      title: shippingCoverageLabel,
+      text: "التوصيل لحد باب البيت، والرسوم واضحة قبل تأكيد الطلب.",
+    },
+    {
+      icon: Shirt,
+      title: "قطع تعيش معاك",
+      text: "قطع معمولة تتلبس كل يوم وتفضل شكلها حلو.",
+    },
+  ];
+  return (
   <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
     <Reveal>
       <h2 className="text-2xl font-black lg:text-4xl">
@@ -39,7 +51,7 @@ const WhyZayy = () => (
     </Reveal>
 
     <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:mt-8 lg:grid-cols-4">
-      {VALUES.map(({ icon: Icon, title, text }, i) => (
+      {values.map(({ icon: Icon, title, text }, i) => (
         <Reveal key={title} delay={i * 80} className="h-full">
           <div className="flex h-full flex-col items-start gap-2.5 border-2 border-ink bg-white p-4 shadow-hard sm:gap-3 sm:p-6 transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-brand">
             <span className="flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand text-white sm:h-12 sm:w-12">
@@ -53,7 +65,14 @@ const WhyZayy = () => (
         </Reveal>
       ))}
     </div>
+    {maxDiscountPercent > 0 ? (
+      <p className="mt-5 inline-block border-2 border-ink bg-brand px-3 py-1.5 text-sm font-black text-white shadow-hard">
+        خصم لحد <bdi dir="ltr">{maxDiscountPercent}%</bdi> على قطع مختارة
+        في التشكيلة الحالية
+      </p>
+    ) : null}
   </section>
-);
+  );
+};
 
 export default WhyZayy;

@@ -68,6 +68,7 @@ export async function POST(req: Request) {
       select: {
         id: true,
         title: true,
+        archivedAt: true,
         variants: {
           select: {
             id: true,
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
         },
       },
     });
-    if (!product) {
+    if (!product || (product as { archivedAt?: Date | null }).archivedAt) {
       return NextResponse.json({ error: "المنتج ده مش موجود." }, { status: 404 });
     }
     const variant = (product.variants ?? []).find(

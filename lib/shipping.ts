@@ -113,6 +113,9 @@ export type ShippingRateView = {
   governorate: string;
   price: number;
   enabled: boolean;
+  /** Hardening: a real stored row with price > 0 exists. Missing row
+   *  or 0 price = unpriced — checkout rejects it (never silent 0). */
+  priced: boolean;
   zoneKey: ShippingZoneKey;
   zoneName: string;
   zonePrice: number;

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 import ProductCard from "@/components/ui/product-card";
 import Footer from "@/components/footer";
@@ -33,13 +35,24 @@ const FavoritesPage = () => {
   const [priceDrops, setPriceDrops] = useState<
     Map<string, { priceAtAdd: number; currentPrice: number }>
   >(new Map());
+  // Hardening: price-drop WhatsApp alerts are explicit opt-in per
+  // favorite (default off). Guests have no account rows, so no toggle.
+  const [alertOptIns, setAlertOptIns] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [optInLoaded, setOptInLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/favorites")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (cancelled || !data || !Array.isArray(data.priceDrops)) return;
+        if (cancelled || !data) return;
+        if (data.alertOptIns && typeof data.alertOptIns === "object") {
+          setAlertOptIns(data.alertOptIns);
+          setOptInLoaded(true);
+        }
+        if (!Array.isArray(data.priceDrops)) return;
         setPriceDrops(
           new Map(
             data.priceDrops.map(
@@ -80,6 +93,25 @@ const FavoritesPage = () => {
     // Fetch once on mount; ids changes (heart toggles) re-filter locally.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const toggleAlertOptIn = async (productId: string, next: boolean) => {
+    setAlertOptIns((current) => ({ ...current, [productId]: next }));
+    try {
+      const { data } = await axios.patch("/api/favorites", {
+        productId,
+        alertOptIn: next,
+      });
+      if (data?.alertOptIns) setAlertOptIns(data.alertOptIns);
+      toast.success(
+        next
+          ? "هنعلّمك واتساب لو سعرها نزل"
+          : "اتوقف تنبيه نزول السعر للقطعة دي"
+      );
+    } catch {
+      setAlertOptIns((current) => ({ ...current, [productId]: !next }));
+      toast.error("حصلت مشكلة واحنا بنحدّث التنبيه. حاول مرة أخرى.");
+    }
+  };
 
   const favorites = useMemo(() => {
     if (!catalog) return [];
@@ -154,6 +186,19 @@ const FavoritesPage = () => {
                     </span>
                   )}
                   <ProductCard data={product} />
+                  {optInLoaded ? (
+                    <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm font-bold text-neutral-700">
+                      <input
+                        type="checkbox"
+                        checked={alertOptIns[product.id] === true}
+                        onChange={(e) =>
+                          toggleAlertOptIn(product.id, e.target.checked)
+                        }
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF4D00]"
+                      />
+                      <span>علّمني واتساب لو سعرها نزل</span>
+                    </label>
+                  ) : null}
                 </div>
               );
             })}

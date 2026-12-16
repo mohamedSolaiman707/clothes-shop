@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/admin";
 import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
 import { zoneByKey } from "@/lib/shipping";
 import { getShippingConfigServer } from "@/lib/shipping-server";
+import { EXCHANGE_DAYS_KEY } from "@/lib/hardening";
+import { getExchangeDaysServer } from "@/lib/store-settings-server";
 
 // Phase 2: shipping rates per governorate + free-shipping threshold.
 // GET is public (the storefront cart needs it). PUT is admin-only.
@@ -24,8 +26,11 @@ function validPrice(value: unknown): number | null {
 
 export async function GET() {
   try {
-    const data = await getShippingConfigServer();
-    return NextResponse.json(data);
+    const [data, exchangeDays] = await Promise.all([
+      getShippingConfigServer(),
+      getExchangeDaysServer(),
+    ]);
+    return NextResponse.json({ ...data, exchangeDays });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
@@ -95,6 +100,20 @@ export async function PUT(req: Request) {
       zones.push({ key: def.key, name: def.name, price, deliveryEstimate });
     }
 
+    // Hardening: exchange window (days), admin-editable here so the
+    // storefront promise always matches the configured policy.
+    let exchangeDays: number | undefined;
+    if (body?.exchangeDays !== undefined) {
+      const parsed = Number(body.exchangeDays);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 60) {
+        return NextResponse.json(
+          { error: "مدة الاستبدال لازم تكون عدد أيام صحيح من 1 لـ60." },
+          { status: 400 }
+        );
+      }
+      exchangeDays = parsed;
+    }
+
     let threshold: number | undefined;
     if (body?.freeShippingThreshold !== undefined) {
       const parsed = validPrice(body.freeShippingThreshold);
@@ -142,8 +161,19 @@ export async function PUT(req: Request) {
       });
     }
 
+    if (exchangeDays !== undefined) {
+      await db.storeSetting.upsert({
+        where: { key: EXCHANGE_DAYS_KEY },
+        update: { value: String(exchangeDays) },
+        create: { key: EXCHANGE_DAYS_KEY, value: String(exchangeDays) },
+      });
+    }
+
     const data = await getShippingConfigServer();
-    return NextResponse.json(data);
+    return NextResponse.json({
+      ...data,
+      exchangeDays: exchangeDays ?? (await getExchangeDaysServer()),
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

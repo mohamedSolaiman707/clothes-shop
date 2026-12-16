@@ -11,7 +11,7 @@ export const STORE_TAGLINE = "ستايل الشارع… لحد باب بيتك"
 
 // One-line description used for metadata / footer notes.
 export const STORE_DESCRIPTION =
-  "زيّ — متجر ملابس شبابي أونلاين، أحدث صيحات الستريت وير مع شحن لكل المحافظات ودفع عند الاستلام.";
+  "زيّ — متجر ملابس شبابي أونلاين، أحدث صيحات الستريت وير مع شحن داخل مصر ودفع عند الاستلام.";
 
 // Homepage-wow phase: editorial campaign banner copy (homepage split
 // section). Edit the words here — the section reads them from this file,
@@ -19,11 +19,12 @@ export const STORE_DESCRIPTION =
 export const EDITORIAL_BADGE = "تشكيلة الموسم";
 export const EDITORIAL_HEADLINE = "لبس الشارع… معمول يعيش";
 export const EDITORIAL_TEXT =
-  "قطع أساسية بخامات تقيلة وتفاصيل مظبوطة، من أول هودي لآخر بنطلون. اختار اللوك اللي يشبهك وخليه يعبّر عنك كل يوم.";
+  "قطع أساسية بتفاصيل مظبوطة، من أول هودي لآخر بنطلون. اختار اللوك اللي يشبهك وخليه يعبّر عنك كل يوم.";
 export const EDITORIAL_CTA_LABEL = "تسوّق التشكيلة";
 
 // Homepage-wow phase: "new drops" updates strip copy.
-export const UPDATES_BADGE = "دروبات أسبوعية";
+// Hardening: no weekly-drop promise — new pieces land when they land.
+export const UPDATES_BADGE = "قطع جديدة";
 export const UPDATES_HEADLINE = "خليك أول من يعرف بالدروبات الجديدة";
 export const UPDATES_TEXT =
   "قطع جديدة بتنزل أول بأول — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";

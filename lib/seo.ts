@@ -127,7 +127,7 @@ export function productMetaDescription(product: Product): string {
     ? `${product.title} — ${category} من ${STORE_NAME} بسعر ${price}.`
     : `${product.title} من ${STORE_NAME} بسعر ${price}.`;
   return truncateText(
-    base ? `${lead} ${base}` : `${lead} شحن لكل المحافظات ودفع عند الاستلام.`
+    base ? `${lead} ${base}` : `${lead} شحن داخل مصر ودفع عند الاستلام.`
   );
 }
 

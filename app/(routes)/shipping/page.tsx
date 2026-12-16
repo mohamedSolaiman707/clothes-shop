@@ -7,6 +7,7 @@ import {
   getFreeShippingThresholdServer,
   getShippingEstimatesServer,
 } from "@/lib/server-data";
+import { getShippingCoverageServer } from "@/lib/store-settings-server";
 
 export const metadata = buildMetadata({
   title: "سياسة الشحن",
@@ -21,10 +22,12 @@ export const metadata = buildMetadata({
 export const dynamic = "force-dynamic";
 
 const ShippingPage = async () => {
-  const [freeShippingThreshold, shippingEstimates] = await Promise.all([
-    getFreeShippingThresholdServer(),
-    getShippingEstimatesServer(),
-  ]);
+  const [freeShippingThreshold, shippingEstimates, coverage] =
+    await Promise.all([
+      getFreeShippingThresholdServer(),
+      getShippingEstimatesServer(),
+      getShippingCoverageServer(),
+    ]);
 
   return (
     <div>
@@ -68,6 +71,18 @@ const ShippingPage = async () => {
               </div>
             </>
           ) : null}
+
+          <h2 className="text-xl font-semibold mt-8 mb-2">
+            المحافظات المتاحة
+          </h2>
+          <p className="text-gray-700 leading-8">
+            {coverage.covered === coverage.total
+              ? "الشحن متاح لكل المحافظات، وتظهر رسوم كل محافظة في صفحة إتمام الطلب."
+              : `الشحن متاح حاليًا لـ${coverage.covered} محافظة من ${coverage.total}، والمحافظات المتاحة وأسعارها بتظهر في صفحة إتمام الطلب.`}
+            {coverage.unavailable.length > 0
+              ? ` المحافظات غير المتاحة حاليًا: ${coverage.unavailable.join("، ")}.`
+              : ""}
+          </p>
 
           <h2 className="text-xl font-semibold mt-8 mb-2">رسوم الشحن</h2>
           <p className="text-gray-700 leading-8">

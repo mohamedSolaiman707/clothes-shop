@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
@@ -11,7 +11,7 @@ async function uploadFileToS3(file: any, fileName: any) {
   const randomSuffix = Math.random().toString(36).substring(7);
 
   const params = {
-    Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+    Bucket: awsS3BucketName(),
     Key: `billboards/${fileName}-${randomSuffix}`,
     Body: fileBuffer,
     ContentType: "image/jpg",
@@ -130,7 +130,7 @@ export async function DELETE(
       },
     });
 
-    const bucketName = process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME;
+    const bucketName = awsS3BucketName();
 
     const s3Key = imageKey;
 

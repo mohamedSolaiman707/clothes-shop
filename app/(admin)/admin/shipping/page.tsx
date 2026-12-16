@@ -35,6 +35,7 @@ const ShippingSettingsPage = () => {
   const [rates, setRates] = useState<RateState[]>([]);
   const [zones, setZones] = useState<ZoneState[]>([]);
   const [threshold, setThreshold] = useState<string>("0");
+  const [exchangeDays, setExchangeDays] = useState<string>("14");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPrice, setBulkPrice] = useState("");
@@ -42,8 +43,8 @@ const ShippingSettingsPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const savedSnapshotRef = useRef<string>("");
 
-  const snapshot = (r: RateState[], z: ZoneState[], t: string) =>
-    JSON.stringify({ rates: r, zones: z, threshold: t });
+  const snapshot = (r: RateState[], z: ZoneState[], t: string, e: string) =>
+    JSON.stringify({ rates: r, zones: z, threshold: t, exchangeDays: e });
 
   const applyServerData = (data: any) => {
     const nextRates: RateState[] = (data.rates ?? []).map((rate: any) => ({
@@ -61,10 +62,17 @@ const ShippingSettingsPage = () => {
       governorates: zone.governorates ?? [],
     }));
     const nextThreshold = String(data.freeShippingThreshold ?? 0);
+    const nextExchangeDays = String(data.exchangeDays ?? 14);
     setRates(nextRates);
     setZones(nextZones);
     setThreshold(nextThreshold);
-    savedSnapshotRef.current = snapshot(nextRates, nextZones, nextThreshold);
+    setExchangeDays(nextExchangeDays);
+    savedSnapshotRef.current = snapshot(
+      nextRates,
+      nextZones,
+      nextThreshold,
+      nextExchangeDays
+    );
   };
 
   useEffect(() => {
@@ -84,7 +92,14 @@ const ShippingSettingsPage = () => {
 
   const isDirty =
     !isLoading &&
-    snapshot(rates, zones, threshold) !== savedSnapshotRef.current;
+    snapshot(rates, zones, threshold, exchangeDays) !==
+      savedSnapshotRef.current;
+
+  // Hardening: governorates that cannot take orders right now
+  // (disabled or unpriced/0) — checkout rejects them, so warn loudly.
+  const unavailableRates = rates.filter(
+    (rate) => !rate.enabled || !(Number(rate.price) > 0)
+  );
 
   useEffect(() => {
     if (!isDirty) return;
@@ -210,6 +225,7 @@ const ShippingSettingsPage = () => {
           deliveryEstimate: zone.deliveryEstimate.trim(),
         })),
         freeShippingThreshold: Number(threshold) || 0,
+        exchangeDays: Number(exchangeDays),
       });
       applyServerData(data);
       toast.success("تم حفظ إعدادات الشحن بنجاح.");
@@ -248,7 +264,42 @@ const ShippingSettingsPage = () => {
           الطلبات التي تصل قيمتها إلى هذا المبلغ أو أكثر يكون شحنها مجانيًا.
           اتركه صفرًا لتعطيل الشحن المجاني.
         </p>
+        <label htmlFor="exchangeDays" className="font-semibold">
+          مدة استبدال المقاس (يوم)
+        </label>
+        <Input
+          id="exchangeDays"
+          type="number"
+          min={1}
+          max={60}
+          value={exchangeDays}
+          onChange={(e) => setExchangeDays(e.target.value)}
+        />
+        <p className="text-sm text-gray-500">
+          الرقم ده هو اللي بيظهر للعميل في المتجر وسياسة الاستبدال.
+        </p>
       </div>
+
+      {unavailableRates.length > 0 ? (
+        <div
+          role="alert"
+          className="mb-6 border-2 border-red-600 bg-red-50 p-4 font-bold text-red-800"
+        >
+          <p>
+            تنبيه: {unavailableRates.length} محافظة مش هتقدر تستقبل طلبات
+            حاليًا (معطّلة أو سعر شحنها صفر/مش متسعّر) — العميل هيشوفها
+            غير متاحة عند إتمام الطلب:
+          </p>
+          <p className="mt-1 text-sm">
+            {unavailableRates
+              .map(
+                (rate) =>
+                  `${rate.governorate}${rate.enabled ? " (بدون سعر)" : " (معطّلة)"}`
+              )
+              .join("، ")}
+          </p>
+        </div>
+      ) : null}
 
       <h2 className="text-lg font-bold mb-1">مناطق الشحن</h2>
       <p className="text-sm text-gray-500 mb-3">

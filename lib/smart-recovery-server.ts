@@ -249,6 +249,7 @@ interface FavoritePriceRow {
     title: string;
     price: number;
     finalPrice: number | null;
+    archivedAt?: Date | null;
   } | null;
 }
 
@@ -311,7 +312,7 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
   const products =
     productIds.length > 0
       ? await db.product.findMany({
-          where: { id: { in: productIds } },
+          where: { id: { in: productIds }, archivedAt: null } as never,
           select: {
             id: true,
             title: true,
@@ -366,10 +367,17 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
   // without it the row still shows (badge on her favorites page) but
   // there is no WhatsApp button — never invent a number.
   const favoriteRows = await favoritePriceDelegate.findMany({
-    where: { priceAtAdd: { not: null } },
+    // Hardening: price-drop alerts queue ONLY for explicit opt-ins.
+    where: { priceAtAdd: { not: null }, alertOptIn: true },
     include: {
       product: {
-        select: { id: true, title: true, price: true, finalPrice: true },
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          finalPrice: true,
+          archivedAt: true,
+        },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -378,6 +386,7 @@ export async function buildRecoveryQueue(): Promise<RecoveryQueue> {
   const drops = favoriteRows.filter(
     (row) =>
       row.product &&
+      !(row.product as { archivedAt?: Date | null }).archivedAt &&
       isPriceDrop({
         priceAtAdd: row.priceAtAdd,
         currentPrice: effectivePrice(row.product, null),

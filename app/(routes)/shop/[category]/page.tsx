@@ -33,7 +33,7 @@ export async function generateMetadata({
   const label = categoryLabel(record?.category ?? categoryName);
   return buildMetadata({
     title: label,
-    description: `تسوّق ${label} من زيّ — أحدث قطع الستريت وير بمقاسات وأسعار واضحة، شحن لكل المحافظات ودفع عند الاستلام.`,
+    description: `تسوّق ${label} من زيّ — أحدث قطع الستريت وير بمقاسات وأسعار واضحة، شحن داخل مصر ودفع عند الاستلام.`,
     path: categoryCanonicalPath(record?.category ?? categoryName),
     image: record?.imageURL ?? products[0]?.imageURLs?.[0] ?? null,
   });

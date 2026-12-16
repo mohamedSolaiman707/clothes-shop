@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
 import { validateVariantsInput } from "@/lib/variant-validation";
@@ -12,7 +12,7 @@ async function uploadFileToS3(file: any, fileName: any) {
   const randomSuffix = Math.random().toString(36).substring(7);
 
   const params = {
-    Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+    Bucket: awsS3BucketName(),
     Key: `products/${fileName}-${randomSuffix}`,
     Body: fileBuffer,
     ContentType: "image/jpg",
@@ -194,7 +194,9 @@ export async function GET(req: Request) {
             imageURLs: true,
             category: true,
             createdAt: true,
-          },
+            // Hardening: admin list shows the archived badge + restore.
+            archivedAt: true,
+          } as never,
         }),
       ]);
       return NextResponse.json({ items, total, page, pageSize });
@@ -205,6 +207,7 @@ export async function GET(req: Request) {
       const unauthorized = await requireAdmin();
       if (unauthorized) return unauthorized;
       const items = await db.product.findMany({
+        where: { archivedAt: null } as never,
         orderBy: { createdAt: "desc" },
         take: 500,
         select: { id: true, title: true, imageURLs: true },
@@ -215,6 +218,7 @@ export async function GET(req: Request) {
     // Review-fixes: public lightweight titles for navbar suggestions.
     if (view === "suggest") {
       const items = await db.product.findMany({
+        where: { archivedAt: null } as never,
         orderBy: { createdAt: "desc" },
         take: 500,
         select: { id: true, title: true, category: true },
@@ -226,6 +230,7 @@ export async function GET(req: Request) {
     // product cards can render color dots and the sold-out badge. Additive
     // only — existing consumers (admin tables) ignore the extra field.
     const tasks = await db.product.findMany({
+      where: { archivedAt: null } as never,
       include: {
         // Quick-fixes phase: variant size names + legacy productSizes
         // so the shop size filter can match availability (additive).

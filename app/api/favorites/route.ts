@@ -29,6 +29,8 @@ interface FavoriteRow {
   // saved before the phase — no drop is ever claimed for them).
   priceAtAdd: number | null;
   alertSentPrice: number | null;
+  // Hardening: explicit price-drop alert opt-in (default false).
+  alertOptIn?: boolean | null;
   createdAt: Date;
   product: unknown;
 }
@@ -36,6 +38,7 @@ interface FavoriteRow {
 interface FavoriteDelegate {
   findMany: (args: unknown) => Promise<FavoriteRow[]>;
   upsert: (args: unknown) => Promise<FavoriteRow>;
+  updateMany: (args: unknown) => Promise<{ count: number }>;
   deleteMany: (args: unknown) => Promise<{ count: number }>;
 }
 
@@ -74,7 +77,13 @@ async function listFavorites(userId: string) {
     orderBy: { createdAt: "desc" },
   });
 
-  const alive = rows.filter((row) => row.product);
+  // Hardening: archived products hide from favorites (the row stays,
+  // so restoring the product brings the favorite back).
+  const alive = rows.filter(
+    (row) =>
+      row.product &&
+      !(row.product as { archivedAt?: Date | null }).archivedAt
+  );
   const orphanIds = rows
     .filter((row) => !row.product)
     .map((row) => row.productId);
@@ -116,6 +125,10 @@ async function listFavorites(userId: string) {
     productIds: alive.map((row) => row.productId),
     products: alive.map((row) => row.product),
     priceDrops,
+    // Hardening: per-product alert opt-in state for the toggle UI.
+    alertOptIns: Object.fromEntries(
+      alive.map((row) => [row.productId, row.alertOptIn === true])
+    ) as Record<string, boolean>,
   };
 }
 
@@ -176,7 +189,7 @@ export async function POST(req: Request) {
     // Only products that actually exist can be favorited — stale guest
     // IDs (deleted products) are silently dropped during merge.
     const existing = await db.product.findMany({
-      where: { id: { in: requestedIds } },
+      where: { id: { in: requestedIds }, archivedAt: null } as never,
       select: { id: true, price: true, finalPrice: true },
     });
     const existingIds = new Set(
@@ -269,6 +282,44 @@ export async function DELETE(req: Request) {
     console.log("[FAVORITES_DELETE]", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنشيل من المفضلة. حاول مرة أخرى." },
+      { status: 500 }
+    );
+  }
+}
+
+// Hardening phase: PATCH { productId, alertOptIn } — explicit opt-in
+// toggle for price-drop WhatsApp alerts. Default is OFF; nothing is
+// ever queued for a favorite whose owner did not turn this on.
+export async function PATCH(req: Request) {
+  const userId = await requireUserId();
+  if (!userId) return unauthorized();
+
+  const body = await req.json().catch(() => null);
+  const productId =
+    typeof body?.productId === "string" ? body.productId.trim() : "";
+  if (!productId || typeof body?.alertOptIn !== "boolean") {
+    return NextResponse.json(
+      { error: "بيانات غير صالحة." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const updated = await favorites.updateMany({
+      where: { userId, productId },
+      data: { alertOptIn: body.alertOptIn },
+    });
+    if (updated.count === 0) {
+      return NextResponse.json(
+        { error: "المنتج ده مش في مفضلتك." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json(await listFavorites(userId));
+  } catch (error) {
+    console.log("[FAVORITES_PATCH]", error);
+    return NextResponse.json(
+      { error: "حصلت مشكلة واحنا بنحدّث التنبيهات. حاول مرة أخرى." },
       { status: 500 }
     );
   }

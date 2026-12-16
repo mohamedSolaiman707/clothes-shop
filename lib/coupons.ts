@@ -162,7 +162,12 @@ function parseOptionalPositiveInt(
  * Admin create/edit validation. Returns Arabic field errors; the API
  * is the gate, the admin form mirrors these messages.
  */
-export function validateCouponInput(body: any):
+export const NEW_COUPON_MIN_LENGTH = 5;
+
+export function validateCouponInput(
+  body: any,
+  options?: { isNew?: boolean }
+):
   | { ok: true; data: CouponInput }
   | { ok: false; fieldErrors: Record<string, string> } {
   const fieldErrors: Record<string, string> = {};
@@ -171,6 +176,10 @@ export function validateCouponInput(body: any):
   if (!COUPON_CODE_PATTERN.test(code)) {
     fieldErrors.code =
       "الكود من 3 لـ40 حرف أو رقم إنجليزي، وممكن يحتوي - أو _.";
+  } else if (options?.isNew && code.length < NEW_COUPON_MIN_LENGTH) {
+    // Hardening: NEW coupons need at least 5 characters (short codes
+    // are guessable). Existing short coupons stay editable/usable.
+    fieldErrors.code = `الكود الجديد لازم يكون ${NEW_COUPON_MIN_LENGTH} حروف أو أرقام على الأقل عشان ميبقاش سهل التخمين.`;
   }
 
   const type: CouponType = body?.type === "fixed" ? "fixed" : "percent";

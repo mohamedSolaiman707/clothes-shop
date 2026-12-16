@@ -58,6 +58,8 @@ export async function getSmartAdminDataServer(): Promise<SmartAdminData> {
   const since = new Date(Date.now() - 30 * DAY);
   const [products, items] = await Promise.all([
     db.product.findMany({
+      // Hardening: archived products need no forecast/reorder/copy.
+      where: { archivedAt: null } as never,
       include: { variants: { include: { size: true } } },
       orderBy: { createdAt: "desc" },
     }),

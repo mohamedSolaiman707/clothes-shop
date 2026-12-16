@@ -1141,7 +1141,7 @@ function recommendFromCalibration(
     reason:
       baseReason(finalPick.size, finalPick.ceiling) +
       (betweenSizes
-        ? " انتي بين مقاسين، فاخترنا الأكبر أأمن — ولو طلع واسع الاستبدال سهل خلال 14 يوم."
+        ? " انتي بين مقاسين، فاخترنا الأكبر أأمن — ولو طلع واسع الاستبدال سهل حسب سياسة الاستبدال."
         : ""),
     source: "calibration",
     basisNote: BASIS_NOTES.calibration,

@@ -52,7 +52,7 @@ export async function POST(req: Request) {
   if (unauthorized) return unauthorized;
 
   const body = await req.json().catch(() => null);
-  const validated = validateCouponInput(body);
+  const validated = validateCouponInput(body, { isNew: true });
   if (!validated.ok) {
     return NextResponse.json(
       { error: "راجع البيانات المظللة.", fieldErrors: validated.fieldErrors },

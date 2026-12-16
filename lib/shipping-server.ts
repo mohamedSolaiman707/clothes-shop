@@ -74,6 +74,8 @@ export async function getShippingConfigServer(): Promise<ShippingConfig> {
       price,
       // Missing row / pre-push documents read as enabled, as before.
       enabled: row?.enabled !== false,
+      // Hardening: priced only when a row exists with price > 0.
+      priced: Boolean(row) && Number(price) > 0,
       zoneKey: zone.key,
       zoneName: zone.name,
       zonePrice: zone.price,

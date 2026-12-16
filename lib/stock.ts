@@ -89,7 +89,8 @@ export async function resolveCartLines(
 
   for (const item of items) {
     const product = productById.get(item.productId);
-    if (!product) {
+    // Hardening: archived products cannot be ordered (stale cart).
+    if (!product || product.archivedAt) {
       return {
         ok: false,
         status: 400,

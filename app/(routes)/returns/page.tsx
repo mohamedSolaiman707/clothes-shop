@@ -1,16 +1,22 @@
 import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { buildMetadata } from "@/lib/seo";
+import { exchangeDaysLabel } from "@/lib/hardening";
+import { getExchangeDaysServer } from "@/lib/store-settings-server";
 
 export const metadata = buildMetadata({
   title: "الاسترجاع والاستبدال",
   description:
-    "سياسة الاسترجاع والاستبدال في زيّ — استبدال مقاس خلال 14 يومًا وشروط الاسترجاع ورد المبلغ.",
+    "سياسة الاسترجاع والاستبدال في زيّ — شروط استبدال المقاس والاسترجاع ورد المبلغ.",
   path: "/returns",
 });
 
-// Placeholder copy — the client edits the final wording later.
-const ReturnsPage = () => {
+export const dynamic = "force-dynamic";
+
+// Hardening: the exchange window comes from the admin setting
+// (exchange_days, default 14) so the promise always matches policy.
+const ReturnsPage = async () => {
+  const exchangeDays = await getExchangeDaysServer();
   return (
     <div>
       <Container>
@@ -22,15 +28,18 @@ const ReturnsPage = () => {
           <h2 className="text-xl font-semibold mt-8 mb-2">استبدال المقاس</h2>
           <p className="text-gray-700 leading-8">
             نعرف أن اختيار المقاس أونلاين قد لا يكون دقيقًا دائمًا، لذلك يمكنك
-            استبدال أي قطعة بمقاس آخر من نفس الموديل خلال 14 يومًا من الاستلام،
+            استبدال أي قطعة بمقاس آخر من نفس الموديل خلال{" "}
+            {exchangeDaysLabel(exchangeDays)} من الاستلام،
             بشرط أن تكون القطعة غير مستعملة وبكامل ملصقاتها الأصلية.
           </p>
 
           <h2 className="text-xl font-semibold mt-8 mb-2">الاسترجاع</h2>
           <p className="text-gray-700 leading-8">
-            يمكنك استرجاع المنتج خلال 14 يومًا من الاستلام إذا كان بحالته
-            الأصلية وغير مستعمل. يتم رد المبلغ بنفس وسيلة الدفع خلال 7 إلى 14
-            يوم عمل من استلامنا المرتجع وفحصه.
+            يمكنك استرجاع المنتج خلال {exchangeDaysLabel(exchangeDays)} من
+            الاستلام إذا كان بحالته الأصلية وغير مستعمل. وبما إن الدفع عند
+            الاستلام، رد المبلغ بيكون بتحويل (محفظة إلكترونية أو تحويل
+            بنكي) أو ترتيب نقدي نتفق عليه معاك، خلال 7 إلى 14 يوم عمل من
+            استلامنا المرتجع وفحصه.
           </p>
 
           <h2 className="text-xl font-semibold mt-8 mb-2">حالات لا يقبل فيها الاسترجاع</h2>

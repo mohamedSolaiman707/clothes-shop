@@ -135,7 +135,7 @@ export function generateCopy(facts: CopyFacts): GeneratedCopy {
     colors.length > 0 ? `بألوان ${colors.join(" و")}` : "",
     sizes.length > 0 ? `مقاسات ${sizes.join("، ")}` : "",
     price ? `بسعر ${Math.round(price)} جنيه` : "",
-    "دفع عند الاستلام وشحن لكل المحافظات.",
+    "دفع عند الاستلام وشحن داخل مصر.",
   ].filter(Boolean);
   const seoDescription = clamp(seoBits.join(" — "), SEO_DESC_MAX);
 

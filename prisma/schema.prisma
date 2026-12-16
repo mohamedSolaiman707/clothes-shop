@@ -98,6 +98,13 @@ model Product {
   // Null = product page falls back to title/description metadata.
   seoTitle            String?
   seoDescription      String?
+  // Hardening phase (additive/optional): archive instead of hard-delete
+  // when the product has order items or reviews, so order/review
+  // history is never destroyed. Non-null = archived: excluded from
+  // every storefront query/search/sitemap and the product page 404s;
+  // the admin list still shows it (badge + restore). Null/absent
+  // (pre-phase rows) = live — MongoDB null equality matches absent.
+  archivedAt          DateTime?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of
@@ -142,6 +149,11 @@ model Favorite {
   priceAtAdd     Float?
   alertSentPrice Float?
   alertSentAt    DateTime?
+  // Hardening phase (additive): price-drop WhatsApp alerts require an
+  // explicit opt-in. Default false; pre-phase rows read as not opted
+  // in, so they are never queued for an alert until the customer
+  // turns the toggle on in «المفضلة».
+  alertOptIn     Boolean   @default(false)
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -687,4 +699,21 @@ model StockAlert {
   @@index([status, createdAt])
   @@index([productId, status])
   @@index([phone])
+}
+
+// Hardening phase: DB-backed fixed-window rate limits (order creation
+// per phone/IP, coupon-validate guesses, tracking lookups). One row
+// per (scope + hashed identifier + window); `key` embeds a SHA-256
+// hash of the phone/IP, never the raw value. Rows are tiny and the
+// window rolls by updating windowStart/count in place. See
+// lib/rate-limit-server.ts for the atomic claim discipline.
+model RateLimit {
+  id          String   @id @default(cuid()) @map("_id")
+  key         String   @unique
+  count       Int      @default(0)
+  windowStart DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([windowStart])
 }

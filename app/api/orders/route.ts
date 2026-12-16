@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { parseOrdersDateRange } from "@/lib/orders-date-filter";
+import { releaseStalePendingOrders } from "@/lib/order-release-server";
 
 export async function GET(req: Request) {
   // Phase 4: the full orders list (with customer phones/addresses) is
@@ -24,6 +25,18 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Hardening: lazy auto-release — pending orders older than 48h
+    // are cancelled here (stock/coupon returned exactly once) so the
+    // list the admin sees is already truthful. Best-effort.
+    await releaseStalePendingOrders().catch((error) => {
+      console.error(
+        JSON.stringify({
+          event: "pending_order_sweep_failed",
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+    });
+
     const orders = await db.order.findMany({
       where: range.createdAt ? { createdAt: range.createdAt } : undefined,
       include: {

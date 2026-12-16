@@ -131,6 +131,8 @@ const productListInclude = {
 /** All products, same shape/order as GET /api/product. */
 export async function getAllProductsServer(): Promise<Product[]> {
   const products = await db.product.findMany({
+    // Hardening: archived products never reach the storefront.
+    where: { archivedAt: null } as never,
     include: productListInclude,
   });
   return attachListExtras(serialize<Product[]>(products));
@@ -156,7 +158,7 @@ export async function getCategoryProductsServer(
     // Already-decoded names pass through untouched.
   }
   const products = await db.product.findMany({
-    where: { category: name },
+    where: { category: name, archivedAt: null } as never,
     include: productListInclude,
   });
   return attachListExtras(serialize<Product[]>(products));
@@ -193,7 +195,7 @@ export async function getProductDisplayExtrasServer(product: {
   const [picked, categoryById] = await Promise.all([
     pickedIds.length > 0
       ? db.product.findMany({
-          where: { id: { in: pickedIds } },
+          where: { id: { in: pickedIds }, archivedAt: null } as never,
           include: productListInclude,
         })
       : Promise.resolve([]),
@@ -227,7 +229,7 @@ export async function getProductDisplayExtrasServer(product: {
     // then real rating score, then newest. Only when nothing honestly
     // complements do we fall back to same-category «منتجات مشابهة».
     const candidates = await db.product.findMany({
-      where: { id: { not: product.id } },
+      where: { id: { not: product.id }, archivedAt: null } as never,
       include: productListInclude,
       // Bounded pool for ranking; catalogs here are small and the
       // section itself shows at most AUTO_LOOK_MAX items.
@@ -304,6 +306,8 @@ export const getProductServer = cache(async function getProductServer(
     },
   });
   if (!product) return null;
+  // Hardening: archived product page is gone (404), like a deleted one.
+  if ((product as { archivedAt?: Date | null }).archivedAt) return null;
   const serialized = serialize<Product>(product);
   const extras = await getProductDisplayExtrasServer(serialized);
   return { ...serialized, ...extras };
@@ -318,7 +322,11 @@ export async function getRelatedProductsServer(
   product: Pick<Product, "id" | "category">
 ): Promise<Product[]> {
   const products = await db.product.findMany({
-    where: { category: product.category, id: { not: product.id } },
+    where: {
+      category: product.category,
+      id: { not: product.id },
+      archivedAt: null,
+    } as never,
     include: productListInclude,
     take: 4,
   });
@@ -352,6 +360,7 @@ export async function getCategoriesServer(): Promise<Category[]> {
   const [categories, firstImages, billboards] = await Promise.all([
     db.category.findMany(),
     db.product.findMany({
+      where: { archivedAt: null } as never,
       orderBy: { createdAt: "asc" },
       select: { categoryId: true, imageURLs: true },
     }),
@@ -463,7 +472,7 @@ export async function getCartLookSuggestionServer(
         select: { id: true, title: true, category: true },
       }),
       db.product.findMany({
-        where: { id: { notIn: ids } },
+        where: { id: { notIn: ids }, archivedAt: null } as never,
         include: productListInclude,
         take: 80,
       }),
@@ -504,6 +513,7 @@ export async function getSitemapDataServer(): Promise<{
 }> {
   const [products, categories] = await Promise.all([
     db.product.findMany({
+      where: { archivedAt: null } as never,
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     }),

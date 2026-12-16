@@ -31,6 +31,16 @@ import {
   releaseCouponUsage,
   tryClaimCouponUsage,
 } from "@/lib/coupon-server";
+import {
+  isPricedShippingRate,
+  UNPRICED_GOVERNORATE_MESSAGE,
+} from "@/lib/hardening";
+import {
+  checkRateLimit,
+  clientIpFromRequest,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit-server";
+import { sweepStalePendingOrdersBestEffort } from "@/lib/order-release-server";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -140,6 +150,10 @@ export async function POST(req: Request) {
   }
 
   try {
+    // Hardening: lazy auto-release of stale pending orders (>48h)
+    // returns their stock/coupon before this order reserves its own.
+    sweepStalePendingOrdersBestEffort();
+
     const existing = await findOrderByIdempotencyKey(idempotencyKey);
     if (existing) {
       return NextResponse.json({
@@ -177,6 +191,14 @@ export async function POST(req: Request) {
     if (rate && !rate.enabled) {
       return badRequest(DISABLED_GOVERNORATE_MESSAGE, {
         governorate: DISABLED_GOVERNORATE_MESSAGE,
+      });
+    }
+    // Hardening: missing/unpriced rate (no row, or price 0) rejects —
+    // shipping is never silently charged as 0. Intentional free
+    // shipping goes through the threshold below, not a 0 rate.
+    if (!isPricedShippingRate(rate)) {
+      return badRequest(UNPRICED_GOVERNORATE_MESSAGE, {
+        governorate: UNPRICED_GOVERNORATE_MESSAGE,
       });
     }
     const freeShippingThreshold = shippingConfig.freeShippingThreshold;
@@ -233,6 +255,20 @@ export async function POST(req: Request) {
       ? 0
       : roundMoney(Number(rate?.price ?? 0));
     const total = roundMoney(discountedSubtotal + shippingCost);
+
+    // Hardening: DB-backed abuse limits (per phone/day, per IP/hour),
+    // checked only for otherwise-valid orders so typos don't burn the
+    // budget, and before any stock/coupon is reserved.
+    const [phoneAllowed, ipAllowed] = await Promise.all([
+      checkRateLimit("orderPerPhone", customer.customerPhone),
+      checkRateLimit("orderPerIp", clientIpFromRequest(req)),
+    ]);
+    if (!phoneAllowed || !ipAllowed) {
+      return NextResponse.json(
+        { error: RATE_LIMIT_MESSAGE },
+        { status: 429 }
+      );
+    }
 
     const decremented = await tryDecrementStock(resolved.wanted);
     if (!decremented.ok) {
@@ -338,15 +374,43 @@ export async function POST(req: Request) {
       }
     }
 
-    await releaseStock(resolved.wanted);
-    if (couponClaimed) await releaseCouponUsage(coupon?.id);
-    console.error("Checkout order creation failed:", lastError);
+    // Hardening: partial-failure compensation — best-effort rollback
+    // of the stock reservation + coupon claim, structured log with
+    // no PII (no phone/name/address, only the failure shape).
+    try {
+      await releaseStock(resolved.wanted);
+      if (couponClaimed) await releaseCouponUsage(coupon?.id);
+    } catch (compensationError) {
+      console.error(
+        JSON.stringify({
+          event: "checkout_compensation_failed",
+          variants: resolved.wanted.map((w) => w.variantId),
+          couponClaimed,
+          error:
+            compensationError instanceof Error
+              ? compensationError.message
+              : String(compensationError),
+        })
+      );
+    }
+    console.error(
+      JSON.stringify({
+        event: "checkout_order_creation_failed",
+        error:
+          lastError instanceof Error ? lastError.message : String(lastError),
+      })
+    );
     return NextResponse.json(
       { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },
       { status: 500 }
     );
   } catch (error) {
-    console.error("Checkout failed:", error);
+    console.error(
+      JSON.stringify({
+        event: "checkout_failed",
+        error: error instanceof Error ? error.message : String(error),
+      })
+    );
     return NextResponse.json(
       { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },
       { status: 500 }

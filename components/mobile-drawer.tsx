@@ -48,6 +48,8 @@ const mainRoutes = [
 const policyLinks = [
   { label: "سياسة الشحن", href: "/shipping" },
   { label: "الاسترجاع والاستبدال", href: "/returns" },
+  { label: "سياسة الخصوصية", href: "/privacy" },
+  { label: "الشروط والأحكام", href: "/terms" },
   { label: "تواصل معنا", href: "/contact" },
 ];
 
@@ -302,7 +304,7 @@ const MobileDrawerInner = () => {
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-paper/85">
           <span>الدفع عند الاستلام</span>
           <span className="inline-block h-2 w-2 bg-brand" aria-hidden />
-          <span>شحن لكل المحافظات</span>
+          <span>شحن داخل مصر</span>
         </p>
         <nav className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {policyLinks.map((link) => (

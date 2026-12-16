@@ -119,7 +119,10 @@ export default function FitProfileForm({
   const [preference, setPreference] = useState<FitPreference>(
     initial?.preference ?? "exact"
   );
-  const [save, setSave] = useState(true);
+  // Hardening (consent): saving body/fit data is opt-in — unchecked
+  // by default and never re-ticked on edit; the customer must tick
+  // it again every time they want the profile saved.
+  const [save, setSave] = useState(false);
   const [errors, setErrors] = useState<FitProfileFieldErrors>({});
   // Review-fixes-2: saved profile may hydrate after mount (guest
   // localStorage / account fetch). Displayed values must equal state,

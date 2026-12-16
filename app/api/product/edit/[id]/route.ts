@@ -2,10 +2,11 @@ import { db } from "@/lib/db";
 
 import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { DEFAULT_COLOR } from "@/lib/variants";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
+import { planVariantDiff } from "@/lib/hardening";
 import {
   BRACKET_PLACEHOLDER_ERROR,
   hasBracketPlaceholder,
@@ -17,7 +18,7 @@ async function uploadFileToS3(file: any, fileName: any) {
   const randomSuffix = Math.random().toString(36).substring(7);
 
   const params = {
-    Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+    Bucket: awsS3BucketName(),
     Key: `products/${fileName}-${randomSuffix}`,
     Body: fileBuffer,
     ContentType: "image/jpg",
@@ -341,15 +342,33 @@ export async function PUT(
       data: updateData,
     });
 
-    // Phase 1: replace the variant set with the submitted one (the form
-    // always submits the full combination table for the product).
+    // Hardening: diff-update variants in place, preserving variant
+    // IDs (order items / stock alerts / reservations reference
+    // variantId — the old delete-all-recreate broke those links on
+    // every edit). Matching (color, size) rows update; genuinely new
+    // combinations create; removed combinations delete.
     if (cleanVariants !== null) {
-      await db.productVariant.deleteMany({
-        where: {
-          productId: id,
-        },
+      const existingVariants = await db.productVariant.findMany({
+        where: { productId: id },
+        select: { id: true, color: true, sizeId: true },
       });
-      for (const v of cleanVariants) {
+      const plan = planVariantDiff(
+        existingVariants as Array<{ id: string; color: string; sizeId: string }>,
+        cleanVariants
+      );
+      for (const update of plan.updates) {
+        const v = cleanVariants[update.submittedIndex];
+        await db.productVariant.update({
+          where: { id: update.id },
+          data: {
+            sku: v.sku ?? null,
+            price: v.price ?? null,
+            stock: v.stock,
+          },
+        });
+      }
+      for (const index of plan.creates) {
+        const v = cleanVariants[index];
         await db.productVariant.create({
           data: {
             product: { connect: { id } },
@@ -359,6 +378,11 @@ export async function PUT(
             price: v.price,
             stock: v.stock,
           },
+        });
+      }
+      if (plan.deleteIds.length > 0) {
+        await db.productVariant.deleteMany({
+          where: { id: { in: plan.deleteIds } },
         });
       }
     }

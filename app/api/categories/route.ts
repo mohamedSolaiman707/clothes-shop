@@ -50,7 +50,7 @@ export async function GET(req: Request) {
     const withImages = await Promise.all(
       categories.map(async (cat: any) => {
         const firstProduct = await db.product.findFirst({
-          where: { categoryId: cat.id },
+          where: { categoryId: cat.id, archivedAt: null } as never,
           orderBy: { createdAt: "asc" },
           select: { imageURLs: true },
         });

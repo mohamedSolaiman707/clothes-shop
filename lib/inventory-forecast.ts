@@ -261,7 +261,12 @@ export function reorderWhatsAppText(rows: ProductForecast[]): string {
 
 /** CSV (Excel-safe, Arabic headers) of the reorder list. */
 export function reorderCsv(rows: ProductForecast[]): string {
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  // Hardening: string cells get CSV formula-injection escaping
+  // (leading = + - @ prefixed with '; same rule as
+  // lib/hardening.ts escapeCsvFormula, inlined to keep this pure
+  // module dependency-free for its unit checks).
+  const esc = (v: string | number) =>
+    `"${(typeof v === "string" && /^\s*[=+\-@]/.test(v) ? `'${v}` : String(v)).replace(/"/g, '""')}"`;
   const head = ["المنتج", "الحالة", "المخزون", "مبيعات 30 يوم", "يكفي (يوم)", "الكمية المقترحة", "توزيع المقاسات"];
   const body = rows
     .filter((r) => r.state !== "ok")

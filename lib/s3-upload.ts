@@ -1,6 +1,6 @@
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
-import { s3Client } from "./s3";
+import { awsS3BucketName, s3Client } from "./s3";
 
 // Creative-display phase: shared S3 upload for the NEW admin routes
 // (manual angle frames, product video, editorial images), following the
@@ -32,7 +32,7 @@ export async function uploadCreativeFileToS3(options: {
   const key = `products/${options.folder}/${safeBase}-${randomSuffix}.${options.extension}`;
   await s3Client.send(
     new PutObjectCommand({
-      Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+      Bucket: awsS3BucketName(),
       Key: key,
       Body: options.buffer,
       ContentType: options.contentType,
@@ -55,7 +55,7 @@ export async function deleteStoredObjectBestEffort(
   try {
     await s3Client.send(
       new DeleteObjectCommand({
-        Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+        Bucket: awsS3BucketName(),
         Key: storedPath.slice(1),
       })
     );

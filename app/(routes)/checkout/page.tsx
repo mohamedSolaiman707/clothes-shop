@@ -27,11 +27,16 @@ import { formatPrice } from "@/lib/format";
 import { GOVERNORATES } from "@/lib/governorates";
 import FreeShippingProgress from "@/components/free-shipping-progress";
 import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
+import {
+  isPricedShippingRate,
+  UNPRICED_GOVERNORATE_MESSAGE,
+} from "@/lib/hardening";
 
 type ShippingRateItem = {
   governorate: string;
   price: number;
   enabled?: boolean;
+  priced?: boolean;
   deliveryEstimate?: string;
 };
 
@@ -138,7 +143,8 @@ const CheckoutPage = () => {
       items.reduce((total, item) => total + Number(item.totalPrice ?? 0), 0),
     [items]
   );
-  const enabledRates = rates.filter((rate) => rate.enabled !== false);
+  // Hardening: only enabled AND priced governorates can take orders.
+  const enabledRates = rates.filter((rate) => isPricedShippingRate(rate));
   const selectedRate = enabledRates.find(
     (rate) => rate.governorate === governorate
   );
@@ -148,18 +154,29 @@ const CheckoutPage = () => {
     rates.some(
       (rate) => rate.governorate === governorate && rate.enabled === false
     );
+  const selectedUnpriced =
+    ratesLoaded &&
+    !!governorate &&
+    !selectedDisabled &&
+    !selectedRate;
+  // Confirm stays blocked until a priced governorate is chosen (the
+  // saved/prefilled governorate triggers this on load exactly like a
+  // manual selection, since both flow through the same state).
+  const shippingReady = ratesLoaded && Boolean(selectedRate);
 
-  // Saved/cart governorate disabled since it was chosen: clear it and
-  // explain, instead of submitting into a server rejection.
+  // Saved/cart governorate disabled or unpriced since it was chosen:
+  // clear it and explain, instead of submitting into a rejection.
   useEffect(() => {
-    if (!selectedDisabled) return;
+    if (!selectedDisabled && !selectedUnpriced) return;
     setGovernorate("");
     setFieldErrors((current) => ({
       ...current,
-      governorate: DISABLED_GOVERNORATE_MESSAGE,
+      governorate: selectedDisabled
+        ? DISABLED_GOVERNORATE_MESSAGE
+        : UNPRICED_GOVERNORATE_MESSAGE,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDisabled]);
+  }, [selectedDisabled, selectedUnpriced]);
   const discountAmount = appliedCoupon
     ? Math.min(appliedCoupon.discountAmount, subtotal)
     : 0;
@@ -267,6 +284,11 @@ const CheckoutPage = () => {
     }
     if (selectedDisabled) {
       errors.governorate = DISABLED_GOVERNORATE_MESSAGE;
+    }
+    if (!shippingReady && !errors.governorate) {
+      errors.governorate = governorate
+        ? UNPRICED_GOVERNORATE_MESSAGE
+        : "اختر المحافظة عشان نحسب الشحن والإجمالي.";
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
@@ -671,19 +693,48 @@ const CheckoutPage = () => {
                 ) : null}
                 <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">
                   <span>الإجمالي عند الاستلام</span>
-                  <span className="text-brand">{formatPrice(grandTotal)}</span>
+                  {shippingReady ? (
+                    <span className="text-brand">
+                      {formatPrice(grandTotal)}
+                    </span>
+                  ) : (
+                    <span className="text-sm font-bold text-neutral-500">
+                      اختر المحافظة لحساب الإجمالي
+                    </span>
+                  )}
                 </div>
               </div>
 
               <Button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !shippingReady}
                 className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
               >
-                {submitting ? "جاري تأكيد الطلب…" : "تأكيد الطلب"}
+                {submitting
+                  ? "جاري تأكيد الطلب…"
+                  : !ratesLoaded
+                    ? "جاري حساب الشحن…"
+                    : !shippingReady
+                      ? "اختر المحافظة الأول"
+                      : "تأكيد الطلب"}
               </Button>
               <p className="mt-3 text-center text-sm font-semibold text-neutral-500">
-                بالضغط على تأكيد الطلب هنتصل بيك لتأكيد الطلب قبل الشحن.
+                بالضغط على تأكيد الطلب هنتصل بيك لتأكيد الطلب قبل الشحن،
+                وبكده أنت موافق على{" "}
+                <Link
+                  href="/terms"
+                  className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+                >
+                  الشروط والأحكام
+                </Link>{" "}
+                و
+                <Link
+                  href="/privacy"
+                  className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+                >
+                  سياسة الخصوصية
+                </Link>
+                .
               </p>
             </aside>
           </form>

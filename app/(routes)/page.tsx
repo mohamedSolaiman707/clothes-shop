@@ -22,6 +22,11 @@ import {
   getCategoriesServer,
 } from "@/lib/server-data";
 import { getBestSellerProductIds } from "@/lib/home-data";
+import { maxCatalogDiscountPercent } from "@/lib/hardening";
+import {
+  getExchangeDaysServer,
+  getShippingCoverageServer,
+} from "@/lib/store-settings-server";
 import {
   compareByRating,
   isTopRatedEligible,
@@ -69,13 +74,21 @@ const HomePage = async () => {
   // Hero slider phase: slides come from the admin-managed billboards;
   // if that read fails or is empty, the homepage falls back to the
   // previous static hero instead of breaking.
-  const [category, products, billboardRows, bestSellerIds] =
-    await Promise.all([
-      getCategoriesServer(),
-      getAllProductsServer(),
-      getBillboardsServer().catch(() => []),
-      getBestSellerProductIds(8),
-    ]);
+  const [
+    category,
+    products,
+    billboardRows,
+    bestSellerIds,
+    exchangeDays,
+    shippingCoverage,
+  ] = await Promise.all([
+    getCategoriesServer(),
+    getAllProductsServer(),
+    getBillboardsServer().catch(() => []),
+    getBestSellerProductIds(8),
+    getExchangeDaysServer(),
+    getShippingCoverageServer(),
+  ]);
   const slides: BillboardSlide[] = billboardRows.map((row) => ({
     id: row.id,
     label: row.billboard,
@@ -269,7 +282,11 @@ const HomePage = async () => {
         </section>
       )}
 
-      <WhyZayy />
+      <WhyZayy
+        exchangeDays={exchangeDays}
+        shippingCoverageLabel={shippingCoverage.label}
+        maxDiscountPercent={maxCatalogDiscountPercent(products)}
+      />
 
       <LookbookStrip items={lookbookItems} />
 

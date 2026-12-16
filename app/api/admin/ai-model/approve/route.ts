@@ -3,7 +3,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { coerceImageColor, normalizeProductImages } from "@/lib/images";
 import { isFashnOutputUrl } from "@/lib/fashn";
 import { aiAngleSpinOrder, isAiAngle } from "@/lib/ai-model-shared";
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
   try {
     await s3Client.send(
       new PutObjectCommand({
-        Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+        Bucket: awsS3BucketName(),
         Key: key,
         Body: buffer,
         ContentType: "image/jpeg",

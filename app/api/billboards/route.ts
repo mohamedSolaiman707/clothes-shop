@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
@@ -10,7 +10,7 @@ async function uploadFileToS3(file: any, fileName: any) {
   const randomSuffix = Math.random().toString(36).substring(7);
 
   const params = {
-    Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+    Bucket: awsS3BucketName(),
     Key: `billboards/${fileName}-${randomSuffix}`,
     Body: fileBuffer,
     ContentType: "image/jpg",

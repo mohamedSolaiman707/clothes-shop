@@ -18,6 +18,7 @@ import {
   releaseCouponUsage,
   tryClaimCouponUsage,
 } from "@/lib/coupon-server";
+import { cancelOrderAtomic } from "@/lib/order-release-server";
 
 // Phase 4: change an order's status from the admin orders screen.
 // Admin-only.
@@ -103,15 +104,21 @@ export async function PATCH(
     const orderCouponId: string | null = (current as any).couponId ?? null;
     const reservations = reservationsFromOrderItems(current.orderItems);
     let stockRetaken = false;
+    let couponRetaken = false;
 
-    if (status === "cancelled" && !stockRestored) {
-      // Return the reserved pieces exactly once.
-      await releaseStock(reservations);
-      stockRestored = true;
-    }
-    if (status === "cancelled" && orderCouponId && !couponUsageRestored) {
-      await releaseCouponUsage(orderCouponId);
-      couponUsageRestored = true;
+    if (status === "cancelled" && currentStatus !== "cancelled") {
+      // Hardening: atomic cancel — the conditional status transition
+      // is the claim, and only the winning request restores
+      // stock/coupon (exactly once, even under simultaneous cancels).
+      await cancelOrderAtomic(id);
+      if (isPaid !== undefined) {
+        await db.order.update({ where: { id }, data: { isPaid } });
+      }
+      const cancelledOrder = await db.order.findUnique({
+        where: { id },
+        include: { orderItems: { include: { product: true } } },
+      });
+      return NextResponse.json(cancelledOrder);
     }
     if (
       status !== undefined &&
@@ -162,6 +169,7 @@ export async function PATCH(
         );
       }
       couponUsageRestored = false;
+      couponRetaken = true;
     }
 
     const data: {
@@ -189,6 +197,38 @@ export async function PATCH(
     }
     if (isPaid !== undefined) {
       data.isPaid = isPaid;
+    }
+
+    const reactivating =
+      status !== undefined &&
+      status !== "cancelled" &&
+      currentStatus === "cancelled";
+    if (reactivating) {
+      // Hardening: conditional transition out of "cancelled" — if a
+      // racing request already reactivated/cancelled, roll back the
+      // stock re-take + coupon claim instead of double-applying.
+      const transitioned = await db.order.updateMany({
+        where: { id, status: "cancelled" },
+        data,
+      });
+      if (transitioned.count !== 1) {
+        if (stockRetaken) await releaseStock(reservations);
+        if (couponRetaken && orderCouponId) {
+          await releaseCouponUsage(orderCouponId);
+        }
+        return NextResponse.json(
+          {
+            error:
+              "حالة الطلب اتغيرت من لحظات. حدّث الصفحة وحاول مرة أخرى.",
+          },
+          { status: 409 }
+        );
+      }
+      const order = await db.order.findUnique({
+        where: { id },
+        include: { orderItems: { include: { product: true } } },
+      });
+      return NextResponse.json(order);
     }
 
     const order = await db.order.update({

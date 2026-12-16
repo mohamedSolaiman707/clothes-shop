@@ -11,7 +11,8 @@ export async function GET(
     const product = await db.product.findMany({
       where: {
         category: id,
-      },
+        archivedAt: null,
+      } as never,
       // Design phase: variants included for product-card stock badges
       // (additive, same as the main product list endpoint).
       include: {

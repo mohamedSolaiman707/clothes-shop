@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { exchangeDaysLabel } from "@/lib/hardening";
 
 // Design phase (topbar rework): announcement strip above the header showing
 // ONE message at a time, centered, rotating with a soft fade. This replaces
@@ -15,12 +16,9 @@ import { cn } from "@/lib/utils";
 // messages below are the fallback on their own.
 // Rotation pauses while the browser tab is hidden, and users who prefer
 // reduced motion simply keep the first message (no rotation, no fading).
-const STATIC_MESSAGES = [
-  "الدفع عند الاستلام",
-  "استبدال مقاس خلال 14 يوم",
-  "شحن لكل المحافظات",
-  "قطع جديدة أول بأول",
-];
+// Hardening: exchange/coverage messages are built from server props
+// (real setting + priced rates); defaults are honest generics. See
+// the Marquee component below.
 
 // How long each message stays fully visible before the next fade.
 const MESSAGE_INTERVAL_MS = 4000;
@@ -29,9 +27,19 @@ const FADE_MS = 300;
 
 const Marquee = ({
   freeShippingThreshold = 0,
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
 }: {
   freeShippingThreshold?: number;
+  exchangeDays?: number;
+  shippingCoverageLabel?: string;
 }) => {
+  const staticMessages = [
+    "الدفع عند الاستلام",
+    `استبدال مقاس خلال ${exchangeDaysLabel(exchangeDays)}`,
+    shippingCoverageLabel,
+    "قطع جديدة أول بأول",
+  ];
   const threshold = freeShippingThreshold;
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
@@ -59,8 +67,8 @@ const Marquee = ({
 
   const messages =
     threshold > 0
-      ? [`شحن مجاني فوق ${formatPrice(threshold)}`, ...STATIC_MESSAGES]
-      : STATIC_MESSAGES;
+      ? [`شحن مجاني فوق ${formatPrice(threshold)}`, ...staticMessages]
+      : staticMessages;
 
   useEffect(() => {
     if (reducedMotion || tabHidden || messages.length <= 1) return;

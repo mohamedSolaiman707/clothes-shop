@@ -30,6 +30,7 @@ type createData = {
   imageURLs: string[];
   category: string;
   createdAt: string;
+  archivedAt?: string | null;
 };
 
 type AdminProductsResponse = {
@@ -77,11 +78,32 @@ export default function ProductTable() {
   });
 
   const deleteTask = async (id: string, name?: string) => {
-    if (!window.confirm(`حذف المنتج «${name ?? ""}» نهائيًا؟ مش هتقدر ترجعه.`)) return;
+    // Hardening: sold/reviewed products archive instead of deleting,
+    // so the confirm copy says exactly that.
+    if (
+      !window.confirm(
+        `حذف المنتج «${name ?? ""}»؟ لو اتباع أو عليه تقييمات قبل كده هيتأرشف (يختفي من المتجر وتقدر ترجّعه) بدل الحذف النهائي، عشان سجل الطلبات يفضل سليم.`
+      )
+    )
+      return;
     try {
-      const res = await axios.delete(`/api/product/${id}`);
+      const { data } = await axios.delete(`/api/product/${id}`);
       queryClient.invalidateQueries({ queryKey: ["products"] });
-      toast.success("تم حذف المنتج");
+      toast.success(
+        data?.archived
+          ? "اتأرشف المنتج — اختفى من المتجر وتقدر ترجّعه في أي وقت"
+          : "تم حذف المنتج نهائيًا"
+      );
+    } catch (error) {
+      toast.error("حدث خطأ ما");
+    }
+  };
+
+  const restoreTask = async (id: string) => {
+    try {
+      await axios.patch(`/api/product/${id}`, { action: "restore" });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      toast.success("رجع المنتج للمتجر");
     } catch (error) {
       toast.error("حدث خطأ ما");
     }
@@ -176,7 +198,14 @@ export default function ProductTable() {
                     <span className="text-xs text-neutral-400">بدون صورة</span>
                   )}
                 </TableCell>
-                <TableCell align="left">{product.title}</TableCell>
+                <TableCell align="left">
+                  {product.title}
+                  {product.archivedAt ? (
+                    <span className="ms-2 rounded bg-neutral-800 px-1.5 py-0.5 text-xs font-bold text-white">
+                      مؤرشف
+                    </span>
+                  ) : null}
+                </TableCell>
                 <TableCell align="center">{product.category}</TableCell>
                 <TableCell align="center">
                   {product.featured.toString()}
@@ -190,12 +219,25 @@ export default function ProductTable() {
                   <p>{formatDate(product.createdAt)}</p>
                 </TableCell>
                 <TableCell align="center">
-                  <button>
-                    <DeleteIcon
-                      onClick={() => deleteTask(product.id, product.title)}
-                      className="text-red-600"
-                    />
-                  </button>
+                  {product.archivedAt ? (
+                    <button
+                      type="button"
+                      onClick={() => restoreTask(product.id)}
+                      className="me-2 text-sm font-bold text-green-700 underline"
+                    >
+                      استرجاع
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`حذف أو أرشفة ${product.title}`}
+                    >
+                      <DeleteIcon
+                        onClick={() => deleteTask(product.id, product.title)}
+                        className="text-red-600"
+                      />
+                    </button>
+                  )}
                   <Link href={`/admin/products/${product.id}`}>
                     <EditIcon />
                   </Link>

@@ -23,14 +23,19 @@ const policyLinks = [
   { label: "تتبع طلبك", href: "/track" },
   { label: "سياسة الشحن", href: "/shipping" },
   { label: "الاسترجاع والاستبدال", href: "/returns" },
+  { label: "سياسة الخصوصية", href: "/privacy" },
+  { label: "الشروط والأحكام", href: "/terms" },
   { label: "من نحن", href: "/about" },
   { label: "تواصل معنا", href: "/contact" },
 ];
 
+// Hardening: footer renders on every page (incl. client pages), so
+// these stay honest generics — the precise coverage/exchange window
+// live on the server-rendered home, /shipping and /returns pages.
 const notes = [
-  { icon: Truck, label: "شحن لكل المحافظات" },
+  { icon: Truck, label: "شحن داخل مصر" },
   { icon: Banknote, label: "الدفع عند الاستلام" },
-  { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
+  { icon: RefreshCcw, label: "استبدال مقاس سهل" },
 ];
 
 const columnTitle = (text: string) => (

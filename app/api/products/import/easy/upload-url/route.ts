@@ -7,7 +7,7 @@ import {
   EASY_IMPORT_MAX_ZIP_BYTES,
   EASY_IMPORT_TMP_PREFIX,
 } from "@/lib/easy-import";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 
 // Easy-import phase: presigned direct-to-S3 upload for the images ZIP.
 //
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     const uploadUrl = await getSignedUrl(
       s3Client,
       new PutObjectCommand({
-        Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+        Bucket: awsS3BucketName(),
         Key: key,
         ContentType: "application/zip",
       }),

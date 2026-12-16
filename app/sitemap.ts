@@ -40,6 +40,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.4,
     },
+    {
+      url: absoluteUrl("/privacy"),
+      changeFrequency: "monthly",
+      priority: 0.3,
+    },
+    {
+      url: absoluteUrl("/terms"),
+      changeFrequency: "monthly",
+      priority: 0.3,
+    },
   ];
 
   try {

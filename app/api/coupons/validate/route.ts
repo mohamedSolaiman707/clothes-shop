@@ -10,6 +10,11 @@ import {
 import { countCustomerRedemptions } from "@/lib/coupon-server";
 import { db } from "@/lib/db";
 import { resolveCartLines, type CheckoutItemInput } from "@/lib/stock";
+import {
+  checkRateLimit,
+  clientIpFromRequest,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit-server";
 
 // Coupons phase: checkout preview. The browser sends the code + item
 // identifiers only; the subtotal is recomputed from the database
@@ -19,6 +24,14 @@ import { resolveCartLines, type CheckoutItemInput } from "@/lib/stock";
 // inactive code gets one generic Arabic message.
 
 export async function POST(req: Request) {
+  // Hardening: coupon-code guessing limit per IP.
+  const allowed = await checkRateLimit(
+    "couponValidatePerIp",
+    clientIpFromRequest(req)
+  );
+  if (!allowed) {
+    return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 });
+  }
   const body = await req.json().catch(() => null);
   const code = normalizeCouponCode(body?.code);
   if (!code) {

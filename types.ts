@@ -127,6 +127,9 @@ export interface Product {
   /** Smart-admin: admin-approved SEO copy (null/absent = fallback). */
   seoTitle?: string | null;
   seoDescription?: string | null;
+  /** Hardening: non-null = archived (hidden from storefront, admin
+   *  list shows it with a restore action). Absent/null = live. */
+  archivedAt?: string | null;
   /** Fit-simple: brand weight calibration, attached by product-detail
    *  reads only (null/absent = admin has not calibrated yet). */
   fitCalibration?: import("@/lib/fit-engine").BrandCalibrationEntry[] | null;

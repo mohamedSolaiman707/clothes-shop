@@ -4,6 +4,10 @@ import Marquee from "@/components/marquee";
 import FavoritesSync from "@/components/favorites-sync";
 import ProfileSync from "@/components/profile-sync";
 import { getFreeShippingThresholdServer } from "@/lib/server-data";
+import {
+  getExchangeDaysServer,
+  getShippingCoverageServer,
+} from "@/lib/store-settings-server";
 
 // SEO + speed phase: the storefront shell reads the admin's
 // free-shipping threshold on the server and hands it to the topbar
@@ -14,14 +18,23 @@ import { getFreeShippingThresholdServer } from "@/lib/server-data";
 export const dynamic = "force-dynamic";
 
 const layout = async ({ children }: { children: React.ReactNode }) => {
-  const freeShippingThreshold = await getFreeShippingThresholdServer();
+  const [freeShippingThreshold, exchangeDays, shippingCoverage] =
+    await Promise.all([
+      getFreeShippingThresholdServer(),
+      getExchangeDaysServer(),
+      getShippingCoverageServer(),
+    ]);
   return (
     <>
       {/* min-h-screen (not h-full): the paper background must grow with
           the content — h-full capped it at viewport height and anything
           below the fold sat on the white body background (visible seam). */}
       <div className="min-h-screen w-full bg-paper text-ink">
-        <Marquee freeShippingThreshold={freeShippingThreshold} />
+        <Marquee
+          freeShippingThreshold={freeShippingThreshold}
+          exchangeDays={exchangeDays}
+          shippingCoverageLabel={shippingCoverage.label}
+        />
         <NavBar />
         {/* Wishlist phase: guest→account favorites merge on sign-in. */}
         <FavoritesSync />

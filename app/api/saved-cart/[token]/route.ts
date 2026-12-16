@@ -42,7 +42,7 @@ export async function GET(
     const lines = cleanSavedCartLines(row.items);
     const productIds = Array.from(new Set(lines.map((line) => line.productId)));
     const products = await db.product.findMany({
-      where: { id: { in: productIds } },
+      where: { id: { in: productIds }, archivedAt: null } as never,
       include: {
         variants: { include: { size: { select: { name: true } } } },
         productSizes: true,
@@ -83,7 +83,8 @@ export async function GET(
         where: {
           categoryId: { in: unavailableCategoryIds },
           id: { notIn: productIds },
-        },
+          archivedAt: null,
+        } as never,
         include: {
           variants: { include: { size: { select: { name: true } } } },
         },

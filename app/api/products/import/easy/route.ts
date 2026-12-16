@@ -22,7 +22,7 @@ import {
   type EasyImportProduct,
   type MatchedImage,
 } from "@/lib/easy-import";
-import { s3Client } from "@/lib/s3";
+import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { toInputJson } from "@/lib/prisma-json";
 import { normalizeSizeName } from "@/lib/sizes";
 import { DEFAULT_COLOR } from "@/lib/variants";
@@ -123,7 +123,7 @@ async function loadZipBuffer(
   if (zipKey) {
     const object = await s3Client.send(
       new GetObjectCommand({
-        Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+        Bucket: awsS3BucketName(),
         Key: zipKey,
       })
     );
@@ -511,7 +511,7 @@ async function commitImport(context: ImportContext) {
         }
         await s3Client.send(
           new PutObjectCommand({
-            Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+            Bucket: awsS3BucketName(),
             Key: key,
             Body: buffer,
             ContentType: CONTENT_TYPES[extension] ?? "image/jpeg",
@@ -684,7 +684,7 @@ export async function POST(req: Request) {
         await s3Client
           .send(
             new DeleteObjectCommand({
-              Bucket: process.env.NEXT_PUBLIC_AWS_S3_BUCKET_NAME,
+              Bucket: awsS3BucketName(),
               Key: zipKey,
             })
           )

@@ -37,6 +37,7 @@ import FitFinderCard from "@/components/fit/fit-finder-card";
 import RestockAlert from "@/components/recovery/restock-alert";
 import { cleanGarmentMeasurements } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
+import { exchangeDaysLabel } from "@/lib/hardening";
 
 interface InfoProps {
   data: Product;
@@ -62,15 +63,28 @@ interface InfoProps {
   shippingEstimates?: { zoneName: string; estimate: string }[];
   /** Fit Engine: real approved-review fit counts (null = hidden). */
   fitCounts?: FitCounts | null;
+  /** Hardening: exchange window from the admin setting (server prop). */
+  exchangeDays?: number;
+  /** Hardening: honest shipping coverage label from priced rates. */
+  shippingCoverageLabel?: string;
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
-const TrustRow = () => (
+const TrustRow = ({
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
+}: {
+  exchangeDays?: number;
+  shippingCoverageLabel?: string;
+}) => (
   <div className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
     {[
-      { icon: Truck, label: "شحن لكل المحافظات" },
+      { icon: Truck, label: shippingCoverageLabel },
       { icon: Banknote, label: "دفع عند الاستلام" },
-      { icon: RefreshCcw, label: "استبدال مقاس خلال 14 يوم" },
+      {
+        icon: RefreshCcw,
+        label: `استبدال مقاس خلال ${exchangeDaysLabel(exchangeDays)}`,
+      },
     ].map(({ icon: Icon, label }) => (
       <div
         key={label}
@@ -84,7 +98,15 @@ const TrustRow = () => (
 );
 
 /** Design phase: description / shipping accordions with bold headers. */
-const ProductAccordion = ({ description }: { description?: string }) => (
+const ProductAccordion = ({
+  description,
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
+}: {
+  description?: string;
+  exchangeDays?: number;
+  shippingCoverageLabel?: string;
+}) => (
   <Accordion type="single" collapsible className="mt-6 w-full lg:mt-8">
     <AccordionItem value="desc" className="border-2 border-ink px-4 mb-3 bg-white">
       <AccordionTrigger className="font-black text-sm hover:no-underline lg:text-base">
@@ -104,9 +126,9 @@ const ProductAccordion = ({ description }: { description?: string }) => (
       </AccordionTrigger>
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
         <p>
-          الشحن متاح لكل المحافظات وتُحسب رسومه حسب المحافظة عند إتمام الطلب.
-          يمكنك استبدال المقاس خلال 14 يوم من الاستلام بشرط بقاء المنتج بحالته
-          الأصلية.
+          {shippingCoverageLabel}، وتُحسب رسوم الشحن حسب المحافظة عند إتمام
+          الطلب. يمكنك استبدال المقاس خلال {exchangeDaysLabel(exchangeDays)}{" "}
+          من الاستلام بشرط بقاء المنتج بحالته الأصلية.
         </p>
         <p className="mt-2 flex gap-4 font-bold text-ink">
           <Link href="/shipping" className="underline decoration-brand decoration-2 underline-offset-4">
@@ -217,6 +239,8 @@ const Info: React.FC<InfoProps> = ({
   freeShippingThreshold = 0,
   shippingEstimates = [],
   fitCounts = null,
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
 }) => {
   const cart = useCart();
 
@@ -354,7 +378,7 @@ const Info: React.FC<InfoProps> = ({
     <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-neutral-600">
       <Truck size={17} strokeWidth={2.4} className="shrink-0" aria-hidden />
       <span>
-        الشحن لكل المحافظات
+        {shippingCoverageLabel}
         {freeShippingThreshold > 0 &&
           ` — ومجاني للطلبات من ${formatPrice(freeShippingThreshold)}`}
       </span>
@@ -605,8 +629,8 @@ const Info: React.FC<InfoProps> = ({
           {deliveryLine}
         </div>
 
-        <ProductAccordion description={data?.description} />
-        <TrustRow />
+        <ProductAccordion description={data?.description} exchangeDays={exchangeDays} shippingCoverageLabel={shippingCoverageLabel} />
+        <TrustRow exchangeDays={exchangeDays} shippingCoverageLabel={shippingCoverageLabel} />
         <StickyBar
           price={legacyUnitPrice}
           disabled={false}
@@ -802,8 +826,8 @@ const Info: React.FC<InfoProps> = ({
         {deliveryLine}
       </div>
 
-      <ProductAccordion description={data?.description} />
-      <TrustRow />
+      <ProductAccordion description={data?.description} exchangeDays={exchangeDays} shippingCoverageLabel={shippingCoverageLabel} />
+      <TrustRow exchangeDays={exchangeDays} shippingCoverageLabel={shippingCoverageLabel} />
       <StickyBar
         price={stickyPrice}
         disabled={ctaOutOfStock}

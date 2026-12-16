@@ -131,7 +131,10 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
         take: 100,
       }),
       db.productVariant.findMany({
-        where: { stock: { lte: LOW_STOCK_THRESHOLD } },
+        where: {
+          stock: { lte: LOW_STOCK_THRESHOLD },
+          product: { archivedAt: null },
+        } as never,
         select: {
           id: true,
           productId: true,
@@ -143,9 +146,14 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
         orderBy: { stock: "asc" },
         take: 20,
       }),
-      db.productVariant.count({ where: { stock: { lte: LOW_STOCK_THRESHOLD } } }),
+      db.productVariant.count({
+        where: {
+          stock: { lte: LOW_STOCK_THRESHOLD },
+          product: { archivedAt: null },
+        } as never,
+      }),
       db.product.findMany({
-        where: { featured: true },
+        where: { featured: true, archivedAt: null } as never,
         select: {
           id: true,
           title: true,

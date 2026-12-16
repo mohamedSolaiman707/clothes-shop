@@ -34,6 +34,9 @@ type ProductItemProps = {
   productReviews?: ProductReviewsData;
   /** Q&A phase: answered questions (server-fetched). */
   answeredQuestions?: PublicQuestion[];
+  /** Hardening: exchange window + coverage label (server props). */
+  exchangeDays?: number;
+  shippingCoverageLabel?: string;
 };
 
 // SEO + speed phase: product, related products and category sizes
@@ -50,6 +53,8 @@ const ProductItem = ({
   shippingEstimates = [],
   productReviews,
   answeredQuestions = [],
+  exchangeDays = 14,
+  shippingCoverageLabel = "شحن داخل مصر",
 }: ProductItemProps) => {
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
@@ -150,6 +155,8 @@ const ProductItem = ({
                 freeShippingThreshold={freeShippingThreshold}
                 shippingEstimates={shippingEstimates}
                 fitCounts={productReviews?.fitCounts ?? null}
+                exchangeDays={exchangeDays}
+                shippingCoverageLabel={shippingCoverageLabel}
               />
             </div>
           </div>

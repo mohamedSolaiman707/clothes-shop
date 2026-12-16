@@ -25,6 +25,10 @@ import {
   getProductServer,
   getRelatedProductsServer,
 } from "@/lib/server-data";
+import {
+  getExchangeDaysServer,
+  getShippingCoverageServer,
+} from "@/lib/store-settings-server";
 
 // SEO + speed phase: the product page is server-rendered from
 // Prisma directly (product + related + category sizes in one
@@ -74,6 +78,8 @@ const ProductPage = async ({
     shippingEstimates,
     productReviews,
     answeredQuestions,
+    exchangeDays,
+    shippingCoverage,
   ] = await Promise.all([
     getRelatedProductsServer(product),
     getCategorySizesServer(
@@ -92,6 +98,8 @@ const ProductPage = async ({
       reviews: [],
     })),
     getAnsweredQuestionsServer(product.id).catch(() => []),
+    getExchangeDaysServer(),
+    getShippingCoverageServer(),
   ]);
   const faq = faqJsonLd(answeredQuestions);
 
@@ -125,6 +133,8 @@ const ProductPage = async ({
         shippingEstimates={shippingEstimates}
         productReviews={productReviews}
         answeredQuestions={answeredQuestions}
+        exchangeDays={exchangeDays}
+        shippingCoverageLabel={shippingCoverage.label}
       />
       <Footer />
     </div>

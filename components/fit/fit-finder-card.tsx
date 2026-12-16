@@ -271,7 +271,7 @@ export default function FitFinderCard({
             key={editing ? "edit" : "new"}
             initial={editing ? profile : null}
             sizeOptions={garment.sizes}
-            submitLabel={editing ? "حفظ وحساب من جديد" : "حساب المقاس"}
+            submitLabel="حساب المقاس"
             showSaveToggle
             onSubmit={handleSubmit}
           />

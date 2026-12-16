@@ -6,6 +6,11 @@ import {
   normalizePhoneForTracking,
   toTrackingPayload,
 } from "@/lib/tracking";
+import {
+  checkRateLimit,
+  clientIpFromRequest,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit-server";
 
 // Order-tracking phase: fallback form lookup (order number + mobile).
 // Security contract:
@@ -28,6 +33,18 @@ export async function POST(req: Request) {
 
   const orderNumber = normalizeOrderNumberInput(body?.orderNumber);
   const phone = normalizePhoneForTracking(body?.phone);
+
+  // Hardening: tracking-lookup limits per IP and per phone, so order
+  // numbers/phones cannot be brute-forced through this endpoint.
+  const [ipAllowed, phoneAllowed] = await Promise.all([
+    checkRateLimit("trackingPerIp", clientIpFromRequest(req)),
+    /^01\d{9}$/.test(phone)
+      ? checkRateLimit("trackingPerPhone", phone)
+      : Promise.resolve(true),
+  ]);
+  if (!ipAllowed || !phoneAllowed) {
+    return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 });
+  }
   if (!orderNumber || !/^01\d{9}$/.test(phone)) {
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 404 });
   }

@@ -27,6 +27,7 @@
 // Rates with a zero denominator are null (shown as «—»), never 0%.
 
 import { fulfillmentStatus, isOrderPaid } from "./order-status";
+import { escapeCsvFormula } from "./hardening";
 
 export type AnalyticsPeriod = "today" | "7d" | "30d" | "all";
 
@@ -245,7 +246,15 @@ export function couponPerformance(orders: AnalyticsOrder[]) {
 
 /** CSV cell escaping (RFC 4180): quote when needed, double quotes. */
 export function csvCell(value: string | number | null | undefined): string {
-  const text = value === null || value === undefined ? "" : String(value);
+  // Hardening: string cells starting with = + - @ are formula-injection
+  // vectors in Excel/Sheets — prefix with ' to force text. Real numbers
+  // (typeof number) pass through untouched, so -5 stays -5.
+  const text =
+    value === null || value === undefined
+      ? ""
+      : typeof value === "string"
+        ? escapeCsvFormula(value)
+        : String(value);
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
