@@ -48,7 +48,7 @@ export default function ProductQa({
 
   return (
     <section className="mt-12 lg:mt-16" aria-label="أسئلة وأجوبة">
-      <h3 className="text-2xl font-black lg:text-3xl">
+      <h3 className="text-2xl font-extrabold lg:text-3xl">
         أسئلة وأجوبة
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h3>
@@ -64,7 +64,7 @@ export default function ProductQa({
               key={item.id}
               className="border-2 border-ink bg-white p-5 shadow-hard"
             >
-              <p className="flex items-start gap-2 font-black">
+              <p className="flex items-start gap-2 font-extrabold">
                 <MessageCircleQuestion className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
                 {item.question}
               </p>
@@ -91,7 +91,7 @@ export default function ProductQa({
         </p>
       ) : (
         <div className="mt-6 border-2 border-ink bg-white p-5 shadow-hard">
-          <p className="font-black">عندك سؤال عن القطعة؟</p>
+          <p className="font-extrabold">عندك سؤال عن القطعة؟</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <input
               value={askerName}
@@ -130,7 +130,7 @@ export default function ProductQa({
             type="button"
             disabled={sending}
             onClick={submit}
-            className="mt-3 border-2 border-ink bg-brand px-6 py-2.5 font-black text-white shadow-hard transition hover:bg-ink disabled:opacity-60"
+            className="mt-3 border-2 border-ink bg-brand px-6 py-2.5 font-extrabold text-white shadow-hard transition hover:bg-ink disabled:opacity-60"
           >
             {sending ? "جارٍ الإرسال…" : "ابعت السؤال"}
           </button>

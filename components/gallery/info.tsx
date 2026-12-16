@@ -112,7 +112,7 @@ const ProductAccordion = ({
 }) => (
   <Accordion type="single" collapsible className="mt-6 w-full lg:mt-8">
     <AccordionItem value="desc" className="border-2 border-ink px-4 mb-3 bg-white">
-      <AccordionTrigger className="font-black text-sm hover:no-underline lg:text-base">
+      <AccordionTrigger className="font-bold text-sm hover:no-underline lg:text-[15px]">
         الوصف والخامة
       </AccordionTrigger>
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
@@ -124,7 +124,7 @@ const ProductAccordion = ({
       </AccordionContent>
     </AccordionItem>
     <AccordionItem value="shipping" className="border-2 border-ink px-4 bg-white">
-      <AccordionTrigger className="font-black text-sm hover:no-underline lg:text-base">
+      <AccordionTrigger className="font-bold text-sm hover:no-underline lg:text-[15px]">
         الشحن والاسترجاع
       </AccordionTrigger>
       <AccordionContent className="text-sm leading-relaxed text-neutral-700">
@@ -181,13 +181,13 @@ const StickyBar = ({
         : "invisible translate-y-full pointer-events-none"
     }`}
   >
-    <div className="font-black text-base whitespace-nowrap">
+    <div className="font-extrabold text-base whitespace-nowrap">
       {formatPrice(price)}
     </div>
     <Button
       disabled={disabled}
       onClick={onClick}
-      className="flex-1 h-12 bg-brand text-white font-black text-sm border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
+      className="flex-1 h-12 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
     >
       {label}
       {!disabled && <ShoppingCart size={20} className="ms-2" />}
@@ -206,22 +206,22 @@ const QuantitySelector = ({
   onChange: (next: number) => void;
 }) => (
   <div>
-    <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">الكمية</span>
+    <span className="block text-[15px] font-bold py-1.5 lg:text-base lg:py-2">الكمية</span>
     <div className="flex w-[140px] items-center justify-between border-2 border-ink bg-white">
       <button
         type="button"
         aria-label="إنقاص الكمية"
-        className="w-11 h-11 shrink-0 flex items-center justify-center font-black disabled:opacity-30"
+        className="w-11 h-11 shrink-0 flex items-center justify-center font-extrabold disabled:opacity-30"
         disabled={value <= 1}
         onClick={() => onChange(value - 1)}
       >
         <Minus size={18} />
       </button>
-      <span className="flex-1 text-center font-black">{value}</span>
+      <span className="flex-1 text-center font-extrabold">{value}</span>
       <button
         type="button"
         aria-label="زيادة الكمية"
-        className="w-11 h-11 shrink-0 flex items-center justify-center font-black disabled:opacity-30"
+        className="w-11 h-11 shrink-0 flex items-center justify-center font-extrabold disabled:opacity-30"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
@@ -361,12 +361,12 @@ const Info: React.FC<InfoProps> = ({
 
   const sizeHeader = (
     <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 lg:py-2">
-      <span className="text-base font-black lg:text-lg">المقاس</span>
+      <span className="text-[15px] font-bold lg:text-base">المقاس</span>
       {data.sizeGuide && (
         <button
           type="button"
           onClick={() => setSizeGuideOpen(true)}
-          className="flex items-center gap-1 text-sm font-black text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
+          className="flex items-center gap-1 text-sm font-extrabold text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
         >
           <Ruler size={16} strokeWidth={2.6} aria-hidden />
           دليل المقاسات
@@ -387,7 +387,7 @@ const Info: React.FC<InfoProps> = ({
       </span>
       <Link
         href="/shipping"
-        className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+        className="font-extrabold text-ink underline decoration-brand decoration-2 underline-offset-4"
       >
         تفاصيل الشحن
       </Link>
@@ -546,7 +546,7 @@ const Info: React.FC<InfoProps> = ({
           <span className="text-sm font-bold text-neutral-500">يبدأ من</span>
         ) : null}
         <p
-          className={`text-2xl font-black leading-none lg:text-3xl ${
+          className={`text-xl font-extrabold leading-none lg:text-2xl ${
             display.compareAt ? "text-brand-dark" : ""
           }`}
         >
@@ -579,7 +579,7 @@ const Info: React.FC<InfoProps> = ({
     // Legacy rendering (pre-Phase 1 products), restyled in the new language.
     return (
       <div>
-        <h1 className="text-2xl sm:text-4xl font-black leading-tight">
+        <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
           {data.title}
         </h1>
         {priceBlock}
@@ -635,7 +635,7 @@ const Info: React.FC<InfoProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
-              className="h-12 px-8 bg-brand text-white font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper"
+              className="h-12 px-8 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper"
             >
               أضف إلى السلة
               <ShoppingCart size={20} className="ms-2" />
@@ -683,7 +683,7 @@ const Info: React.FC<InfoProps> = ({
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-4xl font-black leading-tight">
+      <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
         {data.title}
       </h1>
       {selectedVariant ? (
@@ -692,7 +692,7 @@ const Info: React.FC<InfoProps> = ({
         // base must never show a struck-through lower price.
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:mt-3">
           <p
-            className={`text-2xl font-black leading-none lg:text-3xl ${
+            className={`text-xl font-extrabold leading-none lg:text-2xl ${
               Number(data.price) > stickyPrice ? "text-brand-dark" : ""
             }`}
           >
@@ -710,7 +710,7 @@ const Info: React.FC<InfoProps> = ({
 
       {showColorPicker && (
         <div className="mt-3 lg:mt-4">
-          <span className="block text-base font-black py-1.5 lg:text-lg lg:py-2">
+          <span className="block text-[15px] font-bold py-1.5 lg:text-base lg:py-2">
             اللون
             <span className="text-sm font-bold text-neutral-500 lg:text-base">
               {" "}
@@ -799,13 +799,13 @@ const Info: React.FC<InfoProps> = ({
               );
             if (level === "critical")
               return (
-                <p className="mt-2 text-sm font-black text-brand-dark lg:mt-3 lg:text-base">
+                <p className="mt-2 text-sm font-extrabold text-brand-dark lg:mt-3 lg:text-base">
                   {`بسرعة! باقي ${stockPhrase(selectedVariant.stock)} بس`}
                 </p>
               );
             if (level === "low")
               return (
-                <p className="mt-2 text-sm font-black text-brand-dark lg:mt-3">
+                <p className="mt-2 text-sm font-extrabold text-brand-dark lg:mt-3">
                   {`باقي ${stockPhrase(selectedVariant.stock)} بس — اطلب قبل ما يخلص`}
                 </p>
               );
@@ -832,7 +832,7 @@ const Info: React.FC<InfoProps> = ({
           <Button
             disabled={ctaOutOfStock}
             onClick={onCtaClick}
-            className="h-12 px-8 bg-brand text-white font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
+            className="h-12 px-8 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
           >
             {ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
             {!ctaOutOfStock && <ShoppingCart size={20} className="ms-2" />}

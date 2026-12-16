@@ -82,7 +82,7 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
     <div className="range-container mt-2">
       <div className="range-label flex justify-between">
         <div className="flex flex-col gap-y-1">
-          <p className="font-black text-lg">
+          <p className="font-extrabold text-lg">
             السعر
             <span className="mt-1 block h-1 w-10 bg-brand" />
           </p>

@@ -125,7 +125,7 @@ const FavoritesPage = () => {
     <div>
       <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
-          <h1 className="text-3xl font-black lg:text-4xl">
+          <h1 className="text-[26px] font-extrabold lg:text-[32px]">
             المفضلة
             <span className="mt-2 block h-1.5 w-16 bg-brand" />
           </h1>
@@ -145,7 +145,7 @@ const FavoritesPage = () => {
         ) : loadFailed ? (
           <div className="flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
             <Heart className="h-14 w-14" />
-            <h2 className="text-2xl font-black">
+            <h2 className="text-2xl font-extrabold">
               معرفناش نحمّل المفضلة دلوقتي
             </h2>
             <p className="max-w-md font-semibold text-neutral-600">
@@ -154,7 +154,7 @@ const FavoritesPage = () => {
             </p>
             <Button
               onClick={() => window.location.reload()}
-              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
             >
               حدّث الصفحة
             </Button>
@@ -162,14 +162,14 @@ const FavoritesPage = () => {
         ) : favorites.length === 0 ? (
           <div className="flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
             <Heart className="h-14 w-14" />
-            <h2 className="text-2xl font-black">لسه محفظتش أي قطعة</h2>
+            <h2 className="text-2xl font-extrabold">لسه محفظتش أي قطعة</h2>
             <p className="max-w-md font-semibold text-neutral-600">
               دوس على القلب في أي قطعة تعجبك وهتلاقيها مستنياك هنا لما
               تبقى جاهز تشتري.
             </p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
             >
               <Link href="/shop">تسوّق الآن</Link>
             </Button>

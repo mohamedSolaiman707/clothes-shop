@@ -95,7 +95,7 @@ const Marquee = ({
     <div className="flex h-9 items-center justify-center overflow-hidden bg-ink text-paper border-b-2 border-ink">
       <span
         className={cn(
-          "flex items-center gap-3 px-4 text-sm font-bold whitespace-nowrap transition-opacity",
+          "flex items-center gap-3 px-4 text-[13px] font-bold whitespace-nowrap transition-opacity",
           fading && !reducedMotion ? "opacity-0" : "opacity-100"
         )}
         style={{ transitionDuration: `${FADE_MS}ms` }}

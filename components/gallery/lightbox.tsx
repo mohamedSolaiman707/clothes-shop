@@ -104,7 +104,7 @@ const Lightbox: React.FC<LightboxProps> = ({
         className="flex items-center justify-between px-4 py-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="text-sm font-black" aria-live="polite">
+        <span className="text-sm font-extrabold" aria-live="polite">
           {`${index + 1} / ${count}`}
         </span>
         <button

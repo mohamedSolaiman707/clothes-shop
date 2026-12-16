@@ -47,7 +47,7 @@ const TrackTokenPage = async ({
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           تتبع طلبك
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -60,7 +60,7 @@ const TrackTokenPage = async ({
             />
             {order.status === "delivered" ? (
               <div className="mt-6 space-y-4 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
-                <h2 className="text-xl font-black">
+                <h2 className="text-xl font-extrabold">
                   وصلتك القطع؟ قيّمها ⭐
                 </h2>
                 <p className="text-sm font-semibold text-neutral-600">
@@ -102,14 +102,14 @@ const TrackTokenPage = async ({
         ) : (
           <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
             <PackageSearch className="h-14 w-14" />
-            <h2 className="text-2xl font-black">رابط التتبع ده مش صالح</h2>
+            <h2 className="text-2xl font-extrabold">رابط التتبع ده مش صالح</h2>
             <p className="max-w-md font-semibold text-neutral-600">
               يمكن الرابط اتنسخ ناقص أو اتغيّر. متقلقش — تقدر تتابع طلبك
               برقم الطلب ورقم موبايلك من صفحة التتبع.
             </p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
             >
               <Link href="/track">تتبع برقم الطلب والموبايل</Link>
             </Button>

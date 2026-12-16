@@ -32,7 +32,7 @@ const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
 
   return (
     <div className="mt-2">
-      <p className="font-black text-lg">
+      <p className="font-extrabold text-lg">
         المقاس
         <span className="mt-1 block h-1 w-10 bg-brand" />
       </p>

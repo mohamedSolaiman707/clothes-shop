@@ -56,7 +56,7 @@ const SidebarItemsInner = ({ category }: any) => {
           <p
             className={`w-full px-2 py-1.5 font-bold border-s-4 transition hover:text-brand-dark ${
               !currentCategory
-                ? "border-brand bg-paper font-black"
+                ? "border-brand bg-paper font-extrabold"
                 : "border-transparent"
             }`}
           >
@@ -74,7 +74,7 @@ const SidebarItemsInner = ({ category }: any) => {
             <p
               className={`w-full px-2 py-1.5 font-bold border-s-4 transition hover:text-brand-dark ${
                 currentCategory === category.category
-                  ? "border-brand bg-paper font-black"
+                  ? "border-brand bg-paper font-extrabold"
                   : "border-transparent"
               }`}
             >

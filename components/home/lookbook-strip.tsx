@@ -24,13 +24,13 @@ const LookbookStrip = ({ items }: LookbookStripProps) => {
     <section className="py-8 lg:py-14">
       <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-3 px-4">
         <Reveal>
-          <h2 className="text-2xl font-black lg:text-4xl">
+          <h2 className="text-[22px] font-extrabold lg:text-3xl">
             من الشارع
             <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
           </h2>
         </Reveal>
         {INSTAGRAM_HANDLE && (
-          <p className="text-sm font-black text-neutral-500 lg:text-base" dir="ltr">
+          <p className="text-sm font-extrabold text-neutral-500 lg:text-base" dir="ltr">
             {INSTAGRAM_HANDLE}
           </p>
         )}

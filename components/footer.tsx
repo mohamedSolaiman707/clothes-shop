@@ -39,7 +39,7 @@ const notes = [
 ];
 
 const columnTitle = (text: string) => (
-  <p className="font-black text-base md:text-lg">
+  <p className="font-extrabold text-[15px] md:text-base">
     {text}
     <span className="mt-1 block h-1 w-8 bg-brand md:mt-1.5 md:w-10" />
   </p>
@@ -55,7 +55,7 @@ const Footer = () => {
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:gap-8 lg:grid-cols-4">
           <div className="col-span-2 flex flex-col items-start gap-2 md:col-span-1 md:gap-3">
             <Wordmark light className="text-2xl md:text-4xl" />
-            <p className="text-sm font-bold text-paper/70 md:text-base">{STORE_TAGLINE}</p>
+            <p className="text-sm font-semibold text-paper/70">{STORE_TAGLINE}</p>
             <div className="mt-0.5 flex flex-row flex-wrap gap-x-4 gap-y-1.5 md:mt-1 md:flex-col md:gap-2">
               {notes.map(({ icon: Icon, label }) => (
                 <span key={label} className="flex items-center gap-1.5 font-bold text-xs md:gap-2 md:text-sm">
@@ -72,7 +72,7 @@ const Footer = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
+                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 {link.label}
               </Link>
@@ -85,7 +85,7 @@ const Footer = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
+                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 {link.label}
               </Link>
@@ -98,14 +98,14 @@ const Footer = () => {
               href={`https://wa.me/${WHATSAPP_NUMBER}`}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
+              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
             >
               <MessageCircle size={18} className="text-brand" />
               <bdi>واتساب:{" "}<span dir="ltr" className="ms-1">{CONTACT_PHONE_DISPLAY}</span></bdi>
             </a>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
+              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
             >
               <Mail size={18} className="text-brand" />
               <span dir="ltr">{CONTACT_EMAIL}</span>
@@ -117,7 +117,7 @@ const Footer = () => {
                 href={`https://instagram.com/${INSTAGRAM_HANDLE.replace(/^@/, "")}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-base md:leading-normal"
+                className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 <Instagram size={18} className="text-brand" />
                 <span dir="ltr">{INSTAGRAM_HANDLE}</span>

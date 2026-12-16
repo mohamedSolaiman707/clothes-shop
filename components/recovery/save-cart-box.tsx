@@ -50,7 +50,7 @@ const SaveCartBox = () => {
 
   return (
     <div className="mt-6 border-2 border-ink bg-white p-4 shadow-hard">
-      <p className="flex items-center gap-2 font-black">
+      <p className="flex items-center gap-2 font-extrabold">
         <MessageCircle size={20} className="text-brand" aria-hidden />
         إكمال الطلب لاحقًا؟
       </p>
@@ -59,7 +59,7 @@ const SaveCartBox = () => {
         إكمال الطلب في أي وقت. من غير إزعاج، وإيقاف التنبيهات متاح في أي لحظة.
       </p>
       {saved ? (
-        <p className="mt-3 font-black text-green-700" aria-live="polite">
+        <p className="mt-3 font-extrabold text-green-700" aria-live="polite">
           تمام، السلة محفوظة ✓
         </p>
       ) : (
@@ -77,7 +77,7 @@ const SaveCartBox = () => {
           <Button
             onClick={onSave}
             disabled={saving || phone.trim().length < 11}
-            className="h-12 border-2 border-ink bg-brand px-5 font-black text-white shadow-hard hover:bg-ink"
+            className="h-12 border-2 border-ink bg-brand px-5 font-extrabold text-white shadow-hard hover:bg-ink"
           >
             إرسال سلة الشراء واتساب
           </Button>

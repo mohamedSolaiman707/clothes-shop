@@ -65,7 +65,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
 
   if (done) {
     return (
-      <p className="mt-3 font-black text-green-700" aria-live="polite">
+      <p className="mt-3 font-extrabold text-green-700" aria-live="polite">
         تمام، هنعلمك على واتساب أول ما المقاس يرجع ✓
       </p>
     );
@@ -76,7 +76,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 flex items-center gap-1.5 text-sm font-black text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
+        className="mt-3 flex items-center gap-1.5 text-sm font-extrabold text-brand-dark underline decoration-2 underline-offset-4 hover:text-ink"
       >
         <BellRing size={17} strokeWidth={2.6} aria-hidden />
         المقاس خلص؟ تنبيه عند الرجوع
@@ -86,7 +86,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
 
   return (
     <div className="mt-3 border-2 border-ink bg-white p-4 shadow-hard">
-      <p className="font-black">تنبيه عند رجوع المقاس</p>
+      <p className="font-extrabold">تنبيه عند رجوع المقاس</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {soldOutSizes.map((label) => (
           <button
@@ -124,7 +124,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
       <Button
         onClick={onSubmit}
         disabled={saving}
-        className="mt-3 h-12 w-full border-2 border-ink bg-brand font-black text-white shadow-hard hover:bg-ink"
+        className="mt-3 h-12 w-full border-2 border-ink bg-brand font-extrabold text-white shadow-hard hover:bg-ink"
       >
         إرسال تنبيه عند الرجوع
       </Button>

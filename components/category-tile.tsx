@@ -48,7 +48,7 @@ const CategoryTile = ({ category }: CategoryTileProps) => {
             every tile was visual noise — the whole tile is the link, so
             the name plate plus a small arrow affordance is enough. */}
         <div className="absolute start-2.5 bottom-2.5 flex items-center gap-1.5 sm:start-4 sm:bottom-4 sm:gap-2">
-          <p className="bg-paper text-ink font-black text-base px-2 py-0.5 border-2 border-ink -rotate-1 sm:text-xl sm:px-3 sm:py-1">
+          <p className="bg-paper text-ink font-extrabold text-[15px] px-2 py-0.5 border-2 border-ink -rotate-1 sm:text-lg sm:px-3 sm:py-1">
             {name}
           </p>
           <span
@@ -81,7 +81,7 @@ export const AllProductsTile = () => (
         height={52}
         className="rounded-sm border-2 border-paper sm:h-16 sm:w-16"
       />
-      <p className="text-paper font-black text-lg leading-tight sm:text-2xl">
+      <p className="text-paper font-extrabold text-base leading-tight sm:text-xl">
         كل المنتجات
       </p>
       <span aria-hidden className="block h-1.5 w-10 bg-brand transition-all duration-200 group-hover:w-14" />

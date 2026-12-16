@@ -117,18 +117,18 @@ const ProductItem = ({
             <Link href="/" className="hover:text-brand">
               الرئيسية
             </Link>
-            <span className="text-brand font-black">/</span>
+            <span className="text-brand font-extrabold">/</span>
             <Link href="/shop" className="hover:text-brand">
               المتجر
             </Link>
-            <span className="text-brand font-black">/</span>
+            <span className="text-brand font-extrabold">/</span>
             <Link
               href={`/shop/${product?.category}`}
               className="hover:text-brand"
             >
               {product?.category}
             </Link>
-            <span className="text-brand font-black">/</span>
+            <span className="text-brand font-extrabold">/</span>
             <span className="text-neutral-500">{product?.title}</span>
           </nav>
 
@@ -181,7 +181,7 @@ const ProductItem = ({
 
           {showRelated && relatedToShow.length > 0 && (
             <div className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
-              <h3 className="font-black text-2xl lg:text-3xl">
+              <h3 className="font-extrabold text-[22px] lg:text-3xl">
                 منتجات مشابهة
                 <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
               </h3>

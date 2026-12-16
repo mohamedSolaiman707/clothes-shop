@@ -57,7 +57,7 @@ const TrackForm = () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           تتبع طلبك
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -72,7 +72,7 @@ const TrackForm = () => {
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
-              <span className="font-black">رقم الطلب</span>
+              <span className="font-extrabold">رقم الطلب</span>
               <Input
                 dir="ltr"
                 value={orderNumber}
@@ -83,7 +83,7 @@ const TrackForm = () => {
               />
             </label>
             <label className="flex flex-col gap-2">
-              <span className="font-black">رقم الموبايل</span>
+              <span className="font-extrabold">رقم الموبايل</span>
               <Input
                 dir="ltr"
                 inputMode="tel"
@@ -108,7 +108,7 @@ const TrackForm = () => {
           <Button
             type="submit"
             disabled={submitting || !orderNumber.trim() || !phone.trim()}
-            className="mt-6 h-12 w-full border-2 border-ink bg-ink px-6 font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+            className="mt-6 h-12 w-full border-2 border-ink bg-ink px-6 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
           >
             <PackageSearch className="ms-2 h-5 w-5" />
             {submitting ? "بندور على طلبك…" : "تتبع الطلب"}

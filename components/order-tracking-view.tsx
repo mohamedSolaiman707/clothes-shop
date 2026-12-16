@@ -61,12 +61,12 @@ const OrderTrackingView = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div>
             <p className="text-sm font-bold text-neutral-500">رقم الطلب</p>
-            <p dir="ltr" className="text-2xl font-black tracking-wide">
+            <p dir="ltr" className="text-2xl font-extrabold tracking-wide">
               {order.orderNumber}
             </p>
           </div>
           <span
-            className={`inline-block rounded-full border px-3 py-1 text-sm font-black ${FULFILLMENT_STATUS_BADGE_CLASSES[order.status]}`}
+            className={`inline-block rounded-full border px-3 py-1 text-sm font-extrabold ${FULFILLMENT_STATUS_BADGE_CLASSES[order.status]}`}
           >
             {FULFILLMENT_STATUS_LABELS[order.status]}
           </span>
@@ -80,7 +80,7 @@ const OrderTrackingView = ({
             <div className="flex items-start gap-3">
               <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
               <div>
-                <p className="text-lg font-black">تم التسليم بنجاح 🎉</p>
+                <p className="text-lg font-extrabold">تم التسليم بنجاح 🎉</p>
                 <p className="mt-1 font-semibold text-neutral-700">
                   {statusDate
                     ? `استلمت طلبك يوم ${statusDate}. `
@@ -89,7 +89,7 @@ const OrderTrackingView = ({
                   مساعدة، شوف{" "}
                   <Link
                     href="/returns"
-                    className="font-black text-brand-dark underline decoration-2 underline-offset-4"
+                    className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
                   >
                     سياسة الاسترجاع والاستبدال
                   </Link>{" "}
@@ -109,7 +109,7 @@ const OrderTrackingView = ({
                 <Undo2 className="mt-0.5 h-7 w-7 shrink-0 text-brand" />
               )}
               <div>
-                <p className="text-lg font-black">
+                <p className="text-lg font-extrabold">
                   {order.status === "cancelled"
                     ? "تم إلغاء الطلب"
                     : "تم إرجاع الطلب"}
@@ -145,7 +145,7 @@ const OrderTrackingView = ({
                     />
                   ) : null}
                   <span
-                    className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink font-black ${
+                    className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink font-extrabold ${
                       done || current
                         ? "bg-brand text-white"
                         : "bg-white text-neutral-400"
@@ -184,7 +184,7 @@ const OrderTrackingView = ({
       </section>
 
       <section className="mt-6 border-2 border-ink bg-white p-6 shadow-hard sm:p-8">
-        <h2 className="text-xl font-black">ملخص الطلب</h2>
+        <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
         <ul className="mt-5 space-y-4">
           {order.items.map((item, index) => (
             <li
@@ -216,7 +216,7 @@ const OrderTrackingView = ({
                   />
                 ) : null}
               </div>
-              <p className="shrink-0 font-black">
+              <p className="shrink-0 font-extrabold">
                 {formatPrice(item.lineTotal)}
               </p>
             </li>
@@ -254,7 +254,7 @@ const OrderTrackingView = ({
                 : ""}
             </span>
           </div>
-          <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">
+          <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-extrabold">
             <span>{order.isPaid ? "الإجمالي" : "الإجمالي عند الاستلام"}</span>
             <span className="text-brand">{formatPrice(order.total)}</span>
           </div>
@@ -265,7 +265,7 @@ const OrderTrackingView = ({
         <Button
           asChild
           variant="outline"
-          className="h-12 flex-1 border-2 border-ink px-6 font-black shadow-hard"
+          className="h-12 flex-1 border-2 border-ink px-6 font-extrabold shadow-hard"
         >
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -280,7 +280,7 @@ const OrderTrackingView = ({
         </Button>
         <Button
           asChild
-          className="h-12 flex-1 border-2 border-ink bg-ink px-6 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+          className="h-12 flex-1 border-2 border-ink bg-ink px-6 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
         >
           <Link href="/shop">كمّل تسوق</Link>
         </Button>

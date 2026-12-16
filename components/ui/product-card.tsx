@@ -120,7 +120,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
 
         {/* Hover CTA bar */}
         <div
-          className={`absolute inset-x-0 bottom-0 z-10 py-2 text-center text-xs font-black sm:py-2.5 sm:text-sm translate-y-full [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 transition-transform duration-200 motion-reduce:transition-none ${
+          className={`absolute inset-x-0 bottom-0 z-10 flex min-h-11 items-center justify-center py-2 text-center text-xs font-extrabold sm:py-2.5 sm:text-sm translate-y-full [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 transition-transform duration-200 motion-reduce:transition-none ${
             soldOut ? "bg-neutral-500 text-white" : "bg-ink text-paper"
           }`}
         >
@@ -134,7 +134,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
           <Link
             href={`/product/${data.id}`}
             onClick={(event) => event.stopPropagation()}
-            className="font-extrabold text-sm leading-snug hover:text-brand-dark hover:underline sm:text-base"
+            className="font-bold text-sm leading-snug hover:text-brand-dark hover:underline"
           >
             {data.title}
           </Link>
@@ -176,7 +176,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             <span className="text-xs font-bold text-neutral-500">يبدأ من</span>
           )}
           <span
-            className={`text-base font-black sm:text-lg ${
+            className={`text-base font-black ${
               display.compareAt ? "text-brand-dark" : ""
             }`}
           >

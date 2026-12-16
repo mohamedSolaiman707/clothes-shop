@@ -27,7 +27,7 @@ const ProfilePage = async () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           بياناتي
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -35,7 +35,7 @@ const ProfilePage = async () => {
         {!userId ? (
           <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
             <UserRound className="h-14 w-14" />
-            <h2 className="text-2xl font-black">
+            <h2 className="text-2xl font-extrabold">
               سجّل دخولك عشان تحفظ بياناتك
             </h2>
             <p className="max-w-md font-semibold text-neutral-600">
@@ -45,14 +45,14 @@ const ProfilePage = async () => {
             <div className="flex flex-wrap justify-center gap-3">
               <Button
                 asChild
-                className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+                className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
               >
                 <Link href="/sign-in">تسجيل الدخول</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 border-2 border-ink px-8 font-black shadow-hard"
+                className="h-12 border-2 border-ink px-8 font-extrabold shadow-hard"
               >
                 <Link href="/sign-up">إنشاء حساب</Link>
               </Button>

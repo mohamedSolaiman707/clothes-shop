@@ -49,7 +49,7 @@ const ShopPage = async (props: {
     <>
       {/* Quick-fixes phase: page heading + live result count. */}
       <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           المتجر
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -62,12 +62,12 @@ const ShopPage = async (props: {
 
       {query && intentChips.length > 0 && (
         <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-black text-neutral-500">فهمنا:</span>
+          <span className="text-sm font-extrabold text-neutral-500">فهمنا:</span>
           {intentChips.map((concept) => (
             <Link
               key={concept.id}
               href={removeChipHref(concept)}
-              className="border-2 border-ink bg-white px-2.5 py-1 text-sm font-black shadow-hard transition hover:bg-paper"
+              className="border-2 border-ink bg-white px-2.5 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
               title="شيل الشرط ده"
             >
               {concept.label} ✕
@@ -100,14 +100,14 @@ const ShopPage = async (props: {
               <Link
                 key={categoryName}
                 href={`/shop/${encodeURIComponent(categoryName)}`}
-                className="flex min-h-11 items-center border-2 border-ink bg-white px-3 py-1.5 font-black shadow-hard transition hover:bg-paper"
+                className="flex min-h-11 items-center border-2 border-ink bg-white px-3 py-1.5 font-extrabold shadow-hard transition hover:bg-paper"
               >
                 {categoryName}
               </Link>
             ))}
             <Link
               href="/shop"
-              className="flex min-h-11 items-center border-2 border-ink bg-ink px-3 py-1.5 font-black text-paper shadow-hard"
+              className="flex min-h-11 items-center border-2 border-ink bg-ink px-3 py-1.5 font-extrabold text-paper shadow-hard"
             >
               {query ? "مسح البحث وكل المنتجات" : "مسح كل الفلاتر"}
             </Link>

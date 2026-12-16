@@ -155,7 +155,7 @@ const Gallery: React.FC<GalleryProps> = ({
             role="tab"
             aria-selected={mode === "spin"}
             onClick={() => setMode("spin")}
-            className={`border-2 border-ink px-3 py-1.5 text-sm font-black transition ${
+            className={`border-2 border-ink px-3 py-1.5 text-sm font-extrabold transition ${
               mode === "spin" ? "bg-brand text-white" : "bg-paper text-ink"
             }`}
           >
@@ -166,7 +166,7 @@ const Gallery: React.FC<GalleryProps> = ({
             role="tab"
             aria-selected={mode === "photos"}
             onClick={() => setMode("photos")}
-            className={`border-2 border-ink px-3 py-1.5 text-sm font-black transition ${
+            className={`border-2 border-ink px-3 py-1.5 text-sm font-extrabold transition ${
               mode === "photos" ? "bg-brand text-white" : "bg-paper text-ink"
             }`}
           >

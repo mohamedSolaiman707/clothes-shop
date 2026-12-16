@@ -92,13 +92,13 @@ const SortItemsInner = () => {
         <button
           type="button"
           onClick={() => router.replace(pathName)}
-          className="border-2 border-ink bg-white px-3 py-1.5 text-sm font-black shadow-hard transition hover:bg-paper"
+          className="border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
         >
           مسح كل الفلاتر
         </button>
       )}
       <div className="flex items-center ms-auto">
-        <label htmlFor="shop-sort" className="font-black text-sm">
+        <label htmlFor="shop-sort" className="font-extrabold text-sm">
           ترتيب حسب
         </label>
         <select

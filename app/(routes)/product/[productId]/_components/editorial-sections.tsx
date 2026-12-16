@@ -39,7 +39,7 @@ const EditorialSections = ({
                 className="border-2 border-ink bg-white px-5 py-8 text-center shadow-hard lg:px-16 lg:py-12"
               >
                 {heading && (
-                  <h2 className="text-2xl font-black lg:text-3xl">
+                  <h2 className="text-[22px] font-extrabold lg:text-3xl">
                     {heading}
                     <span className="mx-auto mt-2 block h-1.5 w-12 bg-brand lg:w-16" />
                   </h2>
@@ -74,7 +74,7 @@ const EditorialSections = ({
               </div>
               <div className={imageFirst ? "lg:order-2" : "lg:order-1"}>
                 {heading && (
-                  <h2 className="text-2xl font-black leading-tight lg:text-4xl">
+                  <h2 className="text-[22px] font-extrabold leading-tight lg:text-3xl">
                     {heading}
                     <span className="mt-2 block h-1.5 w-12 bg-brand lg:w-16" />
                   </h2>

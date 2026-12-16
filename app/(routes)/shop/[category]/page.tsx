@@ -67,7 +67,7 @@ const SearchPage = async (props: {
       />
       {/* Quick-fixes phase: category heading + live result count. */}
       <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           {categoryName}
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -83,7 +83,7 @@ const SearchPage = async (props: {
           </p>
           <Link
             href={`/shop/${encodeURIComponent(categoryName)}`}
-            className="mt-5 inline-flex min-h-11 items-center border-2 border-ink bg-ink px-4 py-1.5 font-black text-paper shadow-hard"
+            className="mt-5 inline-flex min-h-11 items-center border-2 border-ink bg-ink px-4 py-1.5 font-extrabold text-paper shadow-hard"
           >
             مسح كل الفلاتر
           </Link>

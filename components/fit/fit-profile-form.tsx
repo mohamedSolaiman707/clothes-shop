@@ -65,7 +65,7 @@ const inputClass = (hasError?: string) =>
   }`;
 
 const chipClass = (active: boolean) =>
-  `min-h-11 border-2 border-ink px-3 py-2 text-sm font-black transition ${
+  `min-h-11 border-2 border-ink px-3 py-2 text-sm font-extrabold transition ${
     active ? "bg-ink text-paper shadow-hard" : "bg-white hover:bg-paper"
   }`;
 
@@ -234,7 +234,7 @@ export default function FitProfileForm({
         {mode === "height_weight" ? (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="fitHeight" className="mb-1 block text-sm font-black">
+              <label htmlFor="fitHeight" className="mb-1 block text-sm font-extrabold">
                 طولك (سم)
               </label>
               <input
@@ -252,7 +252,7 @@ export default function FitProfileForm({
               {errorLine(errors.heightCm)}
             </div>
             <div>
-              <label htmlFor="fitWeight" className="mb-1 block text-sm font-black">
+              <label htmlFor="fitWeight" className="mb-1 block text-sm font-extrabold">
                 وزنك (كيلو)
               </label>
               <input
@@ -278,7 +278,7 @@ export default function FitProfileForm({
               type="button"
               aria-expanded={moreAccuracyOpen}
               onClick={() => setMoreAccuracyOpen((value) => !value)}
-              className="text-sm font-black text-brand-dark underline decoration-2 underline-offset-4"
+              className="text-sm font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
             >
               دقة أعلى (اختياري) {moreAccuracyOpen ? "▴" : "▾"}
             </button>
@@ -290,7 +290,7 @@ export default function FitProfileForm({
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="fitChest" className="mb-1 block text-sm font-black">
+                    <label htmlFor="fitChest" className="mb-1 block text-sm font-extrabold">
                       محيط الصدر (سم) — اختياري
                     </label>
                     <input
@@ -307,7 +307,7 @@ export default function FitProfileForm({
                     {errorLine(errors.chestCircCm)}
                   </div>
                   <div>
-                    <label htmlFor="fitWaist" className="mb-1 block text-sm font-black">
+                    <label htmlFor="fitWaist" className="mb-1 block text-sm font-extrabold">
                       محيط الوسط (سم) — اختياري
                     </label>
                     <input
@@ -331,7 +331,7 @@ export default function FitProfileForm({
 
         {mode === "usual_size" ? (
           <div>
-            <span className="mb-2 block text-sm font-black">
+            <span className="mb-2 block text-sm font-extrabold">
               مقاسك المعتاد في أغلب المحلات
             </span>
             <div className="flex flex-wrap gap-2">
@@ -347,7 +347,7 @@ export default function FitProfileForm({
               ))}
             </div>
             {errorLine(errors.usualSize)}
-            <span className="mb-2 mt-4 block text-sm font-black">
+            <span className="mb-2 mt-4 block text-sm font-extrabold">
               والمقاس ده بيبقى إزاي؟
             </span>
             <div className="flex flex-wrap gap-2">
@@ -368,7 +368,7 @@ export default function FitProfileForm({
 
         {mode === "body_shape" ? (
           <div>
-            <span className="mb-2 block text-sm font-black">
+            <span className="mb-2 block text-sm font-extrabold">
               الشكل الأقرب — من غير أرقام خالص
             </span>
             <div className="grid grid-cols-4 gap-2">
@@ -398,7 +398,7 @@ export default function FitProfileForm({
         {mode === "kids" ? (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="fitKidAge" className="mb-1 block text-sm font-black">
+              <label htmlFor="fitKidAge" className="mb-1 block text-sm font-extrabold">
                 عمر الطفل (سنين)
               </label>
               <input
@@ -416,7 +416,7 @@ export default function FitProfileForm({
               {errorLine(errors.ageYears)}
             </div>
             <div>
-              <label htmlFor="fitKidHeight" className="mb-1 block text-sm font-black">
+              <label htmlFor="fitKidHeight" className="mb-1 block text-sm font-extrabold">
                 طول الطفل (سم)
               </label>
               <input
@@ -439,7 +439,7 @@ export default function FitProfileForm({
 
       {/* Fit preference */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-black">تفضيل المقاس:</span>
+        <span className="text-sm font-extrabold">تفضيل المقاس:</span>
         {(Object.keys(FIT_PREFERENCE_LABELS) as FitPreference[]).map((pref) => (
           <button
             key={pref}
@@ -471,7 +471,7 @@ export default function FitProfileForm({
       <button
         type="button"
         onClick={submit}
-        className="mt-4 h-12 w-full border-2 border-ink bg-brand px-6 font-black text-white shadow-hard transition hover:bg-ink hover:text-paper"
+        className="mt-4 h-12 w-full border-2 border-ink bg-brand px-6 font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper"
       >
         {submitLabel}
       </button>

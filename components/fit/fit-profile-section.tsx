@@ -96,7 +96,7 @@ export default function FitProfileSection() {
       aria-label="بيانات مقاسي"
       className="mt-8 border-2 border-ink bg-white p-5 shadow-hard sm:p-7"
     >
-      <h2 className="flex items-center gap-2 text-xl font-black">
+      <h2 className="flex items-center gap-2 text-xl font-extrabold">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
         بيانات مقاسي — «مساعد المقاس»
       </h2>
@@ -111,7 +111,7 @@ export default function FitProfileSection() {
 
       {profile && !editing ? (
         <div className="mt-5">
-          <p className="border-2 border-ink bg-paper px-4 py-3 font-black">
+          <p className="border-2 border-ink bg-paper px-4 py-3 font-extrabold">
             {fitProfileSummary(profile)}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -119,7 +119,7 @@ export default function FitProfileSection() {
               type="button"
               disabled={busy}
               onClick={() => setEditing(true)}
-              className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-ink px-5 font-black text-paper shadow-hard transition hover:bg-brand hover:text-white disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-ink px-5 font-extrabold text-paper shadow-hard transition hover:bg-brand hover:text-white disabled:opacity-60"
             >
               <Pencil size={16} aria-hidden />
               تعديل البيانات
@@ -128,7 +128,7 @@ export default function FitProfileSection() {
               type="button"
               disabled={busy}
               onClick={remove}
-              className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-white px-5 font-black shadow-hard transition hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-2 border-2 border-ink bg-white px-5 font-extrabold shadow-hard transition hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
             >
               <Trash2 size={16} aria-hidden />
               حذف البيانات نهائيًا
@@ -148,7 +148,7 @@ export default function FitProfileSection() {
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="mt-3 font-black text-neutral-500 underline decoration-2 underline-offset-4"
+              className="mt-3 font-extrabold text-neutral-500 underline decoration-2 underline-offset-4"
             >
               إلغاء التعديل
             </button>

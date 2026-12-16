@@ -170,7 +170,7 @@ export default function FitFinderCard({
           <Ruler size={20} strokeWidth={2.6} aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-black">المقاس المناسب؟</span>
+          <span className="block font-extrabold">المقاس المناسب؟</span>
           <span className="block text-sm font-bold text-neutral-600">
             {recommendation
               ? `مقاسك المرشّح: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
@@ -189,18 +189,18 @@ export default function FitFinderCard({
       (expanded || confidenceLevel(recommendation.confidence) !== "strong") ? (
         <div className="border-t-2 border-ink px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-1 font-black text-paper">
+            <span className="inline-flex items-center gap-1 bg-ink px-2.5 py-1 font-extrabold text-paper">
               <Check size={16} strokeWidth={3} aria-hidden />
               مقاسك: {recommendation.size}
             </span>
-            <span className="text-sm font-black">
+            <span className="text-sm font-extrabold">
               {CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}
             </span>
             {confidenceLevel(recommendation.confidence) !== "strong" ? (
               <button
                 type="button"
                 onClick={() => onRecommend(recommendation.size)}
-                className="border-2 border-ink bg-brand px-3 py-1 text-sm font-black text-white shadow-hard"
+                className="border-2 border-ink bg-brand px-3 py-1 text-sm font-extrabold text-white shadow-hard"
               >
                 اختيار مقاس {recommendation.size}
               </button>
@@ -243,7 +243,7 @@ export default function FitFinderCard({
               <button
                 type="button"
                 onClick={() => onRecommend(recommendation.alternativeSize!)}
-                className="font-black text-brand-dark underline decoration-2 underline-offset-4"
+                className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
               >
                 مقاس {recommendation.alternativeSize}
               </button>
@@ -269,7 +269,7 @@ export default function FitFinderCard({
                   setExpanded(true);
                   setEditing(true);
                 }}
-                className="inline-flex items-center gap-1 font-black text-brand-dark underline decoration-2 underline-offset-4"
+                className="inline-flex items-center gap-1 font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
               >
                 <Pencil size={14} aria-hidden />
                 تعديل البيانات
@@ -277,7 +277,7 @@ export default function FitFinderCard({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1 font-black text-neutral-500 underline decoration-2 underline-offset-4 hover:text-red-600"
+                className="inline-flex items-center gap-1 font-extrabold text-neutral-500 underline decoration-2 underline-offset-4 hover:text-red-600"
               >
                 <Trash2 size={14} aria-hidden />
                 مسح البيانات

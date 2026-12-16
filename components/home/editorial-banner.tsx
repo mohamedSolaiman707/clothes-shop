@@ -42,15 +42,15 @@ const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
           <span className="-rotate-2 border-2 border-ink bg-brand px-3 py-1 text-xs font-black lg:text-sm text-white shadow-hard">
             {EDITORIAL_BADGE}
           </span>
-          <h2 className="text-3xl font-black leading-tight lg:text-5xl">
+          <h2 className="text-2xl font-extrabold leading-tight lg:text-4xl">
             {EDITORIAL_HEADLINE}
           </h2>
-          <p className="max-w-md text-sm font-semibold leading-relaxed text-paper/80 lg:text-lg">
+          <p className="max-w-md text-sm font-semibold leading-relaxed text-paper/80 lg:text-base">
             {EDITORIAL_TEXT}
           </p>
           <Link
             href="/shop"
-            className="border-2 border-paper bg-brand px-6 py-2.5 text-sm font-black lg:px-7 lg:py-3 lg:text-base text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
+            className="border-2 border-paper bg-brand px-6 py-2.5 text-[15px] font-extrabold lg:px-7 lg:py-3 lg:text-base text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
           >
             {EDITORIAL_CTA_LABEL}
           </Link>

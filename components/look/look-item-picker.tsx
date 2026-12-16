@@ -277,11 +277,11 @@ export default function LookItemPicker({
         ) : null}
         <Link
           href={`/product/${product.id}`}
-          className="block truncate text-sm font-black hover:text-brand-dark"
+          className="block truncate text-sm font-extrabold hover:text-brand-dark"
         >
           {product.title}
         </Link>
-        <p className="mt-0.5 text-base font-black text-brand-dark">
+        <p className="mt-0.5 text-base font-extrabold text-brand-dark">
           {formatPrice(selection?.price ?? effectivePrice(product))}
         </p>
         {scarcity ? (
@@ -333,7 +333,7 @@ export default function LookItemPicker({
                   disabled={soldOut}
                   onClick={() => pickSize(sizeName)}
                   aria-pressed={active}
-                  className={`min-h-11 min-w-11 border-2 px-3 text-sm font-black transition ${
+                  className={`min-h-11 min-w-11 border-2 px-3 text-sm font-extrabold transition ${
                     active
                       ? "border-ink bg-ink text-paper"
                       : "border-ink/30 bg-white text-ink hover:border-ink"

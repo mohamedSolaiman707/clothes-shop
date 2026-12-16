@@ -150,7 +150,7 @@ const MobileDrawerInner = () => {
                 className="border-b border-paper/10 py-2.5"
               >
                 <span
-                  className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
+                  className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
                     active
                       ? "underline decoration-brand decoration-[3px] underline-offset-4"
                       : ""
@@ -171,7 +171,7 @@ const MobileDrawerInner = () => {
             className="flex items-center justify-between border-b border-paper/10 py-2.5"
           >
             <span
-              className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
+              className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
                 isRouteActive("/favorites")
                   ? "underline decoration-brand decoration-[3px] underline-offset-4"
                   : ""
@@ -193,7 +193,7 @@ const MobileDrawerInner = () => {
             className="flex items-center justify-between border-b border-paper/10 py-2.5"
           >
             <span
-              className={`flex items-center gap-2 text-xl font-black text-paper transition hover:text-brand ${
+              className={`flex min-h-11 items-center gap-2 text-[17px] font-bold text-paper transition hover:text-brand ${
                 isRouteActive("/track")
                   ? "underline decoration-brand decoration-[3px] underline-offset-4"
                   : ""
@@ -216,7 +216,7 @@ const MobileDrawerInner = () => {
                   // /shop/<category name> (app/(routes)/shop/[category]).
                   href={`/shop/${cat.category}`}
                   onClick={onClose}
-                  className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+                  className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
                 >
                   <span>{categoryLabel(cat.category)}</span>
                   <ChevronLeft className="h-4 w-4 text-brand" />
@@ -241,12 +241,12 @@ const MobileDrawerInner = () => {
                     },
                   }}
                 />
-                <span className="text-base font-black">حسابي</span>
+                <span className="text-[15px] font-bold">حسابي</span>
               </div>
               <Link
                 href="/my-orders"
                 onClick={onClose}
-                className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+                className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
               >
                 <span>طلباتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
@@ -255,7 +255,7 @@ const MobileDrawerInner = () => {
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+                className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
               >
                 <span>بياناتي</span>
                 <ChevronLeft className="h-4 w-4 text-brand" />
@@ -264,7 +264,7 @@ const MobileDrawerInner = () => {
                 <Link
                   href="/admin"
                   onClick={onClose}
-                  className="flex items-center justify-between border-b border-paper/10 py-2.5 text-base font-bold text-paper/85 transition hover:text-brand"
+                  className="flex items-center justify-between border-b border-paper/10 min-h-11 py-2.5 text-[15px] font-bold text-paper/85 transition hover:text-brand"
                 >
                   <span>لوحة التحكم</span>
                   <ChevronLeft className="h-4 w-4 text-brand" />
@@ -276,14 +276,14 @@ const MobileDrawerInner = () => {
               <Link
                 href="/sign-up"
                 onClick={onClose}
-                className="border-2 border-brand bg-brand py-2.5 text-center text-base font-black text-white transition hover:opacity-90"
+                className="border-2 border-brand bg-brand flex min-h-11 items-center justify-center py-2.5 text-center text-[15px] font-extrabold text-white transition hover:opacity-90"
               >
                 إنشاء حساب
               </Link>
               <Link
                 href="/sign-in"
                 onClick={onClose}
-                className="border-2 border-paper/40 py-2.5 text-center text-base font-black text-paper transition hover:border-brand hover:text-brand"
+                className="border-2 border-paper/40 flex min-h-11 items-center justify-center py-2.5 text-center text-[15px] font-extrabold text-paper transition hover:border-brand hover:text-brand"
               >
                 تسجيل الدخول
               </Link>

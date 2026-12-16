@@ -70,13 +70,13 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
         </div>
         <div>
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
-            <p className="text-lg font-black">
+            <p className="text-lg font-extrabold">
               {formatPrice(
                 data.totalPrice ?? data.finalPrice ?? Number(data?.price)
               )}
             </p>
             <div className="flex max-md:justify-end w-full">
-              <div className="border-2 border-ink bg-white w-28 p-2 gap-2 flex justify-between items-center font-black">
+              <div className="border-2 border-ink bg-white w-28 p-2 gap-2 flex justify-between items-center font-extrabold">
                 <button type="button" onClick={onRemove} aria-label="تقليل الكمية">
                   <RemoveIcon />
                 </button>

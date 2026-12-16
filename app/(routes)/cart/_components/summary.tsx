@@ -91,7 +91,7 @@ const Summary = () => {
 
   return (
     <div className="mt-16 bg-white border-2 border-ink shadow-hard px-4 py-6 sm:p-6 lg:col-span-5 lg:mt-0 lg:p-8">
-      <h2 className="text-xl font-black">ملخص الطلب</h2>
+      <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
       <div className="mt-6 space-y-4">
         <div className="flex flex-col gap-y-2 border-t-2 border-ink/10 pt-4">
           <label htmlFor="governorate" className="text-base font-bold">
@@ -142,7 +142,7 @@ const Summary = () => {
           {!selectedRate ? (
             <p className="text-sm text-gray-500">اختر المحافظة لعرض رسوم الشحن</p>
           ) : isFreeShipping ? (
-            <p className="text-lg font-black text-green-700">شحن مجاني</p>
+            <p className="text-lg font-extrabold text-green-700">شحن مجاني</p>
           ) : (
             <p className="text-lg font-extrabold">
               {formatPrice(shippingPrice)}
@@ -154,8 +154,8 @@ const Summary = () => {
           subtotal={totalPrice}
         />
         <div className="flex items-center justify-between border-t-2 border-ink pt-4">
-          <div className="text-base font-black">الإجمالي</div>
-          <p className="text-xl font-black text-brand-dark">
+          <div className="text-base font-extrabold">الإجمالي</div>
+          <p className="text-xl font-extrabold text-brand-dark">
             {formatPrice(grandTotal)}
           </p>
         </div>
@@ -165,7 +165,7 @@ const Summary = () => {
       </div>
       <Button
         onClick={onCheckout}
-        className="w-full mt-6 h-12 bg-ink text-paper font-black text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white"
+        className="w-full mt-6 h-12 bg-ink text-paper font-extrabold text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white"
       >
         إتمام الطلب
       </Button>

@@ -44,7 +44,7 @@ const WhyZayy = ({
   return (
   <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
     <Reveal>
-      <h2 className="text-2xl font-black lg:text-4xl">
+      <h2 className="text-[22px] font-extrabold lg:text-3xl">
         ليه {STORE_NAME}؟
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h2>
@@ -57,7 +57,7 @@ const WhyZayy = ({
             <span className="flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand text-white sm:h-12 sm:w-12">
               <Icon size={26} strokeWidth={2.2} />
             </span>
-            <p className="text-sm font-black leading-snug sm:text-lg">{title}</p>
+            <p className="text-sm font-extrabold leading-snug sm:text-lg">{title}</p>
             <p className="text-xs font-semibold leading-relaxed text-neutral-500 sm:text-sm">
               {text}
             </p>
@@ -66,7 +66,7 @@ const WhyZayy = ({
       ))}
     </div>
     {maxDiscountPercent > 0 ? (
-      <p className="mt-5 inline-block border-2 border-ink bg-brand px-3 py-1.5 text-sm font-black text-white shadow-hard">
+      <p className="mt-5 inline-block border-2 border-ink bg-brand px-3 py-1.5 text-sm font-extrabold text-white shadow-hard">
         خصم لحد <bdi dir="ltr">{maxDiscountPercent}%</bdi> على قطع مختارة
         في التشكيلة الحالية
       </p>

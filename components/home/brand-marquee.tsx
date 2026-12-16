@@ -14,7 +14,7 @@ const MarqueeHalf = () => (
     {Array.from({ length: PHRASES_PER_HALF }).map((_, i) => (
       <span
         key={i}
-        className="mx-4 whitespace-nowrap text-3xl font-black leading-none lg:mx-5 lg:text-6xl"
+        className="mx-4 whitespace-nowrap text-2xl font-black leading-none lg:mx-5 lg:text-[44px]"
       >
         <span className={i % 2 === 0 ? "text-paper" : "text-outline-paper"}>
           {STORE_NAME_LATIN}

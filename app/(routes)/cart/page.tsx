@@ -26,7 +26,7 @@ const CartPage = () => {
     <div>
       <div className="mx-auto max-w-7xl min-h-screen">
         <div className="px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-black lg:text-4xl">
+          <h1 className="text-[26px] font-extrabold lg:text-[32px]">
             سلة التسوق
             <span className="mt-2 block h-1.5 w-16 bg-brand" />
           </h1>

@@ -378,7 +378,7 @@ const CheckoutPage = () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-black lg:text-4xl">
+        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           إتمام الطلب
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -393,7 +393,7 @@ const CheckoutPage = () => {
             <p className="text-lg font-bold">سلتك فارغة.</p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-black text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
             >
               <Link href="/shop">كمّل تسوق</Link>
             </Button>
@@ -405,7 +405,7 @@ const CheckoutPage = () => {
             className="mt-8 grid items-start gap-10 lg:grid-cols-12"
           >
             <section className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-7">
-              <h2 className="text-xl font-black">بيانات التوصيل</h2>
+              <h2 className="text-xl font-extrabold">بيانات التوصيل</h2>
               {prefilled ? (
                 <p className="mt-2 text-sm font-bold text-brand">
                   بياناتك المحفوظة جاهزة — راجعها وعدّل أي حاجة قبل التأكيد.
@@ -545,9 +545,9 @@ const CheckoutPage = () => {
                 </div>
               </div>
 
-              <h2 className="mt-8 text-xl font-black">طريقة الدفع</h2>
+              <h2 className="mt-8 text-xl font-extrabold">طريقة الدفع</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-center gap-3 border-2 border-ink bg-paper p-4 font-black shadow-hard">
+                <label className="flex cursor-pointer items-center gap-3 border-2 border-ink bg-paper p-4 font-extrabold shadow-hard">
                   <input
                     type="radio"
                     name="paymentMethod"
@@ -561,7 +561,7 @@ const CheckoutPage = () => {
                 </label>
                 <label
                   aria-disabled="true"
-                  className="flex cursor-not-allowed items-center gap-3 border-2 border-ink/25 bg-neutral-100 p-4 font-black text-neutral-400"
+                  className="flex cursor-not-allowed items-center gap-3 border-2 border-ink/25 bg-neutral-100 p-4 font-extrabold text-neutral-400"
                 >
                   <input
                     type="radio"
@@ -580,7 +580,7 @@ const CheckoutPage = () => {
             </section>
 
             <aside className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-5">
-              <h2 className="text-xl font-black">ملخص الطلب</h2>
+              <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
               <ul className="mt-5 space-y-4">
                 {items.map((item, index) => (
                   <li
@@ -601,7 +601,7 @@ const CheckoutPage = () => {
                           .join(" / ")}
                       </p>
                     </div>
-                    <p className="shrink-0 font-black">
+                    <p className="shrink-0 font-extrabold">
                       {formatPrice(item.totalPrice ?? 0)}
                     </p>
                   </li>
@@ -614,13 +614,13 @@ const CheckoutPage = () => {
                   <span className="text-neutral-500">(اختياري)</span>
                 </label>
                 {appliedCoupon ? (
-                  <div className="mt-2 flex items-center justify-between gap-3 border-2 border-green-700 bg-green-50 px-3 py-2.5 font-black text-green-800">
+                  <div className="mt-2 flex items-center justify-between gap-3 border-2 border-green-700 bg-green-50 px-3 py-2.5 font-extrabold text-green-800">
                     <span dir="ltr">{appliedCoupon.code}</span>
                     <span>خصم {formatPrice(discountAmount)}</span>
                     <button
                       type="button"
                       onClick={removeCoupon}
-                      className="text-sm font-black text-red-600 underline"
+                      className="text-sm font-extrabold text-red-600 underline"
                     >
                       إزالة
                     </button>
@@ -643,7 +643,7 @@ const CheckoutPage = () => {
                       type="button"
                       disabled={applyingCoupon || !couponInput.trim()}
                       onClick={() => applyCoupon(couponInput)}
-                      className="h-12 shrink-0 border-2 border-ink bg-ink px-5 font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+                      className="h-12 shrink-0 border-2 border-ink bg-ink px-5 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
                     >
                       {applyingCoupon ? "جاري التحقق…" : "تطبيق"}
                     </button>
@@ -677,7 +677,7 @@ const CheckoutPage = () => {
                       اختر المحافظة
                     </span>
                   ) : isFreeShipping ? (
-                    <span className="font-black text-green-700">شحن مجاني</span>
+                    <span className="font-extrabold text-green-700">شحن مجاني</span>
                   ) : (
                     <span>{formatPrice(shippingCost)}</span>
                   )}
@@ -691,7 +691,7 @@ const CheckoutPage = () => {
                     {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
                   </p>
                 ) : null}
-                <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-black">
+                <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-extrabold">
                   <span>الإجمالي عند الاستلام</span>
                   {shippingReady ? (
                     <span className="text-brand">
@@ -708,7 +708,7 @@ const CheckoutPage = () => {
               <Button
                 type="submit"
                 disabled={submitting || !shippingReady}
-                className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+                className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
               >
                 {submitting
                   ? "جاري تأكيد الطلب…"
@@ -723,14 +723,14 @@ const CheckoutPage = () => {
                 وبكده أنت موافق على{" "}
                 <Link
                   href="/terms"
-                  className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+                  className="font-extrabold text-ink underline decoration-brand decoration-2 underline-offset-4"
                 >
                   الشروط والأحكام
                 </Link>{" "}
                 و
                 <Link
                   href="/privacy"
-                  className="font-black text-ink underline decoration-brand decoration-2 underline-offset-4"
+                  className="font-extrabold text-ink underline decoration-brand decoration-2 underline-offset-4"
                 >
                   سياسة الخصوصية
                 </Link>

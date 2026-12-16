@@ -122,7 +122,7 @@ export default function ExchangeSizeButton({
         <button
           type="button"
           onClick={openPicker}
-          className="mt-1 inline-flex items-center gap-1.5 border-2 border-ink bg-white px-3 py-1.5 text-sm font-black shadow-hard transition hover:bg-paper"
+          className="mt-1 inline-flex items-center gap-1.5 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
         >
           <RefreshCcw size={15} strokeWidth={2.6} aria-hidden />
           بدّل المقاس
@@ -131,7 +131,7 @@ export default function ExchangeSizeButton({
 
       {open ? (
         <div className="mt-2 border-2 border-ink bg-paper p-3">
-          <p className="text-sm font-black">
+          <p className="text-sm font-extrabold">
             تبديل مقاس «{productName}»
             {currentSize ? ` — الحالي ${currentSize}` : ""} لمقاس:
           </p>
@@ -151,7 +151,7 @@ export default function ExchangeSizeButton({
                   type="button"
                   disabled={size === currentSize}
                   onClick={() => setToSize(size)}
-                  className={`min-w-[48px] border-2 border-ink px-3 py-2 text-sm font-black transition disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:line-through ${
+                  className={`min-w-[48px] border-2 border-ink px-3 py-2 text-sm font-extrabold transition disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:line-through ${
                     toSize === size
                       ? "bg-ink text-paper shadow-hard"
                       : "bg-white hover:bg-paper"
@@ -175,14 +175,14 @@ export default function ExchangeSizeButton({
               type="button"
               disabled={!toSize || submitting}
               onClick={submit}
-              className="h-11 border-2 border-ink bg-brand px-5 font-black text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:opacity-50"
+              className="h-11 border-2 border-ink bg-brand px-5 font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:opacity-50"
             >
               {submitting ? "بنبعت الطلب…" : "ابعت طلب التبديل"}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="h-11 border-2 border-ink bg-white px-5 font-black shadow-hard transition hover:bg-paper"
+              className="h-11 border-2 border-ink bg-white px-5 font-extrabold shadow-hard transition hover:bg-paper"
             >
               إلغاء
             </button>

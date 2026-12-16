@@ -78,7 +78,7 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
               ? "شيل من المفضلة"
               : "ضيف للمفضلة"
         }
-        className={`flex h-12 items-center gap-2 border-2 border-ink px-4 font-black text-base shadow-hard transition hover:bg-paper ${
+        className={`flex h-12 items-center gap-2 border-2 border-ink px-4 font-extrabold text-base shadow-hard transition hover:bg-paper ${
           isSaved ? "bg-white text-brand-dark" : "bg-white text-ink"
         } ${className}`}
       >

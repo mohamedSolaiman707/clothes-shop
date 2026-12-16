@@ -73,14 +73,14 @@ export default function ProductReviews({
 
   return (
     <section className="mt-12 lg:mt-16" aria-label="تقييمات العملاء">
-      <h3 className="text-2xl font-black lg:text-3xl">
+      <h3 className="text-2xl font-extrabold lg:text-3xl">
         تقييمات العملاء
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h3>
 
       {!summary ? (
         <div className="mt-5 border-2 border-ink bg-white p-6 text-center shadow-hard">
-          <p className="font-black">لسه مفيش تقييمات للقطعة دي</p>
+          <p className="font-extrabold">لسه مفيش تقييمات للقطعة دي</p>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
             كن أول من يقيّم بعد الاستلام — التقييمات عندنا من عملاء استلموا
             فعلًا بس.
@@ -90,7 +90,7 @@ export default function ProductReviews({
         <>
           <div className="mt-5 flex flex-wrap items-start gap-6 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
             <div className="text-center">
-              <p className="text-4xl font-black">{summary.average}</p>
+              <p className="text-4xl font-extrabold">{summary.average}</p>
               <Stars value={summary.average} size={20} />
               <p className="mt-1 text-sm font-bold text-neutral-600">
                 {reviewCountLabel(summary.count)}
@@ -135,7 +135,7 @@ export default function ProductReviews({
               <button
                 type="button"
                 onClick={() => setSort("newest")}
-                className={`border-2 border-ink px-3 py-1.5 text-sm font-black ${
+                className={`border-2 border-ink px-3 py-1.5 text-sm font-extrabold ${
                   sort === "newest" ? "bg-ink text-paper" : "bg-white"
                 }`}
               >
@@ -144,7 +144,7 @@ export default function ProductReviews({
               <button
                 type="button"
                 onClick={() => setSort("helpful")}
-                className={`border-2 border-ink px-3 py-1.5 text-sm font-black ${
+                className={`border-2 border-ink px-3 py-1.5 text-sm font-extrabold ${
                   sort === "helpful" ? "bg-ink text-paper" : "bg-white"
                 }`}
               >
@@ -161,7 +161,7 @@ export default function ProductReviews({
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <Stars value={review.rating} />
-                  <span className="font-black">{review.authorName}</span>
+                  <span className="font-extrabold">{review.authorName}</span>
                   <span className="inline-flex items-center gap-1 bg-green-100 px-2 py-0.5 text-xs font-black text-green-800">
                     <BadgeCheck className="h-3.5 w-3.5" />
                     عملية شراء موثقة
@@ -191,7 +191,7 @@ export default function ProductReviews({
                   type="button"
                   disabled={!!voted[review.id]}
                   onClick={() => vote(review.id)}
-                  className={`mt-3 inline-flex items-center gap-1.5 border-2 border-ink px-3 py-1 text-sm font-black transition ${
+                  className={`mt-3 inline-flex items-center gap-1.5 border-2 border-ink px-3 py-1 text-sm font-extrabold transition ${
                     voted[review.id]
                       ? "bg-ink text-paper"
                       : "bg-white hover:bg-paper"

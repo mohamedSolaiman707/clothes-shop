@@ -64,7 +64,7 @@ const SimilarCard = ({ product }: { product: Product }) => {
   };
 
   const actionClass =
-    "mt-auto flex h-11 w-full items-center justify-center gap-2 border-2 border-ink text-sm font-black transition";
+    "mt-auto flex h-11 w-full items-center justify-center gap-2 border-2 border-ink text-sm font-extrabold transition";
 
   return (
     <div className="flex flex-col gap-2">
@@ -213,7 +213,7 @@ const CompleteLook = ({
   if (source === "similar") {
     return (
       <section aria-label="منتجات مشابهة" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
-        <h2 className="font-black text-2xl lg:text-3xl">
+        <h2 className="font-extrabold text-[22px] lg:text-3xl">
           منتجات مشابهة
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
         </h2>
@@ -271,7 +271,7 @@ const CompleteLook = ({
   return (
     <section aria-label="كمّل اللوك" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
       <div>
-        <h2 className="font-black text-2xl lg:text-3xl">
+        <h2 className="font-extrabold text-[22px] lg:text-3xl">
           كمّل اللوك
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
         </h2>
@@ -313,7 +313,7 @@ const CompleteLook = ({
       </div>
 
       <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4 shadow-hard sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-base font-black">
+        <p className="text-base font-extrabold">
           إجمالي القطع المعلّم عليها قبل الشحن{" "}
           <bdi>
             ({includedCount} {includedCount === 1 ? "قطعة" : "قطع"})
@@ -325,7 +325,7 @@ const CompleteLook = ({
           type="button"
           onClick={addWholeLook}
           disabled={includedCount === 0}
-          className="flex h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-6 text-base font-black text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-6 text-base font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
         >
           إضافة اللوك كله للسلة
           <ShoppingCart size={19} aria-hidden />

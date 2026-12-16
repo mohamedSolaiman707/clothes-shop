@@ -50,7 +50,7 @@ const ForYouSection = ({
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-2xl font-black lg:text-4xl">
+            <h2 className="flex items-center gap-2 text-[22px] font-extrabold lg:text-3xl">
               <Sparkles className="h-7 w-7 text-brand" aria-hidden />
               على ذوقك
             </h2>
@@ -66,7 +66,7 @@ const ForYouSection = ({
               clearTaste();
               setDismissed(true);
             }}
-            className="flex items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-black shadow-hard transition hover:bg-paper"
+            className="flex items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
           >
             <X className="h-4 w-4" aria-hidden />
             مش مهتم — امسح ذوقي

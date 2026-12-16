@@ -49,7 +49,7 @@ const SizeGuideModal: React.FC<SizeGuideModalProps> = ({ guide, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 flex items-center justify-between border-b-2 border-ink bg-paper px-4 py-3">
-          <h2 className="flex items-center gap-2 text-lg font-black">
+          <h2 className="flex items-center gap-2 text-lg font-extrabold">
             <Ruler size={20} strokeWidth={2.6} aria-hidden />
             دليل المقاسات
           </h2>
@@ -77,7 +77,7 @@ const SizeGuideModal: React.FC<SizeGuideModalProps> = ({ guide, onClose }) => {
                     <th
                       key={i}
                       scope="col"
-                      className={`whitespace-nowrap px-3 py-2.5 text-start font-black ${
+                      className={`whitespace-nowrap px-3 py-2.5 text-start font-extrabold ${
                         i === 0
                           ? "sticky start-0 bg-ink"
                           : ""
@@ -99,7 +99,7 @@ const SizeGuideModal: React.FC<SizeGuideModalProps> = ({ guide, onClose }) => {
                         key={c}
                         className={`whitespace-nowrap border-t border-neutral-200 px-3 py-2.5 ${
                           c === 0
-                            ? `sticky start-0 font-black ${
+                            ? `sticky start-0 font-extrabold ${
                                 r % 2 === 1 ? "bg-paper" : "bg-white"
                               }`
                             : "font-bold text-neutral-700"

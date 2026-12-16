@@ -30,7 +30,7 @@ export default function FreeShippingProgress({
       role="status"
     >
       <p
-        className={`text-sm font-black ${
+        className={`text-sm font-extrabold ${
           progress.isFree ? "text-green-800" : "text-ink"
         }`}
       >

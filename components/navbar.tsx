@@ -71,21 +71,21 @@ const NavBar = async () => {
                 {isAdmin && (
                   <Link
                     href="/admin"
-                    className="hidden font-black transition hover:text-brand-dark md:block"
+                    className="hidden text-sm font-bold transition hover:text-brand-dark md:block"
                   >
                     لوحة التحكم
                   </Link>
                 )}
                 <Link
                   href="/my-orders"
-                  className="hidden font-black transition hover:text-brand-dark md:block"
+                  className="hidden text-sm font-bold transition hover:text-brand-dark md:block"
                 >
                   طلباتي
                 </Link>
                 {/* Saved-address phase: saved delivery details. */}
                 <Link
                   href="/profile"
-                  className="hidden font-black transition hover:text-brand-dark md:block"
+                  className="hidden text-sm font-bold transition hover:text-brand-dark md:block"
                 >
                   بياناتي
                 </Link>
@@ -111,13 +111,13 @@ const NavBar = async () => {
               // bottom bar's «حسابي» item; md+ keeps both buttons.
               <div className="ms-2 flex min-h-11 items-center gap-2 md:min-w-[11rem] md:justify-end">
                 <Button
-                  className="hidden rounded-sm font-black md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
+                  className="hidden rounded-sm text-sm font-bold md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
                   asChild
                 >
                   <Link href="/sign-up">إنشاء حساب</Link>
                 </Button>
                 <Button
-                  className="hidden rounded-sm font-black md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
+                  className="hidden rounded-sm text-sm font-bold md:inline-flex lg:max-xl:px-2.5 lg:max-xl:text-sm whitespace-nowrap"
                   asChild
                 >
                   <Link href="/sign-in">تسجيل الدخول</Link>

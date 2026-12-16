@@ -128,11 +128,11 @@ const LookSuggestion = () => {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black">كمّل اللوك</h2>
+          <h2 className="text-lg font-extrabold">كمّل اللوك</h2>
           <p className="mt-0.5 text-sm font-bold text-neutral-500">
             قطعة تكمل اللي في سلتك
             {crosses ? (
-              <span className="font-black text-green-700">
+              <span className="font-extrabold text-green-700">
                 {" "}
                 — ضيفها ويبقى الشحن مجاني
               </span>
@@ -165,7 +165,7 @@ const LookSuggestion = () => {
       <button
         type="button"
         onClick={() => addItem(lookCartItem(product, selection), 1)}
-        className="mt-3 flex h-12 w-full items-center justify-center gap-2 border-2 border-ink bg-brand text-base font-black text-white shadow-hard transition hover:bg-ink hover:text-paper"
+        className="mt-3 flex h-12 w-full items-center justify-center gap-2 border-2 border-ink bg-brand text-base font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper"
       >
         <Plus size={19} aria-hidden />
         ضيفها للسلة

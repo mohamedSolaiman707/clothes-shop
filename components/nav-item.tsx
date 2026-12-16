@@ -71,7 +71,7 @@ const NavLinks = ({
           }`}
         >
           <p
-            className={`max-md:text-yellow-50 text-[15px] xl:text-base max-md:text-xl font-bold text-ink transition hover:text-brand whitespace-nowrap ${
+            className={`max-md:text-yellow-50 text-sm font-bold text-ink transition hover:text-brand whitespace-nowrap ${
               isActive
                 ? "underline decoration-brand decoration-4 underline-offset-4"
                 : ""

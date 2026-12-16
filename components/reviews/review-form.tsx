@@ -71,7 +71,7 @@ export default function ReviewForm({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="border-2 border-ink bg-brand px-4 py-1.5 text-sm font-black text-white shadow-hard transition hover:bg-ink"
+            className="border-2 border-ink bg-brand px-4 py-1.5 text-sm font-extrabold text-white shadow-hard transition hover:bg-ink"
           >
             {existing ? "عدّل تقييمك" : "قيّم القطعة"}
           </button>
@@ -111,7 +111,7 @@ export default function ReviewForm({
 
   return (
     <div className="border-2 border-ink bg-paper p-4">
-      <p className="font-black">قيّم «{productName}»</p>
+      <p className="font-extrabold">قيّم «{productName}»</p>
       <div className="mt-2 flex items-center gap-1" dir="ltr">
         {[1, 2, 3, 4, 5].map((star) => (
           <button
@@ -169,14 +169,14 @@ export default function ReviewForm({
           type="button"
           disabled={saving}
           onClick={submit}
-          className="border-2 border-ink bg-brand px-5 py-2 font-black text-white shadow-hard transition hover:bg-ink disabled:opacity-60"
+          className="border-2 border-ink bg-brand px-5 py-2 font-extrabold text-white shadow-hard transition hover:bg-ink disabled:opacity-60"
         >
           {saving ? "جارٍ الحفظ…" : existing ? "حفظ التعديل" : "ابعت التقييم"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="border-2 border-ink bg-white px-5 py-2 font-black transition hover:bg-paper"
+          className="border-2 border-ink bg-white px-5 py-2 font-extrabold transition hover:bg-paper"
         >
           إلغاء
         </button>

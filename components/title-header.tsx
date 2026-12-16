@@ -14,13 +14,13 @@ type TitleHeaderProps = {
 const TitleHeader = ({ title, url, linkLabel = "عرض الكل" }: TitleHeaderProps) => {
   return (
     <div className="flex justify-between items-end">
-      <h2 className="font-black text-2xl lg:text-4xl">
+      <h2 className="font-extrabold text-[22px] lg:text-3xl">
         {title}
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h2>
       {url && (
         <Link
-          className="font-black text-sm underline decoration-brand lg:text-base decoration-4 underline-offset-4 hover:text-brand"
+          className="font-bold text-sm underline decoration-brand lg:text-base decoration-4 underline-offset-4 hover:text-brand"
           href={url}
         >
           {linkLabel}

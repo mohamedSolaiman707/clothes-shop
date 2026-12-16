@@ -159,7 +159,7 @@ const ProfileForm = () => {
       noValidate
       className="mt-8 border-2 border-ink bg-white p-5 shadow-hard sm:p-7"
     >
-      <h2 className="text-xl font-black">بيانات التوصيل</h2>
+      <h2 className="text-xl font-extrabold">بيانات التوصيل</h2>
       <p className="mt-2 font-semibold text-neutral-600">
         {hasSaved
           ? "دي البيانات اللي هتلاقيها جاهزة في صفحة إتمام الطلب. عدّلها هنا في أي وقت."
@@ -270,7 +270,7 @@ const ProfileForm = () => {
       <Button
         type="submit"
         disabled={saving}
-        className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-black text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
+        className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
       >
         {saving ? "جاري الحفظ…" : "حفظ البيانات"}
       </Button>
