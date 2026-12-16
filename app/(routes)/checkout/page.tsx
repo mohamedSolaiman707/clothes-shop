@@ -12,6 +12,7 @@ import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
 import useDeliveryDetails from "@/hooks/use-delivery-details";
+import useTasteProfile from "@/hooks/use-taste-profile";
 import {
   isValidDeliveryDetails,
   normalizeDeliveryDetails,
@@ -320,6 +321,13 @@ const CheckoutPage = () => {
         );
       } catch {
         // Confirmation page falls back to a neutral state without it.
+      }
+      // Smart package 2: a placed order is the strongest taste
+      // signal (size/category/color), stored on-device only.
+      for (const item of items) {
+        useTasteProfile
+          .getState()
+          .record(item, "purchase", { size: item.size, color: item.color });
       }
       removeAllCart();
       router.push("/checkout/confirmation");

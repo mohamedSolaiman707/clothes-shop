@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import Gallery from "@/components/gallery/gallery";
@@ -15,6 +15,7 @@ import Container from "@/components/ui/container";
 import ProductCard from "@/components/ui/product-card";
 import { type Product } from "@/types";
 import { DEFAULT_COLOR, colorOptionsFor } from "@/lib/variants";
+import useTasteProfile from "@/hooks/use-taste-profile";
 import {
   filterImagesForColor,
   normalizeProductImages,
@@ -53,6 +54,15 @@ const ProductItem = ({
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
   const [selectedColor, setSelectedColor] = useState<string>("");
+
+  // Smart package 2: viewing a product teaches the on-device taste
+  // profile (category/colors), once per product per mount.
+  const tasteRecordedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (tasteRecordedFor.current === product.id) return;
+    tasteRecordedFor.current = product.id;
+    useTasteProfile.getState().record(product, "view");
+  }, [product]);
 
   // Per-color images: effective color = the shopper's choice when it is
   // one of this product's colors, else the first color (same default the

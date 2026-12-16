@@ -4,6 +4,7 @@ import { Input } from "./ui/input";
 import { Suspense, useEffect, useState } from "react";
 import Skeleton from "./ui/skeleton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { searchSuggestions } from "@/lib/smart-search";
 
 // Suspense-fix phase (Next 15): useSearchParams() must sit inside a
 // <Suspense> boundary or the production build fails while prerendering
@@ -11,11 +12,21 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 // export below is the boundary; the inner component is unchanged.
 const NavbarSearchInner = () => {
   const [search, setSearch] = useState<string>("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const searchStr = searchParams.get("q");
+
+  const goSearch = async (value: string) => {
+    setShowSuggestions(false);
+    const current = new URLSearchParams(Array.from(searchParams.entries()));
+    if (value.trim().length >= 1) current.set("q", value.trim());
+    else current.delete("q");
+    const query = current.toString();
+    await router.replace(query ? `/shop/?${query}` : "/shop");
+  };
 
   const handleSearchChange = async () => {
     const current = new URLSearchParams(Array.from(searchParams.entries()));
@@ -52,11 +63,34 @@ const NavbarSearchInner = () => {
       <Input
         size={35}
         className="pl-12 outline-none rounded-xl max-md:text-white bg-transparent"
-        placeholder="ابحث عن منتجات..."
-        onChange={(e) => setSearch(e.target.value)}
+        placeholder="ابحثي بالعامية… تيشيرت اسود واسع"
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setShowSuggestions(true);
+        }}
+        onFocus={() => setShowSuggestions(true)}
+        onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
         onKeyDown={handleKeyDown}
         value={search}
       />
+      {showSuggestions && searchSuggestions(search, []).length > 0 && (
+        <div className="absolute top-full z-50 mt-1 w-full border-2 border-ink bg-white shadow-hard">
+          {searchSuggestions(search, []).map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              className="block w-full px-3 py-2 text-start font-bold text-ink transition hover:bg-paper"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setSearch(suggestion);
+                goSearch(suggestion);
+              }}
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
       <SearchIcon
         size={20}
         className="absolute left-0 ml-4 top-1/2 transform -translate-y-1/2"

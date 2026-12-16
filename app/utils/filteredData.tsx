@@ -1,6 +1,7 @@
 import { Product } from "@/types";
 import { compareByRating, passesRatingFilter } from "@/lib/reviews";
 import { compareByBestSelling } from "@/lib/best-selling";
+import { smartSearch } from "@/lib/smart-search";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -85,9 +86,17 @@ const filteredData = (params: any, data: Product[]) => {
   }
 
   if (params.q) {
-    result = result.filter((product: Product) =>
-      product.title.toLowerCase().includes(params.q)
-    );
+    // Smart package 2: dialect/intent search («تيشرت اسود واسع»,
+    // «حاجه للصيف») with spelling correction, ranked by attribute
+    // match. An explicit sort above already ordered the list; when
+    // the shopper picked a sort, search only filters, never re-ranks.
+    const { results } = smartSearch(result, String(params.q));
+    if (params.sort) {
+      const matched = new Set(results.map((product) => product.id));
+      result = result.filter((product) => matched.has(product.id));
+    } else {
+      result = results;
+    }
   }
 
   return result;

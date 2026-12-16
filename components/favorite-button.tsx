@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 
 import useFavorites from "@/hooks/use-favorites";
+import useTasteProfile from "@/hooks/use-taste-profile";
+import type { TasteProduct } from "@/lib/taste-profile";
 
 // Wishlist phase: heart toggle («أعجبني») shared by product cards
 // (variant="card", floating over the image) and the product page
@@ -15,12 +17,15 @@ interface FavoriteButtonProps {
   productId: string;
   variant?: "card" | "page";
   className?: string;
+  /** Smart package 2: full product so saving teaches on-device taste. */
+  product?: TasteProduct;
 }
 
 const FavoriteButton: React.FC<FavoriteButtonProps> = ({
   productId,
   variant = "card",
   className = "",
+  product,
 }) => {
   const ids = useFavorites((state) => state.ids);
   const toggle = useFavorites((state) => state.toggle);
@@ -38,6 +43,9 @@ const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     event.preventDefault();
     event.stopPropagation();
     toggle(productId);
+    if (!isSaved && product) {
+      useTasteProfile.getState().record(product, "wishlist");
+    }
   };
 
   const heart = (

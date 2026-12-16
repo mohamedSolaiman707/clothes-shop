@@ -3,6 +3,7 @@ import { toast } from "react-hot-toast";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 import { Product } from "@/types";
+import useTasteProfile from "@/hooks/use-taste-profile";
 
 export interface CartItem extends Product {
   quantity: number;
@@ -97,6 +98,14 @@ const useCart = create(
           });
           if (options?.showToast !== false) {
             toast.success("تمت الإضافة إلى السلة.");
+          }
+          // Smart package 2: a new cart line is a strong taste signal
+          // (on-device only). Quantity bumps of an existing line and
+          // silent restores (showToast=false) do not re-teach taste.
+          if (options?.showToast !== false) {
+            useTasteProfile
+              .getState()
+              .record(data, "cart", { size: data.size, color: data.color });
           }
         }
       },

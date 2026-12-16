@@ -107,6 +107,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             sticker badges; tapping it never opens the product. */}
         <FavoriteButton
           productId={data.id}
+          product={data}
           className="absolute top-2 end-2 z-20 sm:top-3 sm:end-3"
         />
 

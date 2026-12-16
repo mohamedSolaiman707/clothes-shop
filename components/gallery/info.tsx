@@ -553,7 +553,7 @@ const Info: React.FC<InfoProps> = ({
               <ShoppingCart size={20} className="ms-2" />
             </Button>
             {/* Wishlist phase: save for later, beside the CTA. */}
-            <FavoriteButton productId={data.id} variant="page" />
+            <FavoriteButton productId={data.id} variant="page" product={data} />
           </div>
           {!size && (
             <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">
@@ -745,7 +745,7 @@ const Info: React.FC<InfoProps> = ({
             {!ctaOutOfStock && <ShoppingCart size={20} className="ms-2" />}
           </Button>
           {/* Wishlist phase: save for later, beside the CTA. */}
-          <FavoriteButton productId={data.id} variant="page" />
+          <FavoriteButton productId={data.id} variant="page" product={data} />
         </div>
         {!selectedVariant && !allOutOfStock && (
           <p aria-live="polite" className="mt-2 text-sm font-bold text-brand">

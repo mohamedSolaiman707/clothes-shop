@@ -10,6 +10,7 @@ import LookbookStrip, {
 } from "@/components/home/lookbook-strip";
 import UpdatesCta from "@/components/home/updates-cta";
 import WhyZayy from "@/components/home/why-zayy";
+import ForYouSection from "@/components/home/for-you-section";
 import Billboard from "@/components/ui/billboard";
 import ProductCard from "@/components/ui/product-card";
 import JsonLd from "@/components/json-ld";
@@ -220,6 +221,10 @@ const HomePage = async () => {
           })()}
         </section>
       )}
+
+      {/* Smart package 2: «على ذوقك» — renders only with real
+          on-device taste signal; cold start leaves homepage as-is. */}
+      <ForYouSection products={products} />
 
       {newArrivals.length > 0 && (
         <section className={sectionPadClass}>
