@@ -49,7 +49,7 @@ node scripts/test-review-fixes.mjs
 
 | المتغير | مطلوب؟ | الغرض |
 |---|---|---|
-| `DATABASE_URL` | نعم | اتصال MongoDB (Prisma) |
+| `DATABASE_URL` | نعم | اتصال MongoDB (Prisma) — أضف `connection_limit=5` لباراميترات الرابط على Vercel حتى لا تستنزف نسخ الدوال اتصالات Atlas (التفاصيل في `.env.example`) |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | نعم | مفتاح Clerk العام |
 | `CLERK_SECRET_KEY` | نعم | مفتاح Clerk السري (سيرفر فقط) |
 | `AWS_S3_ACCESS_KEY_ID` | نعم | رفع الصور إلى S3 (سيرفر فقط) |

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { revalidateAdmin } from "@/lib/revalidate-catalog";
+import { revalidateAdmin, revalidateProduct } from "@/lib/revalidate-catalog";
+import { refreshProductScaleFields } from "@/lib/catalog-counters-server";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -94,6 +95,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
   }
   await db.product.update({ where: { id: productId }, data });
+  await refreshProductScaleFields(productId);
   revalidateAdmin();
+  revalidateProduct(productId);
   return NextResponse.json({ ok: true, saved: Object.keys(data) });
 }

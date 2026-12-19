@@ -223,6 +223,29 @@ const CreativeDisplayPanel = ({
       .catch(() => setCatalog([]));
   }, []);
 
+  // ZOMA scale: the picker list is bounded (newest 100); typing
+  // searches the whole catalog in the DB and merges the results, so
+  // product #501+ is still pickable for «كمّل اللوك».
+  useEffect(() => {
+    const query = lookSearch.trim();
+    if (query.length < 2) return;
+    const timer = setTimeout(() => {
+      axios
+        .get("/api/product", { params: { view: "picker", search: query } })
+        .then((res) => {
+          const found: Product[] = Array.isArray(res.data) ? res.data : [];
+          if (found.length === 0) return;
+          setCatalog((prev) => {
+            const byId = new Map(prev.map((p) => [p.id, p]));
+            for (const product of found) byId.set(product.id, product);
+            return Array.from(byId.values());
+          });
+        })
+        .catch(() => undefined);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [lookSearch]);
+
   const catalogById = useMemo(
     () => new Map(catalog.map((p) => [p.id, p])),
     [catalog]

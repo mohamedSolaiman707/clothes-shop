@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -72,6 +73,7 @@ export async function POST(
   if (previous && previous !== videoUrl) {
     await deleteStoredObjectBestEffort(previous);
   }
+  revalidateProduct(productId);
   return NextResponse.json({ videoUrl });
 }
 
@@ -98,5 +100,6 @@ export async function DELETE(
   await deleteStoredObjectBestEffort(
     (product as { videoUrl?: string | null }).videoUrl
   );
+  revalidateProduct(productId);
   return NextResponse.json({ videoUrl: null });
 }

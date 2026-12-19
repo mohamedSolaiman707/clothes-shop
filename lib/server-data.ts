@@ -3,12 +3,26 @@ import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import { toCardProducts } from "@/lib/card-product";
 import { unstable_cache } from "next/cache";
 
-import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
+import {
+  CATALOG_CACHE_TAG,
+  SITEMAP_CACHE_TAG,
+  productCacheTag,
+} from "@/lib/revalidate-catalog";
 
 import { db } from "@/lib/db";
-import { getRatingSummariesServer } from "@/lib/reviews-server";
-import { getSoldQuantitiesServer } from "@/lib/home-data";
-import { weightedRatingScore } from "@/lib/reviews";
+import {
+  buildCatalogOrderBy,
+  buildCatalogWhere,
+  buildSearchWhere,
+  buildTitleSearchWhere,
+  catalogPagination,
+  SEARCH_CANDIDATE_LIMIT,
+  SEARCH_TITLE_POOL_LIMIT,
+  type CatalogParams,
+  type CatalogScope,
+} from "@/lib/catalog-query";
+import { smartSearch } from "@/lib/smart-search";
+import { detectGenderSearchTerm } from "@/lib/kids-theme";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import { getShippingConfigServer } from "@/lib/shipping-server";
 import {
@@ -21,6 +35,7 @@ import {
   selectCartSuggestion,
 } from "@/lib/complete-look";
 import {
+  agePresetById,
   isAdultCategoryName,
   isAdultCategoryProduct,
 } from "@/lib/kids-theme";
@@ -52,17 +67,19 @@ import type {
 // API routes are untouched: client components and the admin still
 // use them.
 //
-// Hardening Group C caching (safe subset): page-level ISR is NOT
-// usable here — the storefront layout is force-dynamic and the
-// navbar reads the signed-in user per request, so HTML can never be
-// shared between visitors. Instead the catalog DATA reads (all /
-// category products, categories, billboards) are cached with
-// unstable_cache (revalidate 60s, tag "catalog") and every admin
-// catalog mutation + stock-changing order event calls
-// revalidateCatalog(), so admin edits still show on the next
-// request; 60s is only the worst-case bound if a path forgets to
-// invalidate. Product detail, cart, checkout and auth stay fully
-// dynamic — price/stock are re-read from the DB before money moves.
+// ZOMA scale phase: NO read in this file loads the whole catalog.
+// Shop/category/featured paginate in MongoDB (lib/catalog-query
+// builders + Product indexes), the homepage reads bounded rails,
+// search retrieves bounded DB candidates by normalized searchText
+// (product #501+ is findable), and rating/sales come from maintained
+// counters on the product row — no 5000-row order scan, no grouped
+// review query per list. Catalog DATA reads are cached with
+// unstable_cache under the "catalog" tag (product cores under their
+// own product:<id> tag, sitemap under "sitemap") with longer TTLs;
+// every mutation invalidates precisely (revalidateProduct /
+// revalidateCatalog), so TTL is only the safety net. Cart, checkout
+// and auth stay fully dynamic — price/stock are re-read from the DB
+// before money moves.
 // React cache() dedupes repeated reads inside one request (shop
 // page + sidebar, category metadata + page, layout threshold).
 //
@@ -92,58 +109,37 @@ function serialize<U>(value: unknown): U {
 }
 
 /**
- * Reviews phase: attach approved-review summaries to card lists in ONE
- * grouped query. Products without approved reviews keep
- * ratingSummary absent — cards show no stars (never fabricated).
+ * ZOMA scale: rating summary + sold quantity ride on the product row
+ * as maintained counters (ratingAvg/ratingCount/ratingScore/
+ * soldCount — lib/catalog-counters-server.ts), so attaching them is
+ * a pure map over the page being rendered. No grouped review query,
+ * no order-item scan, however large the catalog or order history.
+ * Products without approved reviews keep ratingSummary absent —
+ * cards show no stars (never fabricated).
  */
-async function attachRatingSummaries(
-  products: Product[]
-): Promise<Product[]> {
-  if (products.length === 0) return products;
-  try {
-    const summaries = await getRatingSummariesServer(
-      products.map((p) => p.id)
-    );
-    return products.map((p) => {
-      const summary = summaries.get(p.id);
-      return summary
+function attachListExtras(products: Product[]): Product[] {
+  return products.map((product) => {
+    const count = product.ratingCount ?? 0;
+    const sold = product.soldCount ?? 0;
+    if (count <= 0 && sold <= 0) return product;
+    return {
+      ...product,
+      ...(count > 0
         ? {
-            ...p,
             ratingSummary: {
-              average: summary.average,
-              count: summary.count,
-              // Top-rated phase: Bayesian-weighted score from the exact
-              // approved-rating sum (lib/reviews.ts constants).
-              score: weightedRatingScore(summary.sum, summary.count),
+              average: product.ratingAvg ?? 0,
+              count,
+              score: product.ratingScore ?? 0,
             },
           }
-        : p;
-    });
-  } catch {
-    // Reviews table not pushed yet / transient failure: cards simply
-    // show no stars instead of breaking the catalog.
-    return products;
-  }
+        : {}),
+      ...(sold > 0 ? { soldQuantity: sold } : {}),
+    };
+  });
 }
 
-/**
- * Discovery-nav phase: attach rating summaries AND real sold
- * quantities to a catalog list in parallel (one grouped/bounded query
- * each, no N+1), so shop/category/featured can sort by both
- * «الأعلى تقييمًا» and «الأكثر مبيعًا». Zero-sale products simply keep
- * soldQuantity absent and sort last.
- */
-async function attachListExtras(products: Product[]): Promise<Product[]> {
-  if (products.length === 0) return products;
-  const [rated, soldQuantities] = await Promise.all([
-    attachRatingSummaries(products),
-    getSoldQuantitiesServer(products.map((p) => p.id)),
-  ]);
-  if (soldQuantities.size === 0) return rated;
-  return rated.map((p) => {
-    const soldQuantity = soldQuantities.get(p.id);
-    return soldQuantity ? { ...p, soldQuantity } : p;
-  });
+function attachRatingSummaries(products: Product[]): Product[] {
+  return attachListExtras(products);
 }
 
 // Perf phase 2: narrow list select. Description stays server-side for
@@ -154,54 +150,395 @@ const productListSelect = {
   category: true, categoryId: true, price: true, finalPrice: true,
   discount: true, featured: true, colors: true, createdAt: true,
   ageMinMonths: true, ageMaxMonths: true, gender: true,
+  // ZOMA scale counters (rating/sales/price/stock without extra queries).
+  displayPrice: true, inStock: true, soldCount: true,
+  ratingSum: true, ratingCount: true, ratingAvg: true, ratingScore: true,
   variants: { select: { color: true, sizeId: true, price: true, stock: true, size: { select: { name: true } } } },
   productSizes: { select: { name: true } },
 } as const;
 
-/** All products, same shape/order as GET /api/product. */
-async function getAllProductsServerUncached(): Promise<Product[]> {
-  const products = await db.product.findMany({
-    // Hardening: archived products never reach the storefront.
-    where: NOT_ARCHIVED_WHERE as never,
-    select: productListSelect,
-  });
-  return attachListExtras(serialize<Product[]>(products));
+export interface CatalogPageResult {
+  products: Product[];
+  total: number;
+  pages: number;
+  page: number;
+  /** Smart-search intent extras (search queries only). */
+  concepts: { id: string; label: string }[];
+  correction: { from: string; to: string } | null;
+  relaxed: boolean;
+  detectedGender: string | null;
+  detectedRest: string;
 }
-const getAllProductsCached = unstable_cache(getAllProductsServerUncached, ["catalog-all-products"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
-export const getAllProductsServer = cache(async (): Promise<Product[]> => getAllProductsCached());
 
-/** Featured products only (same filter the old apiCalls applied). */
-async function getFeaturedProductsServerUncached(): Promise<Product[]> {
-  const products = await getAllProductsServer();
-  return products.filter((product) => product.featured);
+/** Explicit-sort comparator over bounded search candidates. */
+function sortCandidates(products: Product[], sort: string): Product[] {
+  const price = (p: Product) => p.displayPrice ?? p.price ?? 0;
+  const sorted = [...products];
+  switch (sort) {
+    case "price-low-to-high":
+      sorted.sort((a, b) => price(a) - price(b));
+      break;
+    case "price-high-to-low":
+      sorted.sort((a, b) => price(b) - price(a));
+      break;
+    case "latest-arrivals":
+      sorted.sort(
+        (a, b) =>
+          new Date(b.createdAt ?? 0).getTime() -
+          new Date(a.createdAt ?? 0).getTime()
+      );
+      break;
+    case "top-rated":
+      sorted.sort(
+        (a, b) =>
+          (b.ratingScore ?? 0) - (a.ratingScore ?? 0) ||
+          (b.ratingCount ?? 0) - (a.ratingCount ?? 0)
+      );
+      break;
+    case "best-selling":
+      sorted.sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0));
+      break;
+  }
+  return sorted;
 }
-export const getFeaturedProductsServer = cache(getFeaturedProductsServerUncached);
 
 /**
- * Products of one category by category NAME (the /shop/[category]
- * route param), same query as GET /api/product/category/[id].
+ * One catalog page (shop / category / featured), filtered, sorted and
+ * paginated IN MongoDB — the query returns at most 48 rows plus a
+ * count, whether the catalog holds 50 or 5000 products.
+ *
+ * Search (?q=) retrieves bounded candidates from the database by
+ * normalized searchText (exact-title pool merged first, so a precise
+ * title match is never crowded out), then the existing smart-search
+ * engine ranks only those candidates. The whole collection is
+ * searched — the old newest-500 cap that hid older products is gone.
+ * A بناتي/ولادي word in a kids query becomes the gender facet, as
+ * before, and the rest still searches as text.
  */
-async function getCategoryProductsServerUncached(
-  category: string
-): Promise<Product[]> {
-  let name = category;
-  try {
-    name = decodeURIComponent(category);
-  } catch {
-    // Already-decoded names pass through untouched.
+export async function getCatalogPageServer(
+  params: CatalogParams,
+  scope: CatalogScope = {}
+): Promise<CatalogPageResult> {
+  const { page, limit, skip, take } = catalogPagination(params.page);
+  const rawQuery = (params.q ?? "").trim();
+  const detected = rawQuery ? detectGenderSearchTerm(rawQuery) : null;
+  const effectiveParams: CatalogParams = { ...params };
+  let searchQuery = rawQuery;
+  if (detected?.gender) {
+    if (!effectiveParams.gender) effectiveParams.gender = detected.gender;
+    searchQuery = detected.rest.trim();
   }
-  const products = await db.product.findMany({
-    where: { category: name, AND: [NOT_ARCHIVED_WHERE] } as never,
-    select: productListSelect,
-  });
-  return attachListExtras(serialize<Product[]>(products));
+
+  if (!searchQuery) {
+    const where = buildCatalogWhere(effectiveParams, scope);
+    const [total, rows] = await Promise.all([
+      db.product.count({ where: where as never }),
+      db.product.findMany({
+        where: where as never,
+        orderBy: buildCatalogOrderBy(effectiveParams.sort) as never,
+        skip,
+        take,
+        select: productListSelect as never,
+      }),
+    ]);
+    return {
+      products: attachListExtras(serialize<Product[]>(rows)),
+      total,
+      pages: Math.max(1, Math.ceil(total / limit)),
+      page,
+      concepts: [],
+      correction: null,
+      relaxed: false,
+      detectedGender: detected?.gender ?? null,
+      detectedRest: detected?.rest ?? "",
+    };
+  }
+
+  const candidateOrder = [
+    { inStock: "desc" },
+    { soldCount: "desc" },
+    { createdAt: "desc" },
+  ];
+  const [titlePool, generalPool] = await Promise.all([
+    db.product.findMany({
+      where: buildTitleSearchWhere(searchQuery, effectiveParams, scope) as never,
+      orderBy: candidateOrder as never,
+      take: SEARCH_TITLE_POOL_LIMIT,
+      select: productListSelect as never,
+    }),
+    db.product.findMany({
+      where: buildSearchWhere(searchQuery, effectiveParams, scope) as never,
+      orderBy: candidateOrder as never,
+      take: SEARCH_CANDIDATE_LIMIT,
+      select: productListSelect as never,
+    }),
+  ]);
+  const byId = new Map<string, Product>();
+  for (const row of serialize<Product[]>([...titlePool, ...generalPool])) {
+    if (!byId.has(row.id)) byId.set(row.id, row);
+  }
+  const candidates = attachListExtras(Array.from(byId.values()));
+  const smart = smartSearch(candidates, searchQuery);
+  // An explicit sort re-orders the matched set; relevance order is
+  // the default. Sold-out pieces sink last either way (smartSearch
+  // already partitions; the explicit sort keeps that partition).
+  let ranked = smart.results;
+  if (effectiveParams.sort) {
+    const inStock = ranked.filter((p) => p.inStock !== false);
+    const soldOut = ranked.filter((p) => p.inStock === false);
+    ranked = [
+      ...sortCandidates(inStock, effectiveParams.sort),
+      ...sortCandidates(soldOut, effectiveParams.sort),
+    ];
+  }
+  const total = ranked.length;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const current = Math.min(page, pages);
+  return {
+    products: ranked.slice((current - 1) * limit, current * limit),
+    total,
+    pages,
+    page: current,
+    concepts: smart.intent.concepts.map((c) => ({ id: c.id, label: c.label })),
+    correction: smart.intent.correction,
+    relaxed: smart.relaxed,
+    detectedGender: detected?.gender ?? null,
+    detectedRest: detected?.rest ?? "",
+  };
 }
-const getCategoryProductsCached = unstable_cache(getCategoryProductsServerUncached, ["catalog-category-products"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
-export const getCategoryProductsServer = cache(async (category: string): Promise<Product[]> => {
-  let name = category;
-  try { name = decodeURIComponent(category); } catch { /* already decoded */ }
-  return getCategoryProductsCached(name);
-});
+
+/** Bounded rail query: visible products, in-stock first, capped. */
+async function railProducts(
+  extraWhere: Record<string, unknown>,
+  orderBy: Record<string, string>[],
+  take: number
+): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    where: { AND: [buildCatalogWhere({}), extraWhere] } as never,
+    orderBy: orderBy as never,
+    take,
+    select: productListSelect as never,
+  });
+  return attachListExtras(serialize<Product[]>(rows));
+}
+
+export interface HomeProducts {
+  newArrivals: Product[];
+  featured: Product[];
+  bestSellers: Product[];
+  newborn: Product[];
+  topRated: Product[];
+  forYou: Product[];
+  /** Real maximum discount percent in the catalog (0 = none). */
+  maxDiscountPercent: number;
+}
+
+async function getHomeProductsUncached(): Promise<HomeProducts> {
+  const newbornPreset = agePresetById("newborn");
+  const [
+    newArrivals,
+    featured,
+    bestSellers,
+    newborn,
+    topRated,
+    forYou,
+    discountRow,
+  ] = await Promise.all([
+    railProducts({}, [{ inStock: "desc" }, { createdAt: "desc" }], 8),
+    railProducts(
+      { featured: true },
+      [{ inStock: "desc" }, { createdAt: "desc" }],
+      8
+    ),
+    // Real units sold from the maintained counter; zero-sale pieces
+    // never enter the rail, so the homepage label stays honest.
+    railProducts(
+      { soldCount: { gt: 0 } },
+      [{ inStock: "desc" }, { soldCount: "desc" }, { createdAt: "desc" }],
+      8
+    ),
+    newbornPreset
+      ? railProducts(
+          {
+            ageMinMonths: { lt: newbornPreset.maxMonths },
+            ageMaxMonths: { gt: newbornPreset.minMonths },
+          },
+          [{ inStock: "desc" }, { createdAt: "desc" }],
+          8
+        )
+      : Promise.resolve([] as Product[]),
+    railProducts(
+      { ratingCount: { gte: 1 } },
+      [
+        { inStock: "desc" },
+        { ratingScore: "desc" },
+        { ratingCount: "desc" },
+      ],
+      10
+    ),
+    railProducts({}, [{ inStock: "desc" }, { soldCount: "desc" }], 24),
+    db.product.findFirst({
+      where: buildCatalogWhere({}) as never,
+      orderBy: { discount: "desc" } as never,
+      select: { price: true, finalPrice: true, discount: true } as never,
+    }),
+  ]);
+  const row = discountRow as {
+    price: number;
+    finalPrice: number | null;
+    discount: number | null;
+  } | null;
+  let maxDiscountPercent = 0;
+  if (row) {
+    // Same floored rule as lib/hardening maxCatalogDiscountPercent,
+    // applied to the single highest-discount row.
+    if (
+      row.finalPrice &&
+      row.finalPrice > 0 &&
+      row.price > 0 &&
+      row.finalPrice < row.price
+    ) {
+      maxDiscountPercent = Math.floor(
+        ((row.price - row.finalPrice) / row.price) * 100
+      );
+    } else if (row.discount) {
+      maxDiscountPercent = Math.floor(row.discount);
+    }
+    if (maxDiscountPercent > 100) maxDiscountPercent = 0;
+  }
+  return {
+    newArrivals,
+    featured,
+    bestSellers,
+    newborn,
+    topRated,
+    forYou,
+    maxDiscountPercent,
+  };
+}
+const getHomeProductsCached = unstable_cache(
+  getHomeProductsUncached,
+  ["catalog-home-rails"],
+  { revalidate: 300, tags: [CATALOG_CACHE_TAG] }
+);
+export const getHomeProductsServer = cache(
+  async (): Promise<HomeProducts> => getHomeProductsCached()
+);
+
+export interface CatalogFacets {
+  /** Size names buyable somewhere in the visible catalog. */
+  sizes: string[];
+  priceBounds: { min: number; max: number } | null;
+  priceBoundsByCategory: Record<string, { min: number; max: number } | null>;
+}
+
+async function getCatalogFacetsUncached(): Promise<CatalogFacets> {
+  const visibleWhere = buildCatalogWhere({});
+  const [variantSizes, legacySizes, priceGroups] = await Promise.all([
+    // One row per size that has an in-stock variant (grouped in DB).
+    (
+      db.productVariant.groupBy as (args: unknown) => Promise<
+        { sizeId: string }[]
+      >
+    )({
+      by: ["sizeId"],
+      where: { stock: { gt: 0 }, product: visibleWhere },
+    }).catch(() => [] as { sizeId: string }[]),
+    // Legacy products (no variants) contribute their declared sizes.
+    (
+      db.productSize.groupBy as (args: unknown) => Promise<
+        { sizeId: string }[]
+      >
+    )({
+      by: ["sizeId"],
+      where: { product: { AND: [visibleWhere, { variants: { none: {} } }] } },
+    }).catch(() => [] as { sizeId: string }[]),
+    // Price bounds per category from the maintained displayPrice.
+    (
+      db.product.groupBy as (args: unknown) => Promise<
+        {
+          category: string;
+          _min: { displayPrice: number | null };
+          _max: { displayPrice: number | null };
+        }[]
+      >
+    )({
+      by: ["category"],
+      where: { AND: [visibleWhere, { displayPrice: { gt: 0 } }] },
+      _min: { displayPrice: true },
+      _max: { displayPrice: true },
+    }).catch(
+      () =>
+        [] as {
+          category: string;
+          _min: { displayPrice: number | null };
+          _max: { displayPrice: number | null };
+        }[]
+    ),
+  ]);
+  const sizeIds = Array.from(
+    new Set([...variantSizes, ...legacySizes].map((row) => row.sizeId))
+  );
+  const sizeRows = sizeIds.length
+    ? await db.size.findMany({
+        where: { id: { in: sizeIds } },
+        select: { name: true },
+      })
+    : [];
+  const priceBoundsByCategory: CatalogFacets["priceBoundsByCategory"] = {};
+  let overallMin = Infinity;
+  let overallMax = 0;
+  for (const group of priceGroups) {
+    const min = group._min.displayPrice;
+    const max = group._max.displayPrice;
+    if (min == null || max == null || max <= 0) continue;
+    priceBoundsByCategory[group.category] = {
+      min: Math.floor(min),
+      max: Math.ceil(max),
+    };
+    overallMin = Math.min(overallMin, min);
+    overallMax = Math.max(overallMax, max);
+  }
+  return {
+    sizes: (sizeRows as { name: string }[]).map((row) => row.name),
+    priceBounds:
+      overallMax > 0
+        ? { min: Math.floor(overallMin), max: Math.ceil(overallMax) }
+        : null,
+    priceBoundsByCategory,
+  };
+}
+const getCatalogFacetsCached = unstable_cache(
+  getCatalogFacetsUncached,
+  ["catalog-facets"],
+  { revalidate: 3600, tags: [CATALOG_CACHE_TAG] }
+);
+export const getCatalogFacetsServer = cache(
+  async (): Promise<CatalogFacets> => getCatalogFacetsCached()
+);
+
+/**
+ * Products by id for the favorites page/API: bounded (100 ids),
+ * visible only, card select — never the whole catalog.
+ */
+export async function getProductsByIdsServer(
+  ids: string[]
+): Promise<Product[]> {
+  const clean = Array.from(
+    new Set(ids.filter((id) => typeof id === "string" && id))
+  ).slice(0, 100);
+  if (clean.length === 0) return [];
+  const rows = await db.product.findMany({
+    where: { AND: [{ id: { in: clean } }, buildCatalogWhere({})] } as never,
+    select: productListSelect as never,
+  });
+  const byId = new Map(
+    attachListExtras(serialize<Product[]>(rows)).map((p) => [p.id, p])
+  );
+  return clean
+    .map((id) => byId.get(id))
+    .filter((p): p is Product => Boolean(p));
+}
 
 /**
  * Creative-display phase: resolve the display extras for one product —
@@ -244,7 +581,7 @@ export async function getProductDisplayExtrasServer(product: {
     pickedIds.length > 0
       ? db.product.findMany({
           where: { id: { in: pickedIds }, AND: [NOT_ARCHIVED_WHERE] } as never,
-          select: productListSelect,
+          select: productListSelect as never,
         })
       : Promise.resolve([]),
     product.categoryId
@@ -292,16 +629,21 @@ export async function getProductDisplayExtrasServer(product: {
     // then real rating score, then newest. Only when nothing honestly
     // complements do we fall back to same-category «منتجات مشابهة».
     const candidates = await db.product.findMany({
-      where: { id: { not: product.id }, AND: [NOT_ARCHIVED_WHERE] } as never,
-      select: productListSelect,
-      // Bounded pool for ranking; the section shows at most
-      // AUTO_LOOK_MAX (3) items, so 40 candidates is still >13x the
-      // slots while halving the rows (and variant includes) read on
-      // every product view. The pool was never ordered, so ranking
-      // was always within an arbitrary bounded set.
+      where: {
+        AND: [{ id: { not: product.id } }, buildCatalogWhere({})],
+      } as never,
+      select: productListSelect as never,
+      // Bounded pool for ranking (section shows at most 3); ordered
+      // by real sales so the pool holds the strongest candidates
+      // however large the catalog grows.
+      orderBy: [
+        { inStock: "desc" },
+        { soldCount: "desc" },
+        { ratingScore: "desc" },
+      ] as never,
       take: 40,
     });
-    const ranked = await attachListExtras(serialize<Product[]>(candidates));
+    const ranked = attachListExtras(serialize<Product[]>(candidates));
     lookAlreadyRated = true;
     const autoLook = selectAutoLook(
       {
@@ -354,7 +696,7 @@ export async function getProductDisplayExtrasServer(product: {
   if (!lookAlreadyRated) {
     completeLook = {
       ...completeLook,
-      products: await attachRatingSummaries(completeLook.products),
+      products: attachRatingSummaries(completeLook.products),
     };
   }
   // Fit-simple: brand calibration (set once in admin settings) +
@@ -399,10 +741,20 @@ async function getProductCoreServerUncached(
   if ((product as { archivedAt?: Date | null }).archivedAt) return null;
   return serialize<Product>(product);
 }
-// Perf phase 2: product shell is ISR (60s) + catalog-tag invalidation
-// on every admin/stock mutation; checkout still recomputes from DB.
-const getProductCoreCached = unstable_cache(getProductCoreServerUncached, ["catalog-product-core"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
-export const getProductCoreServer = cache(async (productId: string): Promise<Product | null> => getProductCoreCached(productId));
+// ZOMA scale: product core caches 1h under its OWN product:<id> tag
+// (precise invalidation — editing one product never flushes every
+// other product page; every product mutation path calls
+// revalidateProduct). Checkout still recomputes from the DB, so a
+// cached display price/stock is never trusted for money.
+export const getProductCoreServer = cache(
+  async (productId: string): Promise<Product | null> => {
+    const cached = unstable_cache(getProductCoreServerUncached, ["catalog-product-core", productId], {
+      revalidate: 3600,
+      tags: [productCacheTag(productId)],
+    });
+    return cached(productId);
+  }
+);
 
 // Review-fixes: React cache() dedupes metadata + page in one request.
 export const getProductServer = cache(async function getProductServer(
@@ -428,7 +780,8 @@ export async function getRelatedProductsServer(
       id: { not: product.id },
       AND: [NOT_ARCHIVED_WHERE],
     } as never,
-    select: productListSelect,
+    select: productListSelect as never,
+    orderBy: [{ inStock: "desc" }, { soldCount: "desc" }] as never,
     take: 4,
   });
   return attachRatingSummaries(serialize<Product[]>(products));
@@ -454,43 +807,63 @@ export async function getCategorySizesServer(
 
 /**
  * Categories with the additive representative imageURL, same shape
- * as GET /api/categories — but resolved with two bulk queries
- * instead of the API's per-category lookups.
+ * as GET /api/categories — counts grouped in the DB, representative
+ * images bounded per category, cached 1h under the catalog tag.
  */
 async function getCategoriesServerUncached(): Promise<Category[]> {
-  const [categories, firstImages, billboards] = await Promise.all([
-    db.category.findMany({ select: { id: true, category: true, billboardId: true } }),
-    db.product.findMany({
-      where: NOT_ARCHIVED_WHERE as never,
-      orderBy: { createdAt: "asc" },
-      select: { categoryId: true, imageURLs: true },
+  const [categories, counts, billboards] = await Promise.all([
+    db.category.findMany({
+      select: { id: true, category: true, billboard: true, billboardId: true },
     }),
+    // Counts grouped in the DB — never one row per product.
+    (
+      db.product.groupBy as (args: unknown) => Promise<
+        { categoryId: string; _count: { _all: number } }[]
+      >
+    )({
+      by: ["categoryId"],
+      where: NOT_ARCHIVED_WHERE,
+      _count: { _all: true },
+    }).catch(() => [] as { categoryId: string; _count: { _all: number } }[]),
     db.billboard.findMany({ select: { id: true, imageURL: true } }),
   ]);
 
+  const productCountByCategoryId = new Map<string, number>(
+    counts.map((row) => [row.categoryId, row._count?._all ?? 0])
+  );
+  // Representative image: oldest products of each category that HAS
+  // products, bounded at 5 rows per category (categories are tens,
+  // products are thousands — this stays flat as the catalog grows).
+  const validImage = (urls: unknown): string | null =>
+    ((urls as string[]) ?? []).find(
+      (url) =>
+        typeof url === "string" &&
+        url.trim() !== "" &&
+        !url.split(/[/?#]/).some((seg) => {
+          const lower = seg.toLowerCase();
+          return lower === "undefined" || lower === "null";
+        })
+    ) ?? null;
   const imageByCategoryId = new Map<string, string>();
-  const productCountByCategoryId = new Map<string, number>();
-  for (const product of firstImages as any[]) {
-    productCountByCategoryId.set(
-      product.categoryId,
-      (productCountByCategoryId.get(product.categoryId) ?? 0) + 1
-    );
-    // First VALID stored image (kids-demo repair: an imageless/broken
-    // first product must not poison the tile with «undefined», and a
-    // later product's real photo should win over the billboard).
-    if (!imageByCategoryId.has(product.categoryId)) {
-      const valid = (product.imageURLs ?? []).find(
-        (url: unknown) =>
-          typeof url === "string" &&
-          url.trim() !== "" &&
-          !url.split(/[/?#]/).some((seg: string) => {
-            const lower = seg.toLowerCase();
-            return lower === "undefined" || lower === "null";
-          })
-      );
-      if (valid) imageByCategoryId.set(product.categoryId, valid);
-    }
-  }
+  await Promise.all(
+    (categories as { id: string }[])
+      .filter((cat) => (productCountByCategoryId.get(cat.id) ?? 0) > 0)
+      .map(async (cat) => {
+        const rows = await db.product.findMany({
+          where: { categoryId: cat.id, AND: [NOT_ARCHIVED_WHERE] } as never,
+          orderBy: { createdAt: "asc" },
+          select: { imageURLs: true },
+          take: 5,
+        });
+        for (const row of rows as { imageURLs: string[] }[]) {
+          const valid = validImage(row.imageURLs);
+          if (valid) {
+            imageByCategoryId.set(cat.id, valid);
+            break;
+          }
+        }
+      })
+  );
   const billboardImageById = new Map<string, string>(
     (billboards as any[]).map((b) => [b.id, b.imageURL])
   );
@@ -500,13 +873,12 @@ async function getCategoriesServerUncached(): Promise<Category[]> {
     imageURL:
       imageByCategoryId.get(cat.id) ??
       (cat.billboardId ? billboardImageById.get(cat.billboardId) ?? null : null),
-    // Kids-demo repair additives (street rendering unchanged).
     productCount: productCountByCategoryId.get(cat.id) ?? 0,
     productImageURL: imageByCategoryId.get(cat.id) ?? null,
   }));
   return serialize<Category[]>(withImages);
 }
-const getCategoriesCached = unstable_cache(getCategoriesServerUncached, ["catalog-categories"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+const getCategoriesCached = unstable_cache(getCategoriesServerUncached, ["catalog-categories"], { revalidate: 3600, tags: [CATALOG_CACHE_TAG] });
 export const getCategoriesServer = cache(async (): Promise<Category[]> => getCategoriesCached());
 
 /** One category record by name (for category-page metadata), or null. */
@@ -536,7 +908,7 @@ async function getBillboardsServerUncached(): Promise<BillboardRecord[]> {
   });
   return serialize<BillboardRecord[]>(rows);
 }
-const getBillboardsCached = unstable_cache(getBillboardsServerUncached, ["catalog-billboards"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+const getBillboardsCached = unstable_cache(getBillboardsServerUncached, ["catalog-billboards"], { revalidate: 3600, tags: [CATALOG_CACHE_TAG] });
 export const getBillboardsServer = cache(async (): Promise<BillboardRecord[]> => getBillboardsCached());
 
 /**
@@ -604,8 +976,11 @@ export async function getCartLookSuggestionServer(
         },
       }),
       db.product.findMany({
-        where: { id: { notIn: ids }, AND: [NOT_ARCHIVED_WHERE] } as never,
-        select: productListSelect,
+        where: {
+          AND: [{ id: { notIn: ids } }, buildCatalogWhere({})],
+        } as never,
+        select: productListSelect as never,
+        orderBy: [{ inStock: "desc" }, { soldCount: "desc" }] as never,
         take: 80,
       }),
       getFreeShippingThresholdServer(),
@@ -628,7 +1003,7 @@ export async function getCartLookSuggestionServer(
       .filter((row) => !isAdultCategoryProduct(row))
       .reverse();
     if (cartLines.length === 0) return null;
-    const ranked = await attachListExtras(serialize<Product[]>(candidates));
+    const ranked = attachListExtras(serialize<Product[]>(candidates));
     const suggestion = selectCartSuggestion(cartLines, ranked);
     if (!suggestion) return null;
     // Brand calibration rides along so the cart picker can default to
@@ -643,14 +1018,19 @@ export async function getCartLookSuggestionServer(
   }
 }
 
-/** Sitemap source rows: product/category ids + real lastModified. */
-export async function getSitemapDataServer(): Promise<{
+/** Sitemap source rows: product/category ids + real lastModified.
+ *  Cached 1h under the sitemap tag (invalidated by every catalog
+ *  mutation) so crawlers never trigger a catalog scan per hit. The
+ *  select is two narrow fields; at 50k URLs the sitemap would need
+ *  splitting into an index (Google's per-file limit) — far beyond
+ *  the current catalog scale. */
+async function getSitemapDataUncached(): Promise<{
   products: { id: string; updatedAt: Date }[];
   categories: { category: string; updatedAt: Date }[];
 }> {
   const [products, categories] = await Promise.all([
     db.product.findMany({
-      where: NOT_ARCHIVED_WHERE as never,
+      where: buildCatalogWhere({}) as never,
       select: { id: true, updatedAt: true, category: true },
       orderBy: { updatedAt: "desc" },
     }),
@@ -668,3 +1048,14 @@ export async function getSitemapDataServer(): Promise<{
     ),
   };
 }
+const getSitemapDataCached = unstable_cache(
+  getSitemapDataUncached,
+  ["catalog-sitemap"],
+  { revalidate: 3600, tags: [SITEMAP_CACHE_TAG] }
+);
+export const getSitemapDataServer = cache(
+  async (): Promise<{
+    products: { id: string; updatedAt: Date }[];
+    categories: { category: string; updatedAt: Date }[];
+  }> => getSitemapDataCached()
+);

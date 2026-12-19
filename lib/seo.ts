@@ -100,6 +100,45 @@ export function buildMetadata({
   };
 }
 
+/**
+ * ZOMA scale/SEO: filtered listing URLs (?q, ?age, ?gender, ?sort,
+ * ?price, ?size, ?rating, ?page=2…) are infinite combinations of the
+ * same catalog — they must not compete with the clean listing in the
+ * index. The canonical stays the unfiltered path and filtered views
+ * are noindex,follow (links still crawl through to products).
+ */
+export const LISTING_FILTER_KEYS = [
+  "q",
+  "sort",
+  "age",
+  "gender",
+  "rating",
+  "price",
+  "size",
+  "page",
+] as const;
+
+export function hasListingFilters(
+  searchParams: Record<string, string | string[] | undefined> | undefined
+): boolean {
+  if (!searchParams) return false;
+  return LISTING_FILTER_KEYS.some((key) => {
+    const value = searchParams[key];
+    if (typeof value !== "string" || !value.trim()) return false;
+    if (key === "page") return Number(value) > 1;
+    return true;
+  });
+}
+
+/** Apply the filtered-listing rule to built metadata. */
+export function withListingFilterRobots(
+  metadata: Metadata,
+  searchParams: Record<string, string | string[] | undefined> | undefined
+): Metadata {
+  if (!hasListingFilters(searchParams)) return metadata;
+  return { ...metadata, robots: { index: false, follow: true } };
+}
+
 /** Private/account pages: real title for the tab, never indexed. */
 export function noIndexMetadata(title: string): Metadata {
   return {

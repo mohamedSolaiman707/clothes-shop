@@ -23,6 +23,9 @@ import toast from "react-hot-toast";
 type EasyPreview = {
   newCount: number;
   updateCount: number;
+  totalProducts?: number;
+  chunkSize?: number;
+  chunks?: number;
   products: {
     code: string;
     name: string;
@@ -50,6 +53,10 @@ type EasyResult = {
   updated: number;
   uploadedImages: number;
   failures: { row: number; reason: string }[];
+  total?: number;
+  processed?: number;
+  nextOffset?: number | null;
+  done?: boolean;
 };
 
 type LegacyResult = {
@@ -192,6 +199,11 @@ const ImportProductsPage = () => {
   const [isWorking, setIsWorking] = useState(false);
   const [preview, setPreview] = useState<EasyPreview | null>(null);
   const [easyResult, setEasyResult] = useState<EasyResult | null>(null);
+  // ZOMA scale: resumable chunked commit — last confirmed offset +
+  // accumulated result, so a dropped connection resumes instead of
+  // restarting (re-running a chunk is idempotent by product code).
+  const [resumeOffset, setResumeOffset] = useState<number | null>(null);
+  const [partialResult, setPartialResult] = useState<EasyResult | null>(null);
 
   // ---- Legacy CSV state ----
   const [legacyFile, setLegacyFile] = useState<File | null>(null);
@@ -214,6 +226,8 @@ const ImportProductsPage = () => {
   const resetEasy = () => {
     setPreview(null);
     setEasyResult(null);
+    setResumeOffset(null);
+    setPartialResult(null);
     setZipKey(null);
     setPreparedZip(null);
     setStatus("");
@@ -306,22 +320,55 @@ const ImportProductsPage = () => {
     }
   };
 
-  const runCommit = async () => {
+  const runCommit = async (fromOffset = 0) => {
     setIsWorking(true);
+    let lastConfirmedOffset = fromOffset;
     try {
       const formData = await buildFormData();
       if (!formData) return;
-      setStatus("جاري الاستيراد ورفع الصور...");
-      const res = await postAdmin<{ result: EasyResult }>(
-        "/api/products/import/easy?mode=commit",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
-      );
-      setEasyResult(res.data.result);
+      // Chunked commit: one request per batch of products, progress
+      // after every batch. The same sheet+ZIP ride every chunk (the
+      // ZIP stays in S3 via zipKey); the server processes only the
+      // requested slice and answers with the next offset.
+      let offset: number | null = fromOffset;
+      let aggregate: EasyResult =
+        fromOffset > 0 && partialResult
+          ? { ...partialResult }
+          : { created: 0, updated: 0, uploadedImages: 0, failures: [] };
+      while (offset !== null) {
+        setStatus(
+          aggregate.total
+            ? `جاري الاستيراد ورفع الصور... ${aggregate.processed ?? offset}/${aggregate.total} منتج`
+            : "جاري الاستيراد ورفع الصور..."
+        );
+        const res: { data: { result: EasyResult } } = await postAdmin<{ result: EasyResult }>(
+          `/api/products/import/easy?mode=commit&offset=${offset}`,
+          formData,
+          { headers: { "Content-Type": "multipart/form-data" } }
+        );
+        const chunk: EasyResult = res.data.result;
+        aggregate = {
+          created: aggregate.created + chunk.created,
+          updated: aggregate.updated + chunk.updated,
+          uploadedImages: aggregate.uploadedImages + chunk.uploadedImages,
+          failures: [...aggregate.failures, ...chunk.failures],
+          total: chunk.total,
+          processed: chunk.processed,
+          nextOffset: chunk.nextOffset,
+          done: chunk.done,
+        };
+        setPartialResult(aggregate);
+        offset = chunk.done ? null : chunk.nextOffset ?? null;
+        lastConfirmedOffset = offset ?? lastConfirmedOffset;
+        setResumeOffset(offset);
+      }
+      setEasyResult(aggregate);
       setPreview(null);
+      setResumeOffset(null);
+      setPartialResult(null);
       setStatus("");
       toast.success(
-        `تم: ${res.data.result.created} منتج جديد و${res.data.result.updated} تحديث`
+        `تم: ${aggregate.created} منتج جديد و${aggregate.updated} تحديث`
       );
       // Clean the temporary ZIP from storage.
       if (zipKey) {
@@ -333,8 +380,17 @@ const ImportProductsPage = () => {
         setPreparedZip(null);
       }
     } catch (error: any) {
+      // Keep the last confirmed offset: «كمّل الاستيراد» resumes
+      // from there instead of redoing finished batches.
+      if (lastConfirmedOffset > 0) {
+        setResumeOffset(lastConfirmedOffset);
+        setStatus(
+          "وقف الاستيراد في النص — اضغط «كمّل الاستيراد» وهيكمل من مكان ما وقف"
+        );
+      } else {
+        setStatus("");
+      }
       toast.error(error?.response?.data?.error || "حدث خطأ أثناء الاستيراد");
-      setStatus("");
     } finally {
       setIsWorking(false);
     }
@@ -601,11 +657,33 @@ const ImportProductsPage = () => {
             disabled={
               isWorking || preview.newCount + preview.updateCount === 0
             }
-            onClick={runCommit}
+            onClick={() => runCommit(0)}
             className="bg-green-600 w-fit px-8 mt-4"
           >
             {isWorking ? "جاري التنفيذ..." : "تأكيد وتنفيذ الاستيراد"}
           </Button>
+          {resumeOffset !== null && !isWorking && (
+            <Button
+              type="button"
+              onClick={() => runCommit(resumeOffset)}
+              className="bg-amber-600 w-fit px-8 mt-4 ms-2"
+            >
+              كمّل الاستيراد من منتج {resumeOffset + 1}
+            </Button>
+          )}
+          {(preview.chunks ?? 1) > 1 && (
+            <p className="text-sm text-gray-600 mt-2">
+              الاستيراد هيتنفذ على {preview.chunks} دفعات (
+              {preview.chunkSize} منتج في الدفعة) مع إظهار التقدم، ولو وقف
+              في النص تقدر تكمل من مكان ما وقف من غير تكرار.
+            </p>
+          )}
+          {(preview.totalProducts ?? 0) > preview.products.length && (
+            <p className="text-sm text-gray-600 mt-2">
+              الجدول بيعرض أول {preview.products.length} منتج من{" "}
+              {preview.totalProducts}.
+            </p>
+          )}
         </div>
       )}
 

@@ -129,7 +129,7 @@ check("drawer follows theme", src("components/mobile-drawer.tsx").includes("them
 
 // --- (4) Price slider bounds match card rounding ---
 check("551.65 displays 552", fmt.formatPrice(551.65) === "552 ج.م" && fmt.roundPriceDisplay(551.65) === 552);
-check("slider max ceils via priceFilterBounds", src("app/(routes)/shop/_components/price-input.tsx").includes("priceFilterBounds(prices)"));
+check("slider max ceils via DB facets", src("lib/server-data.ts").includes("max: Math.ceil(max)"));
 
 console.log(`kids-demo-repair: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

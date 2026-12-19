@@ -1,5 +1,9 @@
 import { db } from "@/lib/db";
-import { revalidateAdmin } from "@/lib/revalidate-catalog";
+import { revalidateAdmin, revalidateProduct } from "@/lib/revalidate-catalog";
+import {
+  adjustSoldCounts,
+  refreshProductsScaleFields,
+} from "@/lib/catalog-counters-server";
 import type { OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
@@ -230,6 +234,18 @@ export async function PATCH(
         where: { id },
         include: { orderItems: { include: { product: true } } },
       });
+      // ZOMA scale: reactivated order counts as a sale again.
+      await adjustSoldCounts(
+        current.orderItems.map((item: { productId: string; quantity?: number | null }) => ({
+          productId: item.productId,
+          quantity: item.quantity ?? 1,
+        })),
+        1
+      );
+      await refreshProductsScaleFields(
+        current.orderItems.map((item: { productId: string }) => item.productId)
+      );
+      for (const item of current.orderItems as { productId: string }[]) revalidateProduct(item.productId);
       revalidateAdmin();
       return NextResponse.json(order);
     }
@@ -246,6 +262,30 @@ export async function PATCH(
       },
     });
 
+    // ZOMA scale: entering/leaving "returned" moves the sold
+    // counters (returned orders are not sales); other status moves
+    // leave them untouched.
+    if (status !== undefined && status !== currentStatus) {
+      const wasCounted =
+        currentStatus !== "cancelled" && currentStatus !== "returned";
+      const willCount = status !== "cancelled" && status !== "returned";
+      if (wasCounted !== willCount) {
+        await adjustSoldCounts(
+          current.orderItems.map((item: { productId: string; quantity?: number | null }) => ({
+            productId: item.productId,
+            quantity: item.quantity ?? 1,
+          })),
+          willCount ? 1 : -1
+        );
+        await refreshProductsScaleFields(
+          current.orderItems.map((item: { productId: string }) => item.productId)
+        );
+        for (const item of current.orderItems as { productId: string }[]) {
+          revalidateProduct(item.productId);
+        }
+      }
+    }
+    revalidateAdmin();
     return NextResponse.json(order);
   } catch (error) {
     console.error("Error updating order:", error);

@@ -170,6 +170,14 @@ export const RATE_LIMITS = {
   trackingPerIp: { limit: 30, windowMs: 60 * 60 * 1000 },
   /** Tracking lookups per phone per hour. */
   trackingPerPhone: { limit: 20, windowMs: 60 * 60 * 1000 },
+  // ZOMA scale: public read APIs. Generous for real shoppers (live
+  // search debounces at 300ms; responses are CDN-cached, so most
+  // traffic never reaches the function) but a scraper hammering
+  // search/filter endpoints gets cut off instead of draining the DB.
+  /** Live-search requests per IP per minute. */
+  searchPerIp: { limit: 120, windowMs: 60 * 1000 },
+  /** Public product-list requests per IP per minute. */
+  catalogApiPerIp: { limit: 120, windowMs: 60 * 1000 },
 } as const;
 
 export type RateLimitScope = keyof typeof RATE_LIMITS;

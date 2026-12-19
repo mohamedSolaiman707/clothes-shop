@@ -7,13 +7,15 @@ import {
 } from "@/lib/seo";
 import { getSitemapDataServer } from "@/lib/server-data";
 
-// SEO + speed phase: dynamic sitemap from the real catalog.
-// Always fresh (force-dynamic): a product added in the admin is in
-// the sitemap on the next crawl, with its real updatedAt as
-// lastModified. All URLs derive from lib/seo's single base-URL
-// helper, so domain launch day is one env change. Private/account
-// routes are deliberately absent (and disallowed in robots.ts).
-export const dynamic = "force-dynamic";
+// SEO + speed phase: sitemap from the real catalog, with real
+// updatedAt as lastModified. ZOMA scale: cached (ISR 1h + the
+// sitemap-tag data cache in lib/server-data, invalidated by every
+// catalog mutation) so crawler hits never scan the catalog; a new
+// product still lands in the sitemap on the next crawl after its
+// edit invalidates the tag. All URLs derive from lib/seo's single
+// base-URL helper. Private/account routes are deliberately absent
+// (and disallowed in robots.ts).
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [

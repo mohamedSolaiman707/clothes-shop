@@ -1,67 +1,34 @@
 import {
-  getAllProductsServer,
+  getCatalogFacetsServer,
   getCategoriesServer,
 } from "@/lib/server-data";
 import SidebarItems from "./sidebar-items";
 import PriceInput from "./price-input";
 import SizeFilter from "./size-filter";
 import MobileShopControls from "./mobile-shop-controls";
-import { priceFilterBounds } from "@/lib/format";
-import { priceDisplay } from "@/lib/variants";
-import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
-import { toCardProducts } from "@/lib/card-product";
 import {
-  isAdultCategoryProduct,
   isKidsLikeTheme,
   visibleCategoriesForTheme,
 } from "@/lib/kids-theme";
 
-// Sizes actually buyable somewhere in the catalog, in logical
-// wearing order (lib/sizes: letter, then numeric ascending).
-const availableSizes = (products: Product[]): string[] => {
-  const names = new Set<string>();
-  for (const product of products ?? []) {
-    if (product.variants && product.variants.length > 0) {
-      for (const variant of product.variants) {
-        if (variant.stock > 0 && variant.size?.name) {
-          names.add(variant.size.name);
-        }
-      }
-    } else {
-      for (const ps of product.productSizes ?? []) {
-        if (ps.name) names.add(ps.name);
-      }
-    }
-  }
-  return Array.from(names).sort(compareSizeNames);
-};
-
+// ZOMA scale: sidebar facets (buyable sizes, price bounds per
+// category) are aggregated in MongoDB and cached 1h — the sidebar
+// never downloads the catalog, however many products it holds.
 const SidebarProducts = async () => {
-  const [category, data, storeTheme] = await Promise.all([
+  const [category, facets, storeTheme] = await Promise.all([
     getCategoriesServer(),
-    getAllProductsServer(),
+    getCatalogFacetsServer().catch(() => ({
+      sizes: [] as string[],
+      priceBounds: null,
+      priceBoundsByCategory: {},
+    })),
     getStoreThemeServer(),
   ]);
 
-  // ZOMA-only: adult products feed neither size nor price filters.
-  const visibleData = (data ?? []).filter(
-    (product) => !isAdultCategoryProduct(product)
-  );
-
   const visibleCategories = visibleCategoriesForTheme(category, storeTheme);
-  const boundsOf = (products: Product[]) =>
-    priceFilterBounds(products.map((product) => priceDisplay(product).price));
-  const priceBoundsByCategory: Record<
-    string,
-    { min: number; max: number } | null
-  > = {};
-  for (const c of visibleCategories ?? []) {
-    priceBoundsByCategory[c.category] = boundsOf(
-      visibleData.filter((product) => product.category === c.category)
-    );
-  }
+  const sizes = [...facets.sizes].sort(compareSizeNames);
 
   return (
     <>
@@ -72,9 +39,9 @@ const SidebarProducts = async () => {
             id: c.id,
             category: c.category,
           }))}
-          sizes={availableSizes(visibleData)}
-          priceBounds={boundsOf(visibleData)}
-          priceBoundsByCategory={priceBoundsByCategory}
+          sizes={sizes}
+          priceBounds={facets.priceBounds}
+          priceBoundsByCategory={facets.priceBoundsByCategory}
           kidsMode={isKidsLikeTheme(storeTheme)}
         />
       </div>
@@ -85,8 +52,8 @@ const SidebarProducts = async () => {
         <span className="mt-1.5 block h-1 w-10 bg-brand" />
       </p>
       <SidebarItems category={visibleCategories} />
-      <SizeFilter sizes={availableSizes(visibleData)} kidsMode={isKidsLikeTheme(storeTheme)} />
-      <PriceInput data={toCardProducts(visibleData)} />
+      <SizeFilter sizes={sizes} kidsMode={isKidsLikeTheme(storeTheme)} />
+      <PriceInput priceBounds={facets.priceBounds} priceBoundsByCategory={facets.priceBoundsByCategory} />
       </div>
     </>
   );

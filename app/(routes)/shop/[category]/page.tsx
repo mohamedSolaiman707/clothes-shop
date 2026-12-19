@@ -1,4 +1,3 @@
-import filteredData from "@/app/utils/filteredData";
 import JsonLd from "@/components/json-ld";
 import ProductCard from "@/components/ui/product-card";
 import Link from "next/link";
@@ -8,11 +7,10 @@ import {
   buildMetadata,
   categoryCanonicalPath,
   categoryLabel,
+  withListingFilterRobots,
 } from "@/lib/seo";
-import {
-  getCategoryByNameServer,
-  getCategoryProductsServer,
-} from "@/lib/server-data";
+import { getCategoryByNameServer } from "@/lib/server-data";
+import { getShopFilteredServer } from "@/lib/shop-filter-server";
 import { Product } from "@/types";
 import {
   isAdultCategoryName,
@@ -22,31 +20,30 @@ import {
 import { redirect } from "next/navigation";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../_components/facet-chips";
-import { toCardProducts, SHOP_PAGE_LIMIT } from "@/lib/card-product";
 import { type Metadata } from "next";
 
 // SEO + speed phase: direct Prisma reads, always fresh so admin
 // edits (price/stock/photo) show on the next request.
 export const revalidate = 60;
 
-export async function generateMetadata({
-  params,
-}: {
+export async function generateMetadata(props: {
   params: Promise<{ category: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
-  const { category } = await params;
+  const { category } = await props.params;
+  const searchParams = await props.searchParams;
   const categoryName = decodeURIComponent(category);
-  const [record, products] = await Promise.all([
-    getCategoryByNameServer(categoryName).catch(() => null),
-    getCategoryProductsServer(categoryName).catch(() => []),
-  ]);
+  const record = await getCategoryByNameServer(categoryName).catch(() => null);
   const label = categoryLabel(record?.category ?? categoryName);
-  return buildMetadata({
-    title: label,
-    description: `تسوّقي ${label} من ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، والأسعار واضحة على كل قطعة.`,
-    path: categoryCanonicalPath(record?.category ?? categoryName),
-    image: record?.imageURL ?? products[0]?.imageURLs?.[0] ?? null,
-  });
+  return withListingFilterRobots(
+    buildMetadata({
+      title: label,
+      description: `تسوّقي ${label} من ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، والأسعار واضحة على كل قطعة.`,
+      path: categoryCanonicalPath(record?.category ?? categoryName),
+      image: record?.imageURL ?? null,
+    }),
+    searchParams
+  );
 }
 
 const SearchPage = async (props: {
@@ -59,17 +56,23 @@ const SearchPage = async (props: {
   if (isAdultCategoryName(decodeURIComponent(params.category))) {
     redirect("/shop");
   }
-  const [data, storeTheme] = await Promise.all([
-    getCategoryProductsServer(params.category),
-    getStoreThemeServer(),
-  ]);
-
-  // Always through filteredData: even with no params it partitions
-  // sold-out products last in the default order.
-  const products = filteredData(searchParams, data ?? [], {
-    theme: storeTheme,
-  });
+  const storeTheme = await getStoreThemeServer();
   const categoryName = decodeURIComponent(params.category);
+  // ZOMA scale: one paginated DB query for this category + facets.
+  const { params: filterParams, result } = await getShopFilteredServer(
+    searchParams,
+    storeTheme,
+    { category: categoryName }
+  );
+  const products = result.cards;
+  const pageHref = (page: number) => {
+    const p = new URLSearchParams(filterParams);
+    if (page > 1) p.set("page", String(page));
+    else p.delete("page");
+    const qs = p.toString();
+    const base = `/shop/${encodeURIComponent(categoryName)}`;
+    return qs ? `${base}?${qs}` : base;
+  };
 
   return (
     <>
@@ -90,7 +93,7 @@ const SearchPage = async (props: {
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
         <p className="pb-1 font-bold text-neutral-500">
-          {formatProductCount(products.length)}
+          {formatProductCount(result.total)}
         </p>
       </div>
 
@@ -101,7 +104,7 @@ const SearchPage = async (props: {
         <FacetChips
           basePath={`/shop/${encodeURIComponent(decodeURIComponent(params.category))}`}
           searchParams={searchParams}
-          resultCount={products.length}
+          resultCount={result.total}
           showGender
         />
         </div>
@@ -121,10 +124,17 @@ const SearchPage = async (props: {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">
-          {toCardProducts(products, SHOP_PAGE_LIMIT).map((product: Product) => (
+          {products.map((product: Product) => (
             <ProductCard key={product.id} data={product} />
           ))}
         </div>
+      )}
+      {result.pages > 1 && (
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="صفحات المنتجات">
+          {result.page > 1 && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
+          <span className="font-bold text-neutral-500">{result.page} / {result.pages}</span>
+          {result.page < result.pages && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
+        </nav>
       )}
     </>
   );

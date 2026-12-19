@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { refreshProductsScaleFields } from "@/lib/catalog-counters-server";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
 
 // Sizes-usage phase: the single safe "fold one Size record into another"
 // routine, shared by:
@@ -122,6 +124,17 @@ export async function mergeSizeInto(
   }
 
   await db.size.delete({ where: { id: sourceId } });
+
+  // ZOMA scale: affected products get fresh displayPrice/inStock
+  // and precise cache invalidation (size names ride the core read).
+  const affectedIds = Array.from(
+    new Set([
+      ...productLinks.map((link: { productId: string }) => link.productId),
+      ...variants.map((variant: { productId: string }) => variant.productId),
+    ])
+  );
+  await refreshProductsScaleFields(affectedIds);
+  for (const productId of affectedIds) revalidateProduct(productId);
 
   return { mergedVariants };
 }

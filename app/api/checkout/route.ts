@@ -36,7 +36,11 @@ import {
   isPricedShippingRate,
   UNPRICED_GOVERNORATE_MESSAGE,
 } from "@/lib/hardening";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import {
+  adjustSoldCounts,
+  refreshProductsScaleFields,
+} from "@/lib/catalog-counters-server";
 import {
   checkRateLimit,
   clientIpFromRequest,
@@ -356,7 +360,19 @@ export async function POST(req: Request) {
           customer.customerPhone,
           order.orderNumber
         ).catch(() => {});
-        revalidateCatalog(); // stock changed
+        // ZOMA scale: sold counters + display price/stock fields,
+        // then precise invalidation per purchased product.
+        await adjustSoldCounts(
+          resolved.lines.map((line) => ({
+            productId: line.productId,
+            quantity: line.quantity,
+          })),
+          1
+        );
+        await refreshProductsScaleFields(
+          resolved.lines.map((line) => line.productId)
+        );
+        for (const line of resolved.lines) revalidateProduct(line.productId);
         return NextResponse.json(
           {
             order: {

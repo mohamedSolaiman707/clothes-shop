@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { revalidateAdmin, revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateAdmin, revalidateProduct } from "@/lib/revalidate-catalog";
+import { adjustRatingCounters } from "@/lib/catalog-counters-server";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -20,6 +21,13 @@ export async function PATCH(
     return NextResponse.json({ error: "إجراء غير صالح." }, { status: 400 });
   }
   try {
+    const before = await db.review.findUnique({
+      where: { id },
+      select: { id: true, status: true, rating: true, productId: true },
+    });
+    if (!before) {
+      return NextResponse.json({ error: "التقييم غير موجود." }, { status: 404 });
+    }
     const review = await db.review.update({
       where: { id },
       data: {
@@ -28,7 +36,17 @@ export async function PATCH(
       },
       select: { id: true, status: true },
     });
-    revalidateAdmin(); revalidateCatalog();
+    // ZOMA scale: rating counters follow the approved set exactly.
+    const wasApproved = before.status === "approved";
+    const willApprove = action === "approve";
+    if (wasApproved !== willApprove) {
+      await adjustRatingCounters(
+        before.productId,
+        willApprove ? before.rating : -before.rating,
+        willApprove ? 1 : -1
+      );
+    }
+    revalidateAdmin(); revalidateProduct(before.productId);
     return NextResponse.json({ review });
   } catch (error: any) {
     if (error?.code === "P2025") {
@@ -47,8 +65,16 @@ export async function DELETE(
   if (unauthorized) return unauthorized;
   const { id } = await params;
   try {
+    const before = await db.review.findUnique({
+      where: { id },
+      select: { status: true, rating: true, productId: true },
+    });
     await db.review.delete({ where: { id } });
-    revalidateAdmin(); revalidateCatalog();
+    if (before?.status === "approved") {
+      await adjustRatingCounters(before.productId, -before.rating, -1);
+    }
+    revalidateAdmin();
+    if (before) revalidateProduct(before.productId);
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     if (error?.code === "P2025") {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 
 import { requireAdmin } from "@/lib/admin";
@@ -138,5 +139,6 @@ export async function POST(req: Request) {
     },
   });
 
+  revalidateProduct(productId);
   return NextResponse.json({ image: approved, images: nextImages });
 }

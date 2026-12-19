@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import { refreshProductScaleFields } from "@/lib/catalog-counters-server";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -120,5 +122,7 @@ export async function PUT(
       gender: true,
     },
   });
+  await refreshProductScaleFields(productId);
+  revalidateProduct(productId);
   return NextResponse.json(updated);
 }

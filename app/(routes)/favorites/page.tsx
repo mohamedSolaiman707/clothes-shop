@@ -11,7 +11,7 @@ import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import Skeleton from "@/components/ui/skeleton";
 import useFavorites from "@/hooks/use-favorites";
-import { getAllProducts } from "@/lib/apiCalls";
+import { getProductsByIds } from "@/lib/apiCalls";
 import { formatProductCount } from "@/lib/format";
 import { Product } from "@/types";
 import SectionBoundary from "@/components/section-boundary";
@@ -83,9 +83,18 @@ const FavoritesPage = () => {
     };
   }, []);
 
+  // ZOMA scale: fetch ONLY the saved ids (bounded cards), never the
+  // whole catalog. Re-runs when the saved set changes (hydration,
+  // heart toggles, account sync); deleted/archived ids are pruned.
+  const idsKey = (Array.isArray(ids) ? ids : []).join(",");
   useEffect(() => {
     let cancelled = false;
-    getAllProducts()
+    const requested = idsKey ? idsKey.split(",") : [];
+    if (requested.length === 0) {
+      setCatalog([]);
+      return;
+    }
+    getProductsByIds(requested)
       .then((data) => {
         if (cancelled) return;
         const products: Product[] = (Array.isArray(data) ? data : []).filter(
@@ -106,9 +115,8 @@ const FavoritesPage = () => {
     return () => {
       cancelled = true;
     };
-    // Fetch once on mount; ids changes (heart toggles) re-filter locally.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [idsKey]);
 
   const toggleAlertOptIn = async (productId: string, next: boolean) => {
     setAlertOptIns((current) => ({ ...current, [productId]: next }));

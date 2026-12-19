@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -45,6 +46,7 @@ async function saveImages(productId: string, images: ProductImage[]) {
       imageURLs: images.map((img) => img.url),
     },
   });
+  revalidateProduct(productId);
   return NextResponse.json({
     images,
     imageURLs: images.map((img) => img.url),

@@ -31,6 +31,7 @@ import {
   type RatingSummary,
 } from "@/lib/reviews";
 import { verifyTrackingToken } from "@/lib/tracking-token";
+import { adjustRatingCounters } from "@/lib/catalog-counters-server";
 
 export interface ProductReviewsData {
   summary: RatingSummary | null;
@@ -78,52 +79,70 @@ export async function getProductReviewsServer(
 }
 
 /**
- * Fast-nav phase: cheap aggregate for the product page's FIRST paint
- * — rating summary (Product JSON-LD) + fit counts (fit card) from
- * one narrow query selecting only rating/sizeFit. The full review
- * list streams in below the fold via getProductReviewsServer.
+ * Fast-nav + scale: rating summary from the maintained product
+ * counters (no review scan) + fit counts grouped in the DB (one row
+ * per sizeFit value). The full review list streams in below the
+ * fold via getProductReviewsServer (bounded at 100).
  */
 export async function getProductRatingFitSummaryServer(
   productId: string
 ): Promise<{ summary: RatingSummary | null; fitCounts: FitCounts | null }> {
-  const rows = await db.review.findMany({
-    where: { productId, status: "approved" },
-    select: { rating: true, sizeFit: true },
-    take: 500,
-  });
-  return {
-    summary: summarizeRatings(rows.map((r: any) => r.rating)),
-    fitCounts: fitCounts(rows.map((r: any) => r.sizeFit)),
-  };
-}
-
-/**
- * Approved-rating summary per product id, for product cards/grids.
- * Products with no approved reviews are simply absent from the map —
- * cards render no stars for them (never a fabricated 0).
- */
-export async function getRatingSummariesServer(
-  productIds: string[]
-): Promise<Map<string, RatingSummary>> {
-  const map = new Map<string, RatingSummary>();
-  const ids = Array.from(new Set(productIds.filter(Boolean)));
-  if (ids.length === 0) return map;
-  const grouped = await db.review.groupBy({
-    by: ["productId", "rating"],
-    where: { productId: { in: ids }, status: "approved" },
-    _count: { _all: true },
-  });
-  const ratingsByProduct = new Map<string, number[]>();
-  for (const row of grouped as any[]) {
-    const list = ratingsByProduct.get(row.productId) ?? [];
-    for (let i = 0; i < (row._count?._all ?? 0); i++) list.push(row.rating);
-    ratingsByProduct.set(row.productId, list);
+  const [product, grouped, ratingGroups] = await Promise.all([
+    db.product.findUnique({
+      where: { id: productId },
+      select: { ratingSum: true, ratingCount: true, ratingAvg: true } as never,
+    }) as Promise<{
+      ratingSum: number | null;
+      ratingCount: number | null;
+      ratingAvg: number | null;
+    } | null>,
+    (
+      db.review.groupBy as (args: unknown) => Promise<
+        { sizeFit: string | null; _count: { _all: number } }[]
+      >
+    )({
+      by: ["sizeFit"],
+      where: { productId, status: "approved" },
+      _count: { _all: true },
+    }).catch(() => [] as { sizeFit: string | null; _count: { _all: number } }[]),
+    (
+      db.review.groupBy as (args: unknown) => Promise<
+        { rating: number; _count: { _all: number } }[]
+      >
+    )({
+      by: ["rating"],
+      where: { productId, status: "approved" },
+      _count: { _all: true },
+    }).catch(() => [] as { rating: number; _count: { _all: number } }[]),
+  ]);
+  const distribution: [number, number, number, number, number] = [0, 0, 0, 0, 0];
+  for (const row of ratingGroups) {
+    if (row.rating >= 1 && row.rating <= 5) {
+      distribution[row.rating - 1] = row._count?._all ?? 0;
+    }
   }
-  ratingsByProduct.forEach((ratings, productId) => {
-    const summary = summarizeRatings(ratings);
-    if (summary) map.set(productId, summary);
-  });
-  return map;
+  const count = product?.ratingCount ?? 0;
+  const counts: FitCounts = { small: 0, trueToSize: 0, large: 0, total: 0 };
+  for (const row of grouped) {
+    const n = row._count?._all ?? 0;
+    if (row.sizeFit === "small") counts.small += n;
+    else if (row.sizeFit === "true_to_size") counts.trueToSize += n;
+    else if (row.sizeFit === "large") counts.large += n;
+    else continue;
+    counts.total += n;
+  }
+  return {
+    summary:
+      count > 0
+        ? {
+            average: product?.ratingAvg ?? 0,
+            count,
+            sum: product?.ratingSum ?? 0,
+            distribution,
+          }
+        : null,
+    fitCounts: counts.total > 0 ? counts : null,
+  };
 }
 
 /** Answered+approved Q&As for one product (storefront + FAQ JSON-LD). */
@@ -229,6 +248,11 @@ export async function submitReview(input: {
       },
       select: { id: true, status: true },
     });
+    // ZOMA scale: an edited approved review leaves the approved set
+    // until re-moderation, so its rating leaves the counters too.
+    if (existing.status === "approved") {
+      await adjustRatingCounters(existing.productId, -existing.rating, -1);
+    }
     return { ok: true, status: 200, review: updated };
   }
 

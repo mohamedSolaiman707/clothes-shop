@@ -1,6 +1,6 @@
 import ProductCard from "@/components/ui/product-card";
 import { formatProductCount } from "@/lib/format";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, withListingFilterRobots } from "@/lib/seo";
 import { getShopFilteredServer } from "@/lib/shop-filter-server";
 import { removeConceptFromQuery } from "@/lib/smart-search";
 import Link from "next/link";
@@ -15,24 +15,27 @@ import FacetChips from "./_components/facet-chips";
 // SEO + speed phase: direct Prisma read, always fresh.
 export const revalidate = 60;
 
-export async function generateMetadata() {
+export async function generateMetadata(props: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const searchParams = await props.searchParams;
   const theme = await getStoreThemeServer();
   if (isKidsLikeTheme(theme)) {
-    return buildMetadata({
+    return withListingFilterRobots(buildMetadata({
       title: "المتجر",
       description:
         theme === "zoma"
           ? "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة."
           : "تسوّقي ملابس أطفال وبيبي من حضن الأم — اختاري بالعمر والنوع، مقاس طفلك مرشح في كل قطعة، شحن داخل مصر ودفع عند الاستلام.",
       path: "/shop",
-    });
+    }), searchParams);
   }
-  return buildMetadata({
+  return withListingFilterRobots(buildMetadata({
     title: "المتجر",
     description:
       "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
     path: "/shop",
-  });
+  }), searchParams);
 }
 
 const ShopPage = async (props: {

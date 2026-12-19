@@ -92,7 +92,7 @@ const cats = [
 ];
 check("visible categories kids-only even with adult products", k.visibleCategoriesForTheme(cats, "zoma").map((c) => c.category).join(",") === "حديثي ولادة,ولادي");
 check("sidebar/drawer/home filter categories", src("app/(routes)/shop/_components/sidebar-products.tsx").includes("visibleCategoriesForTheme") && src("components/mobile-drawer.tsx").includes("visibleCategoriesForTheme") && src("app/(routes)/page.tsx").includes("visibleCategoriesForTheme"));
-check("shop listing excludes adult products", src("app/utils/filteredData.tsx").includes("isAdultCategoryProduct"));
+check("shop listing excludes adult products", src("lib/catalog-query.ts").includes("ADULT_CATEGORY_NAMES"));
 check("adult category/product direct URL blocked", src("app/(routes)/shop/[category]/page.tsx").includes("isAdultCategoryName") && src("app/(routes)/product/[productId]/page.tsx").includes("isAdultCategoryProduct(core)"))
 
 // --- Identity grep audit (storefront strings, zoma mode) ---

@@ -126,6 +126,29 @@ model Product {
   // uniqueness is enforced by the import itself (one row per code,
   // lookup before create). Index only, for the lookup.
   importCode      String?
+  // ZOMA scale phase (additive/optional, maintained by
+  // lib/catalog-counters-server.ts, rebuilt by
+  // scripts/backfill-scale-counters.mjs): denormalized fields so
+  // shop/home/search filter, sort and paginate IN MongoDB at
+  // 500-2000+ products instead of loading the whole catalog.
+  // - searchText: Arabic-normalized title/category/description/
+  //   colors (ة/ه، ي/ى folded) for DB candidate search.
+  // - displayPrice: card price (min in-stock variant price).
+  // - inStock: any variant buyable (legacy no-variant = true);
+  //   sold-out pieces sort last without scanning variants.
+  // - soldCount: units sold (cancelled/returned excluded).
+  // - ratingSum/Count/Avg/Score: APPROVED reviews only; Score is
+  //   the Bayesian weighted score (lib/reviews) for top-rated sort.
+  // Null/absent on pre-phase rows until the backfill runs — query
+  // builders carry legacy fallbacks for price/search meanwhile.
+  searchText      String?
+  displayPrice    Float?
+  inStock         Boolean          @default(true)
+  soldCount       Int              @default(0)
+  ratingSum       Int              @default(0)
+  ratingCount     Int              @default(0)
+  ratingAvg       Float            @default(0)
+  ratingScore     Float            @default(0)
   completeLookIds String[]         @default([])
   editorialBlocks EditorialBlock[]
   productSizes    ProductSize[]
@@ -141,7 +164,16 @@ model Product {
 
   @@index([importCode])
   @@index([archivedAt, createdAt])
-  @@index([featured, archivedAt])
+  // ZOMA scale: one compound index per storefront facet/sort, all
+  // prefixed by archivedAt (every storefront query excludes archived).
+  @@index([archivedAt, category, createdAt])
+  @@index([archivedAt, gender, createdAt])
+  @@index([archivedAt, ageMinMonths, ageMaxMonths])
+  @@index([archivedAt, displayPrice])
+  @@index([archivedAt, soldCount])
+  @@index([archivedAt, ratingScore])
+  @@index([archivedAt, featured, createdAt])
+  @@index([archivedAt, title])
 }
 
 // Wishlist phase: one saved product on a signed-in customer's account.
@@ -215,6 +247,8 @@ model ProductVariant {
   @@index([productId])
   @@index([sizeId])
   @@index([stock])
+  // ZOMA scale: size facet (in-stock variants of one size).
+  @@index([sizeId, stock, productId])
 }
 
 model Category {
@@ -237,6 +271,8 @@ model Category {
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([category])
 }
 
 model Billboard {

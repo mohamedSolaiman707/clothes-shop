@@ -17,14 +17,12 @@ import JsonLd from "@/components/json-ld";
 import { STORE_DESCRIPTION, STORE_TAGLINE } from "@/lib/brand";
 import { buildMetadata, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import {
-  getAllProductsServer,
   getBillboardsServer,
   getCategoriesServer,
+  getHomeProductsServer,
 } from "@/lib/server-data";
-import { getBestSellerProductIds } from "@/lib/home-data";
 import {
   freshRailProducts,
-  maxCatalogDiscountPercent,
   partitionSoldOutLast,
   shouldShowRepeatRail,
 } from "@/lib/hardening";
@@ -40,9 +38,6 @@ import {
   KidsTrustStrip,
 } from "@/components/home/kids-home-sections";
 import {
-  isAdultCategoryProduct,
-  productMatchesAgePreset,
-  agePresetById,
   isKidsLikeTheme,
   visibleCategoriesForTheme,
 } from "@/lib/kids-theme";
@@ -53,7 +48,6 @@ import {
   ZomaTrustStrip,
 } from "@/components/home/zoma-home-sections";
 import {
-  compareByRating,
   isTopRatedEligible,
   TOP_RATED_SECTION_MAX_PRODUCTS,
   TOP_RATED_SECTION_MIN_PRODUCTS,
@@ -130,67 +124,42 @@ const HomePage = async () => {
   // Hero slider phase: slides come from the admin-managed billboards;
   // if that read fails or is empty, the homepage falls back to the
   // previous static hero instead of breaking.
+  // ZOMA scale: bounded homepage rails from the DB (newest /
+  // featured / best-sellers / newborn / top-rated / for-you, each
+  // capped and in-stock-first in MongoDB) — never the whole catalog.
   const [
     allCategories,
-    products,
+    home,
     billboardRows,
-    bestSellerIds,
     exchangeDays,
     shippingCoverage,
     storeTheme,
   ] = await Promise.all([
     getCategoriesServer(),
-    getAllProductsServer(),
+    getHomeProductsServer(),
     getBillboardsServer().catch(() => []),
-    getBestSellerProductIds(8),
     getExchangeDaysServer(),
     getShippingCoverageServer(),
     getStoreThemeServer(),
   ]);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
-  // ZOMA-only: adult-category products never surface on the homepage,
-  // even while their DB rows remain.
-  const visibleProducts = products.filter(
-    (product) => !isAdultCategoryProduct(product)
-  );
   // Kids-demo repair: kids/ZOMA hide zero-product (adult) categories.
   const category = visibleCategoriesForTheme(allCategories, storeTheme);
   const isZomaTheme = storeTheme === "zoma";
-  const newbornPreset = agePresetById("newborn");
-  const newbornProducts = newbornPreset
-    ? partitionSoldOutLast(
-        visibleProducts.filter((p) => productMatchesAgePreset(p, newbornPreset))
-      ).slice(0, 8)
-    : [];
+  const newbornProducts = home.newborn;
   const slides: BillboardSlide[] = billboardRows.map((row) => ({
     id: row.id,
     label: row.billboard,
     imageURL: row.imageURL,
   }));
 
-  // «وصل حديثًا»: newest first, sold-out partitioned last in every
-  // homepage rail (buyable pieces lead; sold-out never headlines).
-  const newArrivals = partitionSoldOutLast(
-    [...visibleProducts].sort(
-      (a, b) =>
-        new Date(b.createdAt ?? 0).getTime() -
-        new Date(a.createdAt ?? 0).getTime()
-    )
-  ).slice(0, 8);
-
-  const featuredProducts = partitionSoldOutLast(
-    visibleProducts.filter((product) => product.featured)
-  ).slice(0, 8);
-
-  // «الأكثر مبيعًا»: ranked by real order-item quantities. With fewer
-  // than 4 distinct sold products the section is honestly labelled
-  // «مختارات ZOMA» and shows featured products instead — never faked.
-  const productById = new Map(visibleProducts.map((p) => [p.id, p]));
-  const bestSellers = partitionSoldOutLast(
-    bestSellerIds
-      .map((id) => productById.get(id))
-      .filter((p): p is Product => !!p)
-  );
+  // «وصل حديثًا» / featured / «الأكثر مبيعًا» rails arrive bounded
+  // and in-stock-first from the DB. With fewer than 4 distinct sold
+  // products the picks section is honestly labelled «مختارات ZOMA»
+  // and shows featured products instead — never faked.
+  const newArrivals = home.newArrivals;
+  const featuredProducts = home.featured;
+  const bestSellers = home.bestSellers;
   const hasRealBestSellers = bestSellers.length >= 4;
 
   // Rail dedupe: a repeat rail shows only its FRESH products, and
@@ -214,13 +183,10 @@ const HomePage = async () => {
   // or fabricated section, same honesty as «مختارات ZOMA» — and shows
   // at most TOP_RATED_SECTION_MAX_PRODUCTS (10) however large the
   // catalog grows; the rest live behind «شوف الكل».
-  // Rating summaries ride along on the catalog read above (one grouped
-  // query in lib/server-data), so this costs no extra query: filter +
-  // sort over the already-loaded catalog, then slice the cap.
+  // The rail arrives ranked by the maintained ratingScore counter;
+  // eligibility (real approved reviews) is re-checked here.
   const topRatedAll = partitionSoldOutLast(
-    products
-      .filter((p) => isTopRatedEligible(p.ratingSummary))
-      .sort((a, b) => compareByRating(a.ratingSummary, b.ratingSummary))
+    home.topRated.filter((p) => isTopRatedEligible(p.ratingSummary))
   ).slice(0, TOP_RATED_SECTION_MAX_PRODUCTS);
   const shownAboveIds = new Set<string>([
     ...Array.from(newArrivalIds),
@@ -242,7 +208,7 @@ const HomePage = async () => {
     billboardRows[1]?.imageURL ??
       billboardRows[0]?.imageURL ??
       featuredProducts[0]?.imageURLs?.[0] ??
-      visibleProducts[0]?.imageURLs?.[0]
+      newArrivals[0]?.imageURLs?.[0]
   );
 
   // Lookbook («من الشارع»): ONE photo per product — the strip used to
@@ -257,7 +223,12 @@ const HomePage = async () => {
     seenSrc.add(src);
     lookbookItems.push({ src, href, alt });
   };
-  for (const product of partitionSoldOutLast(visibleProducts)) {
+  for (const product of partitionSoldOutLast([
+    ...newArrivals,
+    ...featuredProducts,
+    ...bestSellers,
+    ...home.forYou,
+  ])) {
     if (seenProductIds.has(product.id)) continue;
     seenProductIds.add(product.id);
     pushLookbook(product.imageURLs?.[0], `/product/${product.id}`, product.title);
@@ -349,7 +320,7 @@ const HomePage = async () => {
 
       {/* Smart package 2: «على ذوقك» — renders only with real
           on-device taste signal; cold start leaves homepage as-is. */}
-      <ForYouSection products={toCardProducts(visibleProducts, 24)} excludeProductIds={Array.from(newArrivalIds)} />
+      <ForYouSection products={toCardProducts(home.forYou, 24)} excludeProductIds={Array.from(newArrivalIds)} />
 
       {newArrivals.length > 0 && (
         <section className={sectionPadClass}>
@@ -407,7 +378,7 @@ const HomePage = async () => {
           <WhyZayy
             exchangeDays={exchangeDays}
             shippingCoverageLabel={shippingCoverage.label}
-            maxDiscountPercent={maxCatalogDiscountPercent(visibleProducts)}
+            maxDiscountPercent={home.maxDiscountPercent}
           />
           <LookbookStrip items={lookbookItems} />
           <UpdatesCta />

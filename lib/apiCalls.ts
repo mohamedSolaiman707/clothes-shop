@@ -14,7 +14,16 @@ export const getCategories = async (): Promise<Category[]> => {
   return res.data;
 };
 
-export async function getAllProducts(): Promise<Product[]> {
-  const res = await axios.get("/api/product/");
-  return Array.isArray(res.data) ? res.data : [];
+/**
+ * ZOMA scale: bounded cards for specific ids (favorites page).
+ * The public product API is paginated/capped — there is no
+ * download-the-whole-catalog call anymore.
+ */
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  const clean = Array.from(new Set(ids.filter(Boolean))).slice(0, 100);
+  if (clean.length === 0) return [];
+  const res = await axios.get("/api/product", {
+    params: { ids: clean.join(",") },
+  });
+  return Array.isArray(res.data?.items) ? res.data.items : [];
 }

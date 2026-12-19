@@ -7,7 +7,8 @@ import { DEFAULT_COLOR } from "@/lib/variants";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
 import { planVariantDiff } from "@/lib/hardening";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import { refreshProductScaleFields } from "@/lib/catalog-counters-server";
 import {
   BRACKET_PLACEHOLDER_ERROR,
   hasBracketPlaceholder,
@@ -394,7 +395,8 @@ export async function PUT(
       }
     }
 
-    revalidateCatalog();
+    await refreshProductScaleFields(id);
+    revalidateProduct(id);
     return NextResponse.json({ product, msg: "Successful edit product" });
   } catch (error) {
     return NextResponse.json({ error: "Error updating task" }, { status: 500 });

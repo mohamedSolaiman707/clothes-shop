@@ -1,14 +1,16 @@
 "use client";
 
-import { Product } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "@/components/ui/skeleton";
-import { formatPrice, priceFilterBounds } from "@/lib/format";
-import { priceDisplay } from "@/lib/variants";
+import { formatPrice } from "@/lib/format";
 
+type Bounds = { min: number; max: number } | null;
 type PriceInputProps = {
-  data: Product[];
+  // ZOMA scale: bounds aggregated in the DB (displayPrice min/max),
+  // never computed from a downloaded catalog.
+  priceBounds: Bounds;
+  priceBoundsByCategory: Record<string, Bounds>;
 };
 
 // Suspense-fix phase (Next 15): useSearchParams() must sit inside a
@@ -24,27 +26,23 @@ type PriceInputProps = {
 // instead of firing a navigation per tick. The slider itself is
 // dir="ltr" so min→max runs left→right like every price scale,
 // inside the RTL page; the min/max captions sit under their ends.
-const PriceInputInner = ({ data }: PriceInputProps) => {
+const PriceInputInner = ({ priceBounds, priceBoundsByCategory }: PriceInputProps) => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Bounds from the catalog the server already sent (scoped to the
-  // current category), priced the way cards price (min in-stock
-  // variant) so the slider range matches what shoppers see.
+  // Bounds scoped to the current category when inside one, priced
+  // the way cards price (displayPrice) so the slider range matches
+  // what shoppers see.
   const bounds = useMemo(() => {
     const categoryName =
       pathName.startsWith("/shop/") && pathName !== "/shop"
         ? decodeURIComponent(pathName.substring("/shop/".length))
         : null;
-    const scoped = categoryName
-      ? data.filter((product) => product.category === categoryName)
-      : data;
-    const prices = scoped.map((product) => priceDisplay(product).price);
-    // Whole-pound bounds matching card display; max ceils so the
-    // most expensive product is always inside the slider range.
-    return priceFilterBounds(prices);
-  }, [pathName, data]);
+    return categoryName
+      ? priceBoundsByCategory[categoryName] ?? priceBounds
+      : priceBounds;
+  }, [pathName, priceBounds, priceBoundsByCategory]);
 
   const priceParam = searchParams.get("price");
   const urlValue = useMemo(() => {
@@ -133,7 +131,7 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
   );
 };
 
-const PriceInput = ({ data }: PriceInputProps) => (
+const PriceInput = (props: PriceInputProps) => (
   <Suspense
     fallback={
       <div className="mt-2" aria-label="جاري تحميل فلتر السعر">
@@ -141,7 +139,7 @@ const PriceInput = ({ data }: PriceInputProps) => (
       </div>
     }
   >
-    <PriceInputInner data={data} />
+    <PriceInputInner {...props} />
   </Suspense>
 );
 

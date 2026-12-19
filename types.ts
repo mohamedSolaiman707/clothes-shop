@@ -148,6 +148,15 @@ export interface Product {
    *  returned excluded), attached by shop/category list reads for the
    *  «الأكثر مبيعًا» sort. Absent = zero sales / not attached. */
   soldQuantity?: number;
+  /** ZOMA scale: denormalized counters maintained on the product row
+   *  (lib/catalog-counters-server.ts). Absent on pre-phase payloads. */
+  displayPrice?: number | null;
+  inStock?: boolean;
+  soldCount?: number;
+  ratingSum?: number;
+  ratingCount?: number;
+  ratingAvg?: number;
+  ratingScore?: number;
 }
 
 export interface Image {

@@ -1,29 +1,66 @@
-import {unstable_cache} from "next/cache";
-import filteredData from "@/app/utils/filteredData";
-import {getAllProductsServer} from "@/lib/server-data";
-import {CATALOG_CACHE_TAG} from "@/lib/revalidate-catalog";
-import {toCardProducts,SHOP_PAGE_LIMIT} from "@/lib/card-product";
-import {smartSearch} from "@/lib/smart-search";
-import {realCategorySuggestions} from "@/lib/hardening";
-import {detectGenderSearchTerm,isKidsLikeTheme,type StoreTheme} from "@/lib/kids-theme";
-import {normalizeShopParams,paginate,shopCacheKey,type ShopParams} from "@/lib/shop-query";
-// Cached filtered shop result: common filters (age/gender/sort/search)
-// computed once per normalized key, invalidated instantly by the
-// catalog tag on admin/stock/review edits; 60s safety TTL.
-async function compute(key:string){
- const [theme,...rest]=key.split("|"); const params:ShopParams={};
- for(const part of rest.join("|").split("&")){const i=part.indexOf("=");const k=part.slice(0,i),v=part.slice(i+1);if(v)params[k]=v;}
- const data=await getAllProductsServer();
- const filtered=filteredData(params,data??[],{theme:theme as StoreTheme});
- const page=paginate(filtered,Number(params.page??1),SHOP_PAGE_LIMIT);
- const query=params.q??""; const detected=isKidsLikeTheme(theme as StoreTheme)&&query?detectGenderSearchTerm(query):null;
- const smartQuery=detected?.gender?detected.rest:query;
- const smart=smartQuery?smartSearch(data,smartQuery):null;
- return{cards:toCardProducts(page.items),total:page.total,pages:page.pages,page:page.page,
-  suggestions:realCategorySuggestions(data??[]),
-  detectedGender:detected?.gender??null,detectedRest:detected?.rest??"",
-  concepts:(smart?.intent.concepts??[]).map(c=>({id:c.id,label:c.label})),
-  correction:smart?.intent.correction??null,relaxed:!!smart?.relaxed};}
-const cached=unstable_cache(compute,["shop-filtered"],{revalidate:60,tags:[CATALOG_CACHE_TAG]});
-export async function getShopFilteredServer(raw:Record<string,string|string[]|undefined>,theme:StoreTheme){
- const params=normalizeShopParams(raw); return{params,result:await cached(shopCacheKey(params,theme))};}
+import { unstable_cache } from "next/cache";
+import { getCatalogPageServer, getCategoriesServer } from "@/lib/server-data";
+import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
+import { toCardProducts } from "@/lib/card-product";
+import { isAdultCategoryName, type StoreTheme } from "@/lib/kids-theme";
+import {
+  normalizeShopParams,
+  shopCacheKey,
+  type ShopParams,
+} from "@/lib/shop-query";
+import type { CatalogScope } from "@/lib/catalog-query";
+
+// ZOMA scale: the shop/category/featured list is ONE paginated
+// MongoDB query (lib/server-data getCatalogPageServer — facets,
+// sort and page all resolve in the DB via indexes), cached per
+// normalized filter key under the catalog tag and invalidated
+// instantly by admin/stock/review edits; 60s safety TTL. No catalog
+// download, no in-memory filtering of thousands of rows.
+async function compute(paramsJson: string, scopeJson: string) {
+  const scope = JSON.parse(scopeJson) as CatalogScope;
+  const params = (JSON.parse(paramsJson) as { params: ShopParams }).params;
+  const [result, categories] = await Promise.all([
+    getCatalogPageServer(params, scope),
+    getCategoriesServer().catch(() => []),
+  ]);
+  return {
+    cards: toCardProducts(result.products),
+    total: result.total,
+    pages: result.pages,
+    page: result.page,
+    // Empty-state suggestions are ONLY real, visible categories.
+    suggestions: categories
+      .filter(
+        (cat) =>
+          !isAdultCategoryName(cat.category) && (cat.productCount ?? 0) > 0
+      )
+      .slice(0, 5)
+      .map((cat) => cat.category),
+    detectedGender: result.detectedGender,
+    detectedRest: result.detectedRest,
+    concepts: result.concepts,
+    correction: result.correction,
+    relaxed: result.relaxed,
+  };
+}
+const cached = unstable_cache(compute, ["shop-filtered"], {
+  revalidate:60,
+  tags: [CATALOG_CACHE_TAG],
+});
+export async function getShopFilteredServer(
+  raw: Record<string, string | string[] | undefined>,
+  theme: StoreTheme,
+  scope: CatalogScope = {}
+) {
+  const params = normalizeShopParams(raw);
+  const scopeKey = `${scope.category ?? ""}|${scope.featuredOnly ? "featured" : ""}`;
+  return {
+    params,
+    // shopCacheKey normalizes equivalent URLs to one cache entry;
+    // it rides inside paramsJson so the cache key stays exact.
+    result: await cached(
+      JSON.stringify({ key: `${shopCacheKey(params, theme)}|${scopeKey}`, params }),
+      JSON.stringify(scope)
+    ),
+  };
+}

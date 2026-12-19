@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getProductDisplayExtrasServer } from "@/lib/server-data";
 import { deleteStoredObjectBestEffort } from "@/lib/s3-upload";
 import { shouldArchiveProduct } from "@/lib/hardening";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
 
 // Hardening phase: deleting a product that has order items or reviews
 // ARCHIVES it instead of hard-deleting — order/review history must
@@ -48,7 +48,7 @@ export async function DELETE(
           data: { archivedAt: new Date() } as never,
         });
       }
-      revalidateCatalog();
+      revalidateProduct(id);
       return NextResponse.json({
         archived: true,
         alreadyArchived,
@@ -83,7 +83,7 @@ export async function DELETE(
       await deleteStoredObjectBestEffort(path);
     }
 
-    revalidateCatalog();
+    revalidateProduct(id);
     return NextResponse.json({ archived: false, deleted: true, id });
   } catch (error) {
     console.error(
@@ -118,7 +118,7 @@ export async function PATCH(
       where: { id },
       data: { archivedAt: null } as never,
     });
-    revalidateCatalog();
+    revalidateProduct(id);
     return NextResponse.json({ restored: true, id: product.id });
   } catch (error) {
     console.error(

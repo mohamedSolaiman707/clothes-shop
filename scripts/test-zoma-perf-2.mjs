@@ -12,7 +12,7 @@ const sd=read("lib/server-data.ts");
 ok(sd.includes("productListSelect")&&!sd.includes("productListInclude"),"narrow list select");
 ok(sd.includes('unstable_cache(getProductCoreServerUncached'),"product core cached");
 ok(read("lib/revalidate-catalog.ts").includes('revalidatePath("/product/[productId]", "page")'),"product ISR invalidation");
-ok(read("lib/home-data.ts").includes("catalog-best-sellers"),"best sellers cached");
+ok(sd.includes("soldCount")&&sd.includes("catalog-home-rails"),"best sellers from counter, home rails cached");
 ok(read("lib/shipping-server.ts").includes('unstable_cache(getShippingConfigServerUncached'),"shipping cached");
 ok(read("app/api/shipping/route.ts").includes("revalidateCatalog()"),"shipping edit invalidates");
 // Payload measurement: full row vs card projection logic mirrored

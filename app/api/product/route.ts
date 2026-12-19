@@ -6,7 +6,19 @@ import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { coerceImageColor } from "@/lib/images";
 import { requireAdmin } from "@/lib/admin";
 import { validateVariantsInput } from "@/lib/variant-validation";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import { refreshProductScaleFields } from "@/lib/catalog-counters-server";
+import {
+  getCatalogPageServer,
+  getProductsByIdsServer,
+} from "@/lib/server-data";
+import { toCardProducts } from "@/lib/card-product";
+import { normalizeShopParams } from "@/lib/shop-query";
+import {
+  checkRateLimit,
+  clientIpFromRequest,
+  RATE_LIMIT_MESSAGE,
+} from "@/lib/rate-limit-server";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -152,7 +164,9 @@ export async function POST(req: Request) {
         variants: true,
       },
     });
-    revalidateCatalog();
+    // ZOMA scale: denormalized search/price/stock fields from birth.
+    await refreshProductScaleFields(product.id);
+    revalidateProduct(product.id);
     return NextResponse.json({ msg: "Successful create product", product });
   } catch (error) {
     return NextResponse.json({ error: "Error uploading file" }, { status: 500 });
@@ -205,43 +219,73 @@ export async function GET(req: Request) {
       return NextResponse.json({ items, total, page, pageSize });
     }
 
-    // Complete-the-look picker: id/title/first images only, capped.
+    // Complete-the-look picker (admin-only): id/title/images only,
+    // bounded, searchable in the DB so product #501+ is pickable.
     if (view === "picker") {
       const unauthorized = await requireAdmin();
       if (unauthorized) return unauthorized;
+      const search = (searchParams.get("search") ?? "").trim().slice(0, 80);
       const items = await db.product.findMany({
-        where: NOT_ARCHIVED_WHERE as never,
+        where: {
+          AND: [
+            NOT_ARCHIVED_WHERE,
+            ...(search
+              ? [{ title: { contains: search, mode: "insensitive" } }]
+              : []),
+          ],
+        } as never,
         orderBy: { createdAt: "desc" },
-        take: 500,
+        take: 100,
         select: { id: true, title: true, imageURLs: true },
       });
       return NextResponse.json(items);
     }
 
-    // Review-fixes: public lightweight titles for navbar suggestions.
-    if (view === "suggest") {
-      const items = await db.product.findMany({
-        where: NOT_ARCHIVED_WHERE as never,
-        orderBy: { createdAt: "desc" },
-        take: 500,
-        select: { id: true, title: true, category: true },
-      });
-      return NextResponse.json(items);
+    // ZOMA scale: the public list is paginated, card-shaped,
+    // rate-limited and CDN-cacheable — it can never dump the whole
+    // catalog (the old unbounded findMany with variants) to a
+    // scraper. Filters mirror the shop (?q/?age/?gender/?price/
+    // ?size/?rating/?sort/?page); ?ids=a,b,c fetches bounded cards
+    // for the favorites page.
+    const allowed = await checkRateLimit(
+      "catalogApiPerIp",
+      clientIpFromRequest(req)
+    );
+    if (!allowed) {
+      return NextResponse.json(
+        { error: RATE_LIMIT_MESSAGE },
+        { status: 429, headers: { "retry-after": "60" } }
+      );
     }
-
-    // Design phase: include variants (stock per combination) so storefront
-    // product cards can render color dots and the sold-out badge. Additive
-    // only — existing consumers (admin tables) ignore the extra field.
-    const tasks = await db.product.findMany({
-      where: NOT_ARCHIVED_WHERE as never,
-      include: {
-        // Quick-fixes phase: variant size names + legacy productSizes
-        // so the shop size filter can match availability (additive).
-        variants: { include: { size: { select: { name: true } } } },
-        productSizes: true,
-      },
+    const cacheHeaders = {
+      "cache-control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+    };
+    const idsParam = searchParams.get("ids");
+    if (idsParam) {
+      const ids = idsParam.split(",").slice(0, 100);
+      const products = await getProductsByIdsServer(ids);
+      return NextResponse.json(
+        { items: toCardProducts(products) },
+        { headers: cacheHeaders }
+      );
+    }
+    const params = normalizeShopParams(
+      Object.fromEntries(searchParams.entries())
+    );
+    const category = (searchParams.get("category") ?? "").trim().slice(0, 80);
+    const result = await getCatalogPageServer(params, {
+      category: category || null,
+      featuredOnly: searchParams.get("featured") === "1",
     });
-    return NextResponse.json(tasks);
+    return NextResponse.json(
+      {
+        items: toCardProducts(result.products),
+        total: result.total,
+        page: result.page,
+        pages: result.pages,
+      },
+      { headers: cacheHeaders }
+    );
   } catch (error) {
     return NextResponse.json({ error: "Error getting products" }, { status: 500 });
   }

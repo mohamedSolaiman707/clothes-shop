@@ -21,7 +21,11 @@ import {
   PENDING_ORDER_STATUSES,
 } from "@/lib/hardening";
 import { releaseStock, reservationsFromOrderItems } from "@/lib/stock";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import {
+  adjustSoldCounts,
+  refreshProductsScaleFields,
+} from "@/lib/catalog-counters-server";
 
 export interface CancelOrderResult {
   /** True when THIS call performed the transition + restore. */
@@ -93,7 +97,23 @@ export async function cancelOrderAtomic(
       })
     );
   }
-  revalidateCatalog(); // restored stock shows in catalog lists
+  // ZOMA scale: a cancelled order stops counting as a sale; stock
+  // fields refresh and each affected product invalidates precisely.
+  // A returned order already stopped counting when it was returned;
+  // cancelling it afterwards must not decrement twice.
+  if (current.status !== "returned") {
+    await adjustSoldCounts(
+      current.orderItems.map((item: { productId: string; quantity?: number | null }) => ({
+        productId: item.productId,
+        quantity: item.quantity ?? 1,
+      })),
+      -1
+    );
+  }
+  await refreshProductsScaleFields(
+    current.orderItems.map((item: { productId: string }) => item.productId)
+  );
+  for (const item of current.orderItems as { productId: string }[]) revalidateProduct(item.productId);
   return { cancelled: true, alreadyCancelled: false };
 }
 

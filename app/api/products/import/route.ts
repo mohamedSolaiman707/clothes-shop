@@ -5,6 +5,7 @@ import { parseCsv } from "@/lib/csv";
 import { validateVariantsInput } from "@/lib/variant-validation";
 import { DEFAULT_COLOR } from "@/lib/variants";
 import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { refreshProductsScaleFields } from "@/lib/catalog-counters-server";
 
 // Phase 4: bulk product import from CSV (admin-only).
 //
@@ -140,6 +141,19 @@ export async function POST(req: Request) {
       groups.set(key, list);
     }
 
+    // ZOMA scale: legacy CSV import is create-only (no importCode
+    // resume key), so it is batch-capped per request instead of
+    // chunked — big catalogs belong in the easy import, which
+    // resumes by code. Split the file or use the easy import above.
+    if (groups.size > 100) {
+      return NextResponse.json(
+        {
+          error: `الملف فيه ${groups.size} منتج والحد الأقصى للاستيراد القديم 100 منتج في المرة — قسّم الملف، أو استخدم الاستيراد السهل فوق (بيشتغل على دفعات وبيكمل من مكان ما وقف)`,
+        },
+        { status: 400 }
+      );
+    }
+
     const allCategories = await db.category.findMany();
     const categoryByName = new Map<string, { id: string; category: string }>(
       allCategories.map(
@@ -151,6 +165,7 @@ export async function POST(req: Request) {
     let importedProducts = 0;
     let importedRows = 0;
     const importedTitles: string[] = [];
+    const importedIds: string[] = [];
 
     for (const rows of Array.from(groups.values())) {
       const first = rows[0];
@@ -326,7 +341,7 @@ export async function POST(req: Request) {
         finalPrice = price - (discount / 100) * price;
       }
 
-      await db.product.create({
+      const createdProduct = await db.product.create({
         data: {
           title: first.productName,
           description,
@@ -358,12 +373,14 @@ export async function POST(req: Request) {
       });
 
       importedProducts++;
+      importedIds.push(createdProduct.id);
       importedRows += validRows.length;
       importedTitles.push(first.productName);
     }
 
     failedRows.sort((a, b) => a.row - b.row);
 
+    await refreshProductsScaleFields(importedIds);
     revalidateCatalog();
     return NextResponse.json({
       importedProducts,

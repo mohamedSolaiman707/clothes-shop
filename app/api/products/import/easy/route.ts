@@ -29,7 +29,13 @@ import { awsS3BucketName, s3Client } from "@/lib/s3";
 import { toInputJson } from "@/lib/prisma-json";
 import { normalizeSizeName } from "@/lib/sizes";
 import { DEFAULT_COLOR } from "@/lib/variants";
-import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { revalidateProduct } from "@/lib/revalidate-catalog";
+import { refreshProductsScaleFields } from "@/lib/catalog-counters-server";
+import {
+  importChunkPlan,
+  IMPORT_CHUNK_SIZE,
+  type ImportChunkPlan,
+} from "@/lib/catalog-query";
 
 // Easy-import phase: Excel (.xlsx/.csv, one row per product) + ZIP of
 // images, with a dry-run preview before anything is written.
@@ -366,8 +372,14 @@ function previewReport(context: ImportContext) {
   return {
     newCount: products.filter((p) => p.action === "create").length,
     updateCount: products.filter((p) => p.action === "update").length,
-    products,
-    withoutImages,
+    // ZOMA scale: preview list capped; commit runs in resumable
+    // chunks (see importChunkPlan) so 500+ products never ride one
+    // serverless invocation.
+    totalProducts: products.length,
+    chunkSize: IMPORT_CHUNK_SIZE,
+    chunks: Math.max(1, Math.ceil(products.length / IMPORT_CHUNK_SIZE)),
+    products: products.slice(0, 100),
+    withoutImages: withoutImages.slice(0, 100),
     orphans: context.orphans.slice(0, 50),
     orphanCount: context.orphans.length,
     ignoredCount: context.ignoredCount,
@@ -405,11 +417,17 @@ function looksLikeImage(buffer: Buffer, extension: string): boolean {
   return false;
 }
 
-async function commitImport(context: ImportContext) {
-  const failures: { row: number; reason: string }[] = [...context.rowErrors];
+async function commitImport(
+  context: ImportContext,
+  plan: ImportChunkPlan
+) {
+  // Row errors ride only the first chunk (the client aggregates).
+  const failures: { row: number; reason: string }[] =
+    plan.offset === 0 ? [...context.rowErrors] : [];
   let created = 0;
   let updated = 0;
   let uploadedImages = 0;
+  const processedIds: string[] = [];
 
   // ---- Auto-create categories (billboard fields are required strings;
   // reuse the first billboard so category tiles keep an image) ----
@@ -442,7 +460,7 @@ async function commitImport(context: ImportContext) {
     sizeByKey.set(normalizeSizeName(name), size);
   }
 
-  for (const product of context.products) {
+  for (const product of context.products.slice(plan.offset, plan.processed)) {
     try {
       const category = categoryByName.get(
         product.category.trim().toLowerCase()
@@ -561,7 +579,7 @@ async function commitImport(context: ImportContext) {
           : 0;
 
       if (!existing) {
-        await db.product.create({
+        const createdProduct = await db.product.create({
           data: {
             title: product.name,
             description: product.description,
@@ -604,6 +622,7 @@ async function commitImport(context: ImportContext) {
           },
         });
         created++;
+        processedIds.push(createdProduct.id);
       } else {
         const mergedColors = Array.from(
           new Set([...(existing.colors ?? []), ...colors])
@@ -698,6 +717,7 @@ async function commitImport(context: ImportContext) {
           }
         }
         updated++;
+        processedIds.push(existing.id);
       }
     } catch (error) {
       console.error("[EASY_IMPORT_PRODUCT]", product.code, error);
@@ -709,7 +729,19 @@ async function commitImport(context: ImportContext) {
   }
 
   failures.sort((a, b) => a.row - b.row);
-  return { created, updated, uploadedImages, failures };
+  // ZOMA scale fields for everything this chunk touched.
+  await refreshProductsScaleFields(processedIds);
+  return {
+    created,
+    updated,
+    uploadedImages,
+    failures,
+    processedIds,
+    total: plan.total,
+    processed: plan.processed,
+    nextOffset: plan.nextOffset,
+    done: plan.done,
+  };
 }
 
 export async function POST(req: Request) {
@@ -746,8 +778,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ preview: previewReport(built.context) });
     }
     if (mode === "commit") {
-      const result = await commitImport(built.context);
-      revalidateCatalog();
+      // Resumable chunk: the client loops offset=nextOffset until
+      // done; re-running a chunk is safe (importCode update key).
+      const url = new URL(req.url);
+      const plan = importChunkPlan(
+        built.context.products.length,
+        url.searchParams.get("offset"),
+        url.searchParams.get("limit") ?? undefined
+      );
+      const result = await commitImport(built.context, plan);
+      for (const id of result.processedIds) revalidateProduct(id);
       return NextResponse.json({ result });
     }
     return badRequest("وضع غير معروف");
