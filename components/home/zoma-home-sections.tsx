@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   Baby,
@@ -37,151 +38,16 @@ const AGE_CHIP_STYLES = [
   "bg-[#EFE7FA] text-[#5B4A8A]",
 ];
 
-type CategoryIconName =
-  | "newborn"
-  | "girls"
-  | "boys"
-  | "stroller"
-  | "bottle"
-  | "bag"
-  | "gift"
-  | "all";
-
-const CATEGORY_PRESENTATION: {
-  icon: CategoryIconName;
-  card: string;
-  badge: string;
-  accent: string;
-}[] = [
-  {
-    icon: "newborn",
-    card: "from-[#FFF0F5] via-[#FDE3EC] to-[#F9CFDD]",
-    badge: "bg-white/85 text-[#C24B72]",
-    accent: "bg-[#F4A9C0]/50",
-  },
-  {
-    icon: "girls",
-    card: "from-[#FFF3F8] via-[#FCE0EE] to-[#F7C7DC]",
-    badge: "bg-white/85 text-[#B94D7B]",
-    accent: "bg-[#EF9FBE]/45",
-  },
-  {
-    icon: "boys",
-    card: "from-[#EEF7FD] via-[#DCEFFA] to-[#BCDDF3]",
-    badge: "bg-white/85 text-[#2C6B91]",
-    accent: "bg-[#8FC7E8]/45",
-  },
-  {
-    icon: "stroller",
-    card: "from-[#EFF9F2] via-[#DDF1E5] to-[#BEE3CF]",
-    badge: "bg-white/85 text-[#178A50]",
-    accent: "bg-[#83C9A3]/45",
-  },
-  {
-    icon: "bottle",
-    card: "from-[#FFFAEA] via-[#FFF0C9] to-[#F8DFA0]",
-    badge: "bg-white/85 text-[#9A6B12]",
-    accent: "bg-[#F0C76E]/45",
-  },
-  {
-    icon: "bag",
-    card: "from-[#F7F2FF] via-[#EADFFB] to-[#D7C3F5]",
-    badge: "bg-white/85 text-[#6D519E]",
-    accent: "bg-[#B99AE3]/45",
-  },
-  {
-    icon: "gift",
-    card: "from-[#FFF1F1] via-[#FFE0DE] to-[#F8C3C0]",
-    badge: "bg-white/85 text-[#B64A45]",
-    accent: "bg-[#EE9B96]/45",
-  },
-  {
-    icon: "all",
-    card: "from-[#EAF6F1] via-[#D5EEE3] to-[#AEDCC8]",
-    badge: "bg-white/90 text-[#147A4A]",
-    accent: "bg-[#67B98F]/45",
-  },
+const CATEGORY_PHOTOS: { src: string; alt: string }[] = [
+  { src: "/images/categories/newborn.jpg", alt: "طفل حديث الولادة نايم بهدوء" },
+  { src: "/images/categories/girls.jpg", alt: "طفلة بفستان باستيل في سلة ناعمة" },
+  { src: "/images/categories/boys.jpg", alt: "طفل صغير بملابس بيضاء" },
+  { src: "/images/categories/strollers.jpg", alt: "طفلة في عربية أطفال مع لعبة" },
+  { src: "/images/categories/feeding.jpg", alt: "طفلة بتشرب من ببرونة" },
+  { src: "/images/categories/bags-blankets.jpg", alt: "بطاطين أطفال ناعمة ولعبة فيل" },
+  { src: "/images/categories/gifts.jpg", alt: "علبة هدية فيها ملابس بيبي وردية" },
+  { src: "/images/categories/all.jpg", alt: "تشكيلة ملابس أطفال ناعمة" },
 ];
-
-function CategoryIcon({ name }: { name: CategoryIconName }) {
-  const common = {
-    viewBox: "0 0 48 48",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2.6,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    className: "h-7 w-7 sm:h-8 sm:w-8",
-    "aria-hidden": true,
-    focusable: false,
-  };
-
-  switch (name) {
-    case "newborn":
-      return (
-        <svg {...common}>
-          <circle cx="24" cy="17" r="8" />
-          <path d="M17 14c2-4 6-5 9-3M14 39c1-8 5-12 10-12s9 4 10 12M18 34h12" />
-          <path d="M21 18h.01M27 18h.01" strokeWidth="3.4" />
-        </svg>
-      );
-    case "girls":
-      return (
-        <svg {...common}>
-          <path d="M18 8h12l-2 10 7 18H13l7-18-2-10Z" />
-          <path d="M18 8c1 3 3 4 6 4s5-1 6-4M19 25h10M17 36c2-2 4-2 7 0s5 2 7 0" />
-        </svg>
-      );
-    case "boys":
-      return (
-        <svg {...common}>
-          <path d="M17 9 8 15l5 8 4-2v17h14V21l4 2 5-8-9-6c-1 3-4 5-7 5s-6-2-7-5Z" />
-          <path d="M17 38h14" />
-        </svg>
-      );
-    case "stroller":
-      return (
-        <svg {...common}>
-          <path d="M10 10h5l4 20h17l5-16H19" />
-          <path d="M18 30l-3 6M34 30l3 6" />
-          <circle cx="17" cy="39" r="3" />
-          <circle cx="35" cy="39" r="3" />
-          <path d="M24 20c3-5 8-7 13-6" />
-        </svg>
-      );
-    case "bottle":
-      return (
-        <svg {...common}>
-          <path d="M20 7c0-2 8-2 8 0l-1 6H21l-1-6Z" />
-          <path d="M18 15h12l2 5v16a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5V20l2-5Z" />
-          <path d="M16 26h16M21 32h6M21 37h4" />
-        </svg>
-      );
-    case "bag":
-      return (
-        <svg {...common}>
-          <path d="M12 17h24l-2 22H14l-2-22Z" />
-          <path d="M18 17v-3a6 6 0 0 1 12 0v3M17 27h14M20 33h8" />
-        </svg>
-      );
-    case "gift":
-      return (
-        <svg {...common}>
-          <path d="M9 20h30v19H9zM7 13h34v7H7zM24 13v26" />
-          <path d="M24 13c-7 0-9-8-4-9 4-1 5 5 4 9Zm0 0c7 0 9-8 4-9-4-1-5 5-4 9Z" />
-        </svg>
-      );
-    case "all":
-      return (
-        <svg {...common}>
-          <rect x="9" y="9" width="13" height="13" rx="4" />
-          <rect x="26" y="9" width="13" height="13" rx="4" />
-          <rect x="9" y="26" width="13" height="13" rx="4" />
-          <path d="M32.5 27v11M27 32.5h11" />
-        </svg>
-      );
-  }
-}
 
 export function ZomaHero() {
   return (
@@ -269,38 +135,36 @@ export function ZomaCategoryEntries() {
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {entries.map((entry, i) => {
-          const presentation =
-            CATEGORY_PRESENTATION[i % CATEGORY_PRESENTATION.length];
+          const photo = CATEGORY_PHOTOS[i % CATEGORY_PHOTOS.length];
           return (
             <Link
               key={entry.label}
               href={entry.href}
               aria-label={`${entry.label} — ${entry.hint}`}
-              className={`group relative flex min-h-32 overflow-hidden rounded-[1.75rem] bg-gradient-to-br p-4 shadow-hard transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none sm:min-h-36 sm:p-5 ${presentation.card}`}
+              className="group overflow-hidden rounded-[18px] bg-white shadow-hard transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
             >
-              <span
-                aria-hidden
-                className={`absolute -left-8 -top-10 h-28 w-28 rounded-full blur-[1px] transition duration-300 group-hover:scale-110 motion-reduce:transform-none ${presentation.accent}`}
-              />
-              <span
-                aria-hidden
-                className="absolute -bottom-12 left-8 h-24 w-24 rounded-full bg-white/35"
-              />
-              <span className="relative flex w-full flex-col items-start">
-                <span
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ring-1 ring-white/70 transition duration-300 group-hover:-rotate-3 group-hover:scale-105 motion-reduce:transform-none sm:h-14 sm:w-14 ${presentation.badge}`}
-                >
-                  <CategoryIcon name={presentation.icon} />
-                </span>
-                <span className="mt-3 text-base font-extrabold leading-snug text-[#23404D] sm:text-lg">
-                  {entry.label}
-                </span>
-                <span className="mt-1 text-xs font-semibold leading-relaxed text-[#526B76] sm:text-sm">
-                  {entry.hint}
+              <span className="relative block aspect-[4/3] overflow-hidden bg-[#F7EFE6]">
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                  className="object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+                />
+              </span>
+              <span className="flex items-start justify-between gap-2 p-3 sm:p-4">
+                <span>
+                  <span className="block text-base font-extrabold leading-snug text-[#23404D] sm:text-lg">
+                    {entry.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-semibold leading-relaxed text-[#526B76] sm:text-sm">
+                    {entry.hint}
+                  </span>
                 </span>
                 <span
                   aria-hidden
-                  className="mt-auto flex h-8 w-8 translate-y-1 items-center justify-center self-end rounded-full bg-white/80 text-lg font-extrabold text-brand-dark shadow-sm transition duration-300 group-hover:-translate-x-1 group-hover:bg-white motion-reduce:transform-none"
+                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F2E9] text-lg font-extrabold text-brand-dark transition duration-300 group-hover:-translate-x-1 motion-reduce:transform-none"
                 >
                   ←
                 </span>
