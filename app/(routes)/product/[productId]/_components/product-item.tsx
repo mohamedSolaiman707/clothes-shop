@@ -5,7 +5,10 @@ import Link from "next/link";
 
 import Gallery from "@/components/gallery/gallery";
 import Info from "@/components/gallery/info";
-import CompleteLook from "./complete-look";
+import dynamic from "next/dynamic";
+
+// Perf phase 3: below-fold complete-look loads after first paint.
+const CompleteLook = dynamic(() => import("./complete-look"), { ssr: false });
 import type { FitCounts } from "@/lib/reviews";
 import EditorialSections from "./editorial-sections";
 import Container from "@/components/ui/container";

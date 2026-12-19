@@ -1,20 +1,16 @@
 import ProductCard from "@/components/ui/product-card";
-import filteredData from "@/app/utils/filteredData";
 import { formatProductCount } from "@/lib/format";
 import { buildMetadata } from "@/lib/seo";
-import { getAllProductsServer } from "@/lib/server-data";
-import { smartSearch, removeConceptFromQuery } from "@/lib/smart-search";
-import { realCategorySuggestions } from "@/lib/hardening";
+import { getShopFilteredServer } from "@/lib/shop-filter-server";
+import { removeConceptFromQuery } from "@/lib/smart-search";
 import Link from "next/link";
 import {
-  detectGenderSearchTerm,
-  genderLabel,
+genderLabel,
   isKidsLikeTheme,
   themeCopy,
 } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "./_components/facet-chips";
-import { toCardProducts, SHOP_PAGE_LIMIT } from "@/lib/card-product";
 
 // SEO + speed phase: direct Prisma read, always fresh.
 export const revalidate = 60;
@@ -45,36 +41,26 @@ const ShopPage = async (props: {
   }>;
 }) => {
   const searchParams = await props.searchParams;
-  const [data, storeTheme] = await Promise.all([
-    getAllProductsServer(),
-    getStoreThemeServer(),
-  ]);
+  const storeTheme = await getStoreThemeServer();
+  const { params, result } = await getShopFilteredServer(searchParams, storeTheme);
   const copy = themeCopy(storeTheme);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
-
-  // Always through filteredData: even with no params it partitions
-  // sold-out products last in the default order.
-  const products = filteredData(searchParams, data ?? [], {
-    theme: storeTheme,
-  });
-
-  // Smart package 2: show what the dialect search understood, as
-  // removable chips, plus the spelling correction when one applied.
-  const query = typeof searchParams.q === "string" ? searchParams.q : "";
-  const detectedGender =
-    isKidsTheme && query ? detectGenderSearchTerm(query) : null;
-  const smartQuery = detectedGender?.gender ? detectedGender.rest : query;
-  const smart = smartQuery ? smartSearch(data, smartQuery) : null;
-  const intentChips = smart?.intent.concepts ?? [];
+  const products = result.cards;
+  const query = params.q ?? "";
+  const detectedGender = result.detectedGender ? { gender: result.detectedGender, rest: result.detectedRest } : null;
+  const intentChips = result.concepts;
+  const smart = { intent: { correction: result.correction }, relaxed: result.relaxed };
   const removeChipHref = (concept: (typeof intentChips)[number]) => {
-    const rest = removeConceptFromQuery(query, concept);
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(searchParams)) {
-      if (key !== "q" && typeof value === "string") params.set(key, value);
-    }
-    if (rest) params.set("q", rest);
-    const qs = params.toString();
-    return qs ? `/shop?${qs}` : "/shop";
+    const rest = removeConceptFromQuery(query, concept as never);
+    const p = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (key !== "q" && key !== "page") p.set(key, value);
+    if (rest) p.set("q", rest);
+    const qs = p.toString(); return qs ? `/shop?${qs}` : "/shop";
+  };
+  const pageHref = (page: number) => {
+    const p = new URLSearchParams(params);
+    if (page > 1) p.set("page", String(page)); else p.delete("page");
+    const qs = p.toString(); return qs ? `/shop?${qs}` : "/shop";
   };
 
   return (
@@ -87,8 +73,8 @@ const ShopPage = async (props: {
         </h1>
         <p className="pb-1 font-bold text-neutral-500">
           {searchParams.q
-            ? `عرض ${formatProductCount(products.length)} عن "${searchParams.q}"`
-            : formatProductCount(products.length)}
+            ? `عرض ${formatProductCount(result.total)} عن "${searchParams.q}"`
+            : formatProductCount(result.total)}
         </p>
       </div>
 
@@ -99,7 +85,7 @@ const ShopPage = async (props: {
         <FacetChips
           basePath="/shop"
           searchParams={searchParams}
-          resultCount={products.length}
+          resultCount={result.total}
           showGender={isKidsTheme}
         />
       </div>
@@ -135,17 +121,17 @@ const ShopPage = async (props: {
               {concept.label} ✕
             </Link>
           ))}
-          {smart?.intent.correction && products.length > 0 && (
+          {smart.intent.correction && result.total > 0 && (
             <span className="text-sm font-bold text-brand-dark">
               قصدك: {smart.intent.correction.to}؟ دي نتايجها
             </span>
           )}
-          {smart?.intent.correction && products.length === 0 && (
+          {smart.intent.correction && result.total === 0 && (
             <span className="text-sm font-bold text-brand-dark">
               قصدك: {smart.intent.correction.to}؟
             </span>
           )}
-          {smart?.relaxed && products.length > 0 && (
+          {smart.relaxed && result.total > 0 && (
             <span className="text-sm font-bold text-neutral-500">
               مفيش مطابقة كاملة، دي أقرب حاجة لطلبك
             </span>
@@ -163,7 +149,7 @@ const ShopPage = async (props: {
           {/* Suggestions are ONLY real categories from the catalog —
               never garments the store may not sell. */}
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {realCategorySuggestions(data ?? []).map((categoryName) => (
+            {result.suggestions.map((categoryName) => (
               <Link
                 key={categoryName}
                 href={`/shop/${encodeURIComponent(categoryName)}`}
@@ -182,10 +168,17 @@ const ShopPage = async (props: {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">
-          {toCardProducts(products, SHOP_PAGE_LIMIT).map((product: any) => (
+          {products.map((product: any) => (
             <ProductCard key={product.id} data={product} />
           ))}
         </div>
+      )}
+      {result.pages > 1 && (
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="صفحات المنتجات">
+          {result.page > 1 && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
+          <span className="font-bold text-neutral-500">{result.page} / {result.pages}</span>
+          {result.page < result.pages && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
+        </nav>
       )}
     </>
   );

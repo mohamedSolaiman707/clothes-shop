@@ -7,8 +7,11 @@ import Footer from "@/components/footer";
 import JsonLd from "@/components/json-ld";
 import ProductCard from "@/components/ui/product-card";
 import Skeleton from "@/components/ui/skeleton";
-import ProductReviews from "@/components/reviews/product-reviews";
-import ProductQa from "@/components/reviews/product-qa";
+import dynamic from "next/dynamic";
+
+// Perf phase 3: reviews/Q&A are below-fold client islands.
+const ProductReviews = dynamic(() => import("@/components/reviews/product-reviews"));
+const ProductQa = dynamic(() => import("@/components/reviews/product-qa"));
 import {
   breadcrumbJsonLd,
   buildMetadata,

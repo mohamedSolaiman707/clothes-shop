@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const controls=read("app/(routes)/shop/_components/mobile-shop-controls.tsx");
+const controls=read("app/(routes)/shop/_components/mobile-shop-controls.tsx")+read("app/(routes)/shop/_components/mobile-filter-sheet.tsx");
 const sidebar=read("app/(routes)/shop/_components/sidebar-products.tsx");
 const layout=read("app/(routes)/shop/layout.tsx");
 const page=read("app/(routes)/shop/page.tsx");
