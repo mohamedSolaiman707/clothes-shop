@@ -313,6 +313,7 @@ const Info: React.FC<InfoProps> = ({
   // the observer corrects it on mount. No JS/observer = current behavior.
   const ctaRef = useRef<HTMLDivElement>(null);
   const [ctaPassed, setCtaPassed] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
   useEffect(() => {
     const el = ctaRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -321,6 +322,19 @@ const Info: React.FC<InfoProps> = ({
       { threshold: 0 }
     );
     observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // Hide sticky buy bar once footer enters viewport so it never covers
+  // footer links (screenshot bug). Reappears scrolling back up.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const footer = document.querySelector("[data-site-footer]");
+    if (!footer) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setFooterVisible(entry.isIntersecting),
+      { threshold: 0, rootMargin: "0px 0px -56px 0px" }
+    );
+    observer.observe(footer);
     return () => observer.disconnect();
   }, []);
 
@@ -735,7 +749,7 @@ const Info: React.FC<InfoProps> = ({
           disabled={false}
           onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
           onBuyNow={() => (size ? onAddToCart("buy") : nudgeSizeSelector())}
-          visible={ctaPassed}
+          visible={ctaPassed && !footerVisible}
         />
         {addedSheetNode}
         {sizeGuideModal}
@@ -949,7 +963,7 @@ const Info: React.FC<InfoProps> = ({
         label={ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
         onClick={() => onCtaClick()}
         onBuyNow={() => onCtaClick("buy")}
-        visible={ctaPassed}
+        visible={ctaPassed && !footerVisible}
       />
       {addedSheetNode}
       {sizeGuideModal}

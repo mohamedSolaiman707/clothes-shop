@@ -96,7 +96,7 @@ const Footer = () => {
   const notes = isZoma ? trustNotes : genericNotes;
 
   return (
-    <footer className="mt-0 bg-[#0E3A3B] text-paper">
+    <footer data-site-footer className="mt-0 bg-[#0E3A3B] text-paper">
       <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-8 lg:px-8">
         <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-[1.25fr_0.8fr_0.8fr_1.15fr] md:gap-8">
           {/* Brand: small full logo (tagline inside the SVG) */}

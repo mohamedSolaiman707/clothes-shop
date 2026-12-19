@@ -10,7 +10,7 @@ check("badges xs",info.includes("px-2.5 py-0.5 text-xs font-extrabold"));
 check("swatch 40 mobile 44 desktop",info.includes("h-10 w-10 rounded-full border-2 border-ink transition lg:h-11 lg:w-11"));
 check("cta 44 mobile",info.includes("h-11 rounded-full bg-white px-5 font-extrabold text-sm lg:h-12"));
 check("sticky above bottom nav slot",info.includes("fixed bottom-14 inset-x-0 z-40 lg:hidden"));
-check("sticky only after cta passed",info.includes("setCtaPassed(entry.boundingClientRect.top < 0)")&&info.includes("visible={ctaPassed}")&&!info.includes("ctaInView"));
+check("sticky only after cta passed",info.includes("setCtaPassed(entry.boundingClientRect.top < 0)")&&info.includes("visible={ctaPassed && !footerVisible}")&&!info.includes("ctaInView"));
 check("bottom nav hidden on product",bottom.includes('"/product/"'));
 check("page pad compact",item.includes("px-4 py-4 sm:px-6")&&item.includes("mt-4 sm:mt-6 lg:mt-0"));
 check("spacer clears sticky+nav",item.includes("h-[calc(7.5rem+env(safe-area-inset-bottom))] lg:hidden"));
