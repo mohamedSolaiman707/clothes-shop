@@ -126,7 +126,7 @@ const LookSuggestion = () => {
   return (
     <section
       aria-label={copy.completeLook}
-      className="mt-6 border-2 border-ink bg-paper p-4 shadow-hard"
+      className="mt-5 rounded-3xl bg-[#FFF7E8] p-4 ring-1 ring-[#F3DFB8]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -145,7 +145,7 @@ const LookSuggestion = () => {
           type="button"
           onClick={dismiss}
           aria-label="إخفاء الاقتراح"
-          className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink/30 bg-white transition hover:border-ink"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-[#E8D9B8] transition"
         >
           <X size={17} aria-hidden />
         </button>
@@ -167,7 +167,7 @@ const LookSuggestion = () => {
       <button
         type="button"
         onClick={() => addItem(lookCartItem(product, selection), 1)}
-        className="mt-3 flex h-12 w-full items-center justify-center gap-2 border-2 border-ink bg-brand text-base font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper"
+        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-extrabold text-[#1F7A5C] ring-1 ring-[#2FA37C] transition hover:bg-[#E3F2E9]"
       >
         <Plus size={19} aria-hidden />
         ضيفها للسلة

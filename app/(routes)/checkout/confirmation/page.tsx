@@ -79,20 +79,19 @@ const ConfirmationPage = () => {
             <ShoppingBag className="h-16 w-16" />
             <h1 className="text-2xl font-extrabold">مفيش طلب لسه اتأكد هنا</h1>
             <p className="font-semibold text-neutral-600">
-              لو لسه عامل طلب، تقدر تتابع حالته برقم الطلب ورقم موبايلك،
-              أو هتلاقيه في «طلباتي» لو كنت مسجل دخول.
+              لو لسه عاملة طلب، تقدري تتابعي حالته برقم الطلب ورقم موبايلك، أو هتلاقيه في «طلباتي» لو كنتِ مسجلة دخول.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button
                 asChild
-                className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+                className="h-12 rounded-full bg-[#2FA37C] px-8 font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
               >
-                <Link href="/track">تتبع طلبك</Link>
+                <Link href="/track">تابعي طلبك</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 border-2 border-ink px-8 font-extrabold shadow-hard"
+                className="h-12 rounded-full bg-white px-8 font-extrabold text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]"
               >
                 <Link href="/my-orders">طلباتي</Link>
               </Button>
@@ -100,8 +99,8 @@ const ConfirmationPage = () => {
           </div>
         ) : (
           <>
-            <div className="border-2 border-ink bg-white p-6 text-center shadow-hard sm:p-8">
-              <CheckCircle2 className="mx-auto h-16 w-16 text-green-600" />
+            <div className="rounded-[28px] bg-white p-6 text-center ring-1 ring-[#DDEEE5] sm:p-8">
+              <CheckCircle2 className="mx-auto h-16 w-16 text-[#2FA37C]" />
               <h1 className="mt-4 text-3xl font-extrabold">تم استلام طلبك 🎉</h1>
               <p className="mt-2 font-semibold text-neutral-600">
                 هنتصل بيكي من ZOMA لتأكيد الطلب قبل الشحن، فخلي موبايلك قريب منك.
@@ -111,7 +110,7 @@ const ConfirmationPage = () => {
               </p>
               <p
                 dir="ltr"
-                className="mt-1 inline-block border-2 border-ink bg-paper px-5 py-2 text-2xl font-extrabold tracking-wide shadow-hard"
+                className="mt-1 inline-block rounded-full bg-[#FFFBF2] px-5 py-2 ring-1 ring-[#BFE3D2] text-2xl font-extrabold tracking-wide"
               >
                 {order.orderNumber}
               </p>
@@ -119,48 +118,48 @@ const ConfirmationPage = () => {
 
             {/* Order-tracking phase: secret link (one tap) + save-it
                 actions; the /track form is the fallback if it is lost. */}
-            <section className="mt-6 border-2 border-ink bg-paper p-6 shadow-hard sm:p-8">
+            <section className="mt-6 rounded-[28px] bg-[#E3F2E9] p-6 ring-1 ring-[#BFE3D2] sm:p-8">
               <h2 className="flex items-center gap-2 text-xl font-extrabold">
-                <PackageSearch className="h-6 w-6 text-brand" />
-                تابع حالة طلبك
+                <PackageSearch className="h-6 w-6 text-[#2FA37C]" />
+                تابعي حالة طلبك
               </h2>
               <p className="mt-2 font-semibold text-neutral-600">
                 {trackingPath
-                  ? "ده رابط التتبع الخاص بطلبك — احتفظ بيه أو ابعته لنفسك على واتساب، وافتحه في أي وقت عشان تشوف طلبك وصل لفين."
-                  : "تقدر تتابع حالة طلبك في أي وقت برقم الطلب ورقم موبايلك من صفحة التتبع."}
+                  ? "ده رابط التتبع الخاص بطلبك — احتفظي بيه أو ابعتيه لنفسك على واتساب، وافتحيه في أي وقت عشان تشوفي طلبك وصل لفين."
+                  : "تقدري تتابعي حالة طلبك في أي وقت برقم الطلب ورقم موبايلك من صفحة التتبع."}
               </p>
               {trackingPath && trackingUrl ? (
                 <>
                   <p
                     dir="ltr"
-                    className="mt-4 break-all border-2 border-ink bg-white px-4 py-3 text-left text-sm font-bold"
+                    className="mt-4 break-all rounded-2xl bg-white px-4 py-3 ring-1 ring-[#BFE3D2] text-left text-sm font-bold"
                   >
                     {trackingUrl}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     <Button
                       asChild
-                      className="h-12 flex-1 border-2 border-ink bg-brand px-4 font-extrabold text-white shadow-hard hover:bg-ink"
+                      className="h-12 flex-1 rounded-full bg-[#2FA37C] px-4 font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
                     >
-                      <Link href={trackingPath}>افتح رابط التتبع</Link>
+                      <Link href={trackingPath}>افتحي رابط التتبع</Link>
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={copyTrackingLink}
-                      className="h-12 flex-1 border-2 border-ink bg-white px-4 font-extrabold shadow-hard"
+                      className="h-12 flex-1 rounded-full bg-white px-4 font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2] hover:bg-[#FFFBF2]"
                     >
                       {copied ? (
-                        <Check className="ms-2 h-5 w-5 text-green-600" />
+                        <Check className="ms-2 h-5 w-5 text-[#2FA37C]" />
                       ) : (
                         <Copy className="ms-2 h-5 w-5" />
                       )}
-                      {copied ? "اتنسخ!" : "انسخ رابط التتبع"}
+                      {copied ? "اتنسخ!" : "انسخي رابط التتبع"}
                     </Button>
                     <Button
                       asChild
                       variant="outline"
-                      className="h-12 flex-1 border-2 border-ink bg-white px-4 font-extrabold shadow-hard"
+                      className="h-12 flex-1 rounded-full bg-white px-4 font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2] hover:bg-[#FFFBF2]"
                     >
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
@@ -170,7 +169,7 @@ const ConfirmationPage = () => {
                         rel="noreferrer"
                       >
                         <MessageCircle className="ms-2 h-5 w-5" />
-                        ابعته لنفسك على واتساب
+                        ابعتيه لنفسك على واتساب
                       </a>
                     </Button>
                   </div>
@@ -178,26 +177,26 @@ const ConfirmationPage = () => {
               ) : (
                 <Button
                   asChild
-                  className="mt-4 h-12 border-2 border-ink bg-brand px-6 font-extrabold text-white shadow-hard hover:bg-ink"
+                  className="mt-4 h-12 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
                 >
                   <Link href={`/track?order=${order.orderNumber}`}>
-                    تتبع طلبك
+                    تابعي طلبك
                   </Link>
                 </Button>
               )}
               <p className="mt-4 text-sm font-semibold text-neutral-500">
-                ضاع الرابط؟ متقلقش — ادخل صفحة «تتبع طلبك» واكتب رقم
+                ضاع الرابط؟ متقلقش — ادخل صفحة «تابعي طلبك» واكتب رقم
                 الطلب ورقم موبايلك وهتلاقي الحالة على طول.
               </p>
             </section>
 
-            <section className="mt-6 border-2 border-ink bg-white p-6 shadow-hard sm:p-8">
+            <section className="mt-6 rounded-[28px] bg-white p-6 ring-1 ring-[#DDEEE5] sm:p-8">
               <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
               <ul className="mt-5 space-y-4">
                 {order.items.map((item, index) => (
                   <li
                     key={index}
-                    className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3"
+                    className="flex items-start justify-between gap-4 border-b border-[#E3F2E9] pb-3"
                   >
                     <div>
                       <p className="font-extrabold">{item.productName}</p>
@@ -253,9 +252,9 @@ const ConfirmationPage = () => {
                       order.paymentMethod}
                   </span>
                 </div>
-                <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-extrabold">
+                <div className="flex items-center justify-between border-t border-[#DDEEE5] pt-4 text-lg font-extrabold">
                   <span>الإجمالي عند الاستلام</span>
-                  <span className="text-brand">{formatPrice(order.total)}</span>
+                  <span className="text-[#2FA37C]">{formatPrice(order.total)}</span>
                 </div>
               </div>
             </section>
@@ -263,14 +262,14 @@ const ConfirmationPage = () => {
             <div className="mt-6 flex flex-wrap gap-3">
               <Button
                 asChild
-                className="h-12 flex-1 border-2 border-ink bg-ink px-6 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+                className="h-12 flex-1 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
               >
-                <Link href="/shop">كمّل تسوق</Link>
+                <Link href="/shop">كمّلي تسوق</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 flex-1 border-2 border-ink px-6 font-extrabold shadow-hard"
+                className="h-12 flex-1 rounded-full bg-white px-6 font-extrabold text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]"
               >
                 <a
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useUser } from "@clerk/nextjs";
-import { Banknote, CreditCard, ShoppingBag } from "lucide-react";
+import { Banknote, ChevronDown, Gift, ShoppingBag, TicketPercent } from "lucide-react";
 
 import Image from "next/image";
 
@@ -51,8 +51,8 @@ function newIdempotencyKey(): string {
 }
 
 const inputClass = (hasError?: string) =>
-  `flex h-12 w-full border-2 bg-white px-3 py-2 text-base font-semibold outline-none transition focus:shadow-hard ${
-    hasError ? "border-red-600" : "border-ink"
+  `flex h-12 w-full rounded-2xl border bg-white px-4 py-2 text-base font-semibold outline-none transition focus:ring-2 focus:ring-[#2FA37C]/40 ${
+    hasError ? "border-red-500" : "border-[#BFE3D2]"
   }`;
 
 const CheckoutPage = () => {
@@ -98,6 +98,9 @@ const CheckoutPage = () => {
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
   const [giftWrapFee, setGiftWrapFee] = useState(0);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   // Saved-address phase: saved delivery details (account mirror or
   // guest localStorage) prefill the form. Fields the customer has
   // already touched in this session are never overwritten, even if
@@ -294,7 +297,7 @@ const CheckoutPage = () => {
       governorate &&
       !(GOVERNORATES as readonly string[]).includes(governorate)
     ) {
-      errors.governorate = "اختر محافظة من القائمة.";
+      errors.governorate = "اختاري محافظة من القائمة.";
     }
     if (selectedDisabled) {
       errors.governorate = DISABLED_GOVERNORATE_MESSAGE;
@@ -302,11 +305,11 @@ const CheckoutPage = () => {
     if (!shippingReady && !errors.governorate) {
       errors.governorate = governorate
         ? UNPRICED_GOVERNORATE_MESSAGE
-        : "اختر المحافظة عشان نحسب الشحن والإجمالي.";
+        : "اختاري المحافظة عشان نحسب الشحن والإجمالي.";
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      toast.error("راجع البيانات المظللة وحاول مرة أخرى.");
+      toast.error("راجعي البيانات المظللة وحاولي مرة أخرى.");
       return;
     }
 
@@ -383,7 +386,7 @@ const CheckoutPage = () => {
       }
       toast.error(
         error?.response?.data?.error ??
-          "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى."
+          "حدث خطأ أثناء تأكيد الطلب. حاولي مرة أخرى."
       );
       setSubmitting(false);
     }
@@ -424,22 +427,22 @@ const CheckoutPage = () => {
             <p className="text-lg font-bold">سلتك فارغة.</p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 rounded-full bg-[#2FA37C] px-8 font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
             >
-              <Link href="/shop">كمّل تسوق</Link>
+              <Link href="/shop">كمّلي تسوق</Link>
             </Button>
           </div>
         ) : (
           <form
             onSubmit={onSubmit}
             noValidate
-            className="mt-8 grid items-start gap-10 lg:grid-cols-12"
+            className="mt-6 grid items-start gap-5 pb-36 lg:mt-8 lg:grid-cols-12 lg:gap-10 lg:pb-0"
           >
-            <section className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-7">
+            <section className="order-2 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-1 lg:col-span-7">
               <h2 className="text-xl font-extrabold">بيانات التوصيل</h2>
               {prefilled ? (
                 <p className="mt-2 text-sm font-bold text-brand">
-                  بياناتك المحفوظة جاهزة — راجعها وعدّل أي حاجة قبل التأكيد.
+                  بياناتك المحفوظة جاهزة — راجعيها وعدّلي أي حاجة قبل التأكيد.
                 </p>
               ) : null}
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -485,17 +488,6 @@ const CheckoutPage = () => {
                   ) : null}
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-2 text-sm font-semibold text-neutral-700 sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={recoveryConsent}
-                    onChange={(e) => setRecoveryConsent(e.target.checked)}
-                    className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF4D00]"
-                  />
-                  لو ما كملتش الطلب، ابعتولي تذكير واتساب واحد بلينك
-                  سلة الشراء عشان أكملها.
-                </label>
-
                 <div className="flex flex-col gap-2">
                   <label htmlFor="checkoutGovernorate" className="font-bold">
                     المحافظة
@@ -514,7 +506,7 @@ const CheckoutPage = () => {
                     }}
                     aria-invalid={!!fieldErrors.governorate}
                   >
-                    <option value="">اختر المحافظة</option>
+                    <option value="">اختاري المحافظة</option>
                     {(ratesLoaded
                       ? enabledRates.map((rate) => rate.governorate)
                       : GOVERNORATES
@@ -576,49 +568,32 @@ const CheckoutPage = () => {
                 </div>
               </div>
 
-              <h2 className="mt-8 text-xl font-extrabold">طريقة الدفع</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-center gap-3 border-2 border-ink bg-paper p-4 font-extrabold shadow-hard">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="cod"
-                    checked
-                    readOnly
-                    className="h-5 w-5 accent-[#FF4D00]"
-                  />
-                  <Banknote className="h-6 w-6 text-brand" />
-                  الدفع عند الاستلام
-                </label>
-                <label
-                  aria-disabled="true"
-                  className="flex cursor-not-allowed items-center gap-3 border-2 border-ink/25 bg-neutral-100 p-4 font-extrabold text-neutral-400"
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="online"
-                    disabled
-                    className="h-5 w-5"
-                  />
-                  <CreditCard className="h-6 w-6" />
-                  دفع أونلاين
-                  <span className="ms-auto bg-neutral-300 px-2 py-0.5 text-xs font-black text-neutral-600">
-                    قريبًا
-                  </span>
-                </label>
+              <div className="mt-7 flex items-center gap-3 rounded-3xl bg-[#E3F2E9] p-4 ring-1 ring-[#BFE3D2]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#2FA37C]"><Banknote size={22} /></span>
+                <div>
+                  <p className="font-extrabold text-[#173F35]">الدفع عند الاستلام</p>
+                  <p className="text-sm font-semibold text-neutral-600">هتدفعي كاش لما طلبك يوصلك، وهنتصل بيكي للتأكيد قبل الشحن.</p>
+                </div>
               </div>
+              <label className="mt-5 flex cursor-pointer items-start gap-2 text-sm font-semibold text-neutral-600">
+                <input type="checkbox" checked={recoveryConsent} onChange={(e) => setRecoveryConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#2FA37C]" />
+                لو ما كمّلتش الطلب، ابعتولي تذكير واتساب واحد بلينك السلة عشان أكمّلها.
+              </label>
             </section>
 
-            <aside className="border-2 border-ink bg-white p-5 shadow-hard sm:p-7 lg:col-span-5">
-              <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
+            <aside className="order-1 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-2 lg:col-span-5">
+              <button type="button" onClick={() => setSummaryOpen((v) => !v)} aria-expanded={summaryOpen} className="flex w-full items-center justify-between gap-3 text-start lg:pointer-events-none">
+                <span className="text-lg font-extrabold">ملخص الطلب <span className="text-sm font-bold text-neutral-500">({items.length} {items.length === 1 ? "قطعة" : "قطع"})</span></span>
+                <span className="flex items-center gap-2 font-extrabold text-[#1F7A5C]">{shippingReady ? formatPrice(grandTotal) : formatPrice(subtotal)}<ChevronDown size={18} className={`transition lg:hidden ${summaryOpen ? "rotate-180" : ""}`} /></span>
+              </button>
+              <div className={`${summaryOpen ? "block" : "hidden"} lg:block`}>
               <ul className="mt-5 space-y-4">
                 {items.map((item, index) => (
                   <li
                     key={`${item.id}-${item.color ?? ""}-${item.size ?? ""}-${index}`}
-                    className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3"
+                    className="flex items-start justify-between gap-4 border-b border-[#E3F2E9] pb-3"
                   >
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden border-2 border-ink bg-[#E3F2E9]">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden border border-[#BFE3D2] bg-[#E3F2E9]">
                       {resolveImageUrl(
                         imageUrlForColor(item, item.color)
                       ) ? (
@@ -669,13 +644,13 @@ const CheckoutPage = () => {
                 ))}
               </ul>
 
-              <div className="mt-5 border-t border-ink/10 pt-4">
-                <label htmlFor="couponCode" className="font-bold">
-                  كود الخصم{" "}
-                  <span className="text-neutral-500">(اختياري)</span>
-                </label>
+              <div className="mt-5 border-t border-[#E3F2E9] pt-4">
+                {!couponOpen && !appliedCoupon ? (
+                  <button type="button" onClick={() => setCouponOpen(true)} className="flex min-h-11 items-center gap-2 font-extrabold text-[#1F7A5C]"><TicketPercent size={19} />عندك كود خصم؟</button>
+                ) : (<>
+                <label htmlFor="couponCode" className="font-bold">كود الخصم</label>
                 {appliedCoupon ? (
-                  <div className="mt-2 flex items-center justify-between gap-3 border-2 border-green-700 bg-green-50 px-3 py-2.5 font-extrabold text-green-800">
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-green-50 ring-1 ring-green-200 px-3 py-2.5 font-extrabold text-green-800">
                     <span dir="ltr">{appliedCoupon.code}</span>
                     <span>خصم {formatPrice(discountAmount)}</span>
                     <button
@@ -704,7 +679,7 @@ const CheckoutPage = () => {
                       type="button"
                       disabled={applyingCoupon || !couponInput.trim()}
                       onClick={() => applyCoupon(couponInput)}
-                      className="h-12 shrink-0 border-2 border-ink bg-ink px-5 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-50"
+                      className="h-12 shrink-0 rounded-full bg-[#2FA37C] px-5 font-extrabold text-white hover:bg-[#278A6A] disabled:opacity-50"
                     >
                       {applyingCoupon ? "جاري التحقق…" : "تطبيق"}
                     </button>
@@ -715,10 +690,14 @@ const CheckoutPage = () => {
                     {couponError}
                   </p>
                 ) : null}
+                </>)}
               </div>
 
               {/* Kids theme: gift-ready wrap + card message. */}
-              <div className="mt-5 border-2 border-ink bg-paper p-4 shadow-hard">
+              <div className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 ring-1 ring-[#F3DFB8]">
+                {!giftOpen && !giftWrap ? (
+                  <button type="button" onClick={() => setGiftOpen(true)} className="flex min-h-11 items-center gap-2 font-extrabold text-[#8A6414]"><Gift size={19} />دي هدية؟ ضيفي تغليف وكارت</button>
+                ) : (<>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 font-extrabold">
                   <input
                     type="checkbox"
@@ -743,10 +722,11 @@ const CheckoutPage = () => {
                       value={giftMessage}
                       onChange={(e) => setGiftMessage(e.target.value)}
                       placeholder="اكتبي رسالة قصيرة توصل مع الهدية…"
-                      className="mt-1 w-full border-2 border-ink bg-white px-3 py-2 font-semibold"
+                      className="mt-1 w-full bg-white ring-1 ring-[#DDEEE5] px-3 py-2 font-semibold"
                     />
                   </div>
                 )}
+                </>)}
               </div>
 
               <div className="mt-5 space-y-3">
@@ -792,7 +772,7 @@ const CheckoutPage = () => {
                     {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
                   </p>
                 ) : null}
-                <div className="flex items-center justify-between border-t-2 border-ink pt-4 text-lg font-extrabold">
+                <div className="flex items-center justify-between border-t border-[#DDEEE5] pt-4 text-lg font-extrabold">
                   <span>الإجمالي عند الاستلام</span>
                   {shippingReady ? (
                     <span className="text-brand">
@@ -800,7 +780,7 @@ const CheckoutPage = () => {
                     </span>
                   ) : (
                     <span className="text-sm font-bold text-neutral-500">
-                      اختر المحافظة لحساب الإجمالي
+                      اختاري المحافظة لحساب الإجمالي
                     </span>
                   )}
                 </div>
@@ -809,35 +789,47 @@ const CheckoutPage = () => {
               <Button
                 type="submit"
                 disabled={submitting || !shippingReady}
-                className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-ink font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+                className="mt-6 hidden h-14 w-full rounded-full bg-[#2FA37C] text-base font-extrabold text-white shadow-sm hover:bg-[#278A6A] disabled:opacity-60 lg:flex"
               >
                 {submitting
                     ? "جاري تأكيد الطلب…"
                     : !ratesLoaded
                     ? "جاري حساب الشحن…"
                     : !shippingReady
-                      ? "اختر المحافظة الأول"
+                      ? "اختاري المحافظة الأول"
                       : "تأكيد الطلب"}
               </Button>
               <p className="mt-3 text-center text-sm font-semibold text-neutral-500">
-                بالضغط على تأكيد الطلب هنتصل بيك لتأكيد الطلب قبل الشحن،
-                وبكده أنت موافق على{" "}
+                بالضغط على تأكيد الطلب هنتصل بيكي لتأكيد الطلب قبل الشحن،
+                وبكده أنتِ موافقة على{" "}
                 <Link
                   href="/terms"
-                  className="font-extrabold text-ink underline decoration-brand decoration-2 underline-offset-4"
+                  className="font-extrabold text-[#1F7A5C] underline decoration-[#BFE3D2] decoration-2 underline-offset-4"
                 >
                   الشروط والأحكام
                 </Link>{" "}
                 و
                 <Link
                   href="/privacy"
-                  className="font-extrabold text-ink underline decoration-brand decoration-2 underline-offset-4"
+                  className="font-extrabold text-[#1F7A5C] underline decoration-[#BFE3D2] decoration-2 underline-offset-4"
                 >
                   سياسة الخصوصية
                 </Link>
                 .
               </p>
+              </div>
             </aside>
+            <div className="fixed inset-x-0 bottom-14 z-40 border-t border-[#DDEEE5] bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur lg:hidden">
+              <div className="mx-auto flex max-w-xl items-center gap-3">
+                <div className="shrink-0">
+                  <p className="text-[11px] font-bold text-neutral-500">الإجمالي عند الاستلام</p>
+                  <p className="font-extrabold leading-tight text-[#1F7A5C]">{shippingReady ? formatPrice(grandTotal) : "اختاري المحافظة"}</p>
+                </div>
+                <Button type="submit" disabled={submitting || !shippingReady} className="h-12 flex-1 rounded-full bg-[#2FA37C] text-sm font-extrabold text-white shadow-sm hover:bg-[#278A6A] disabled:opacity-60">
+                  {submitting ? "جاري تأكيد الطلب…" : !ratesLoaded ? "جاري حساب الشحن…" : !shippingReady ? "اختاري المحافظة الأول" : "تأكيد الطلب"}
+                </Button>
+              </div>
+            </div>
           </form>
         )}
       </div>

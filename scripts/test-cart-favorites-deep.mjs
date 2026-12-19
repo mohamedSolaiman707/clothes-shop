@@ -25,5 +25,5 @@ check("favorites orphan prune safe",api.includes("FAVORITES_ORPHAN_PRUNE"));
 check("favorites upsert fallback",api.includes("FAVORITES_UPSERT_FALLBACK"));
 check("no raw favorites error logs",!api.includes('console.error("[FAVORITES'));
 check("error digest log",src("app/error.tsx").includes("STOREFRONT_ERROR")&&src("app/error.tsx").includes("error?.digest"));
-check("summary shipping guard",src("app/(routes)/cart/_components/summary.tsx").includes("data?.rates"));
+check("summary shipping guard",src("app/(routes)/cart/_components/summary.tsx").includes("data?.freeShippingThreshold"));
 console.log(`cart-favorites-deep: ${p}/${p+f}`);if(f)process.exit(1);

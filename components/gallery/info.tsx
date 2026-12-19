@@ -8,8 +8,11 @@ import {
   RefreshCcw,
   PersonStanding,
   Ruler,
+  Check,
+  X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Product } from "@/types";
 import { Button } from "../ui/button";
@@ -166,18 +169,20 @@ const StickyBar = ({
   price,
   disabled,
   onClick,
+  onBuyNow,
   visible = true,
   label = "أضف إلى السلة",
 }: {
   price: number;
   disabled: boolean;
   onClick: () => void;
+  onBuyNow?: () => void;
   visible?: boolean;
   label?: string;
 }) => (
   <div
     aria-hidden={!visible}
-    className={`fixed bottom-0 inset-x-0 z-40 lg:hidden bg-paper border-t-2 border-ink px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 transition-[transform,visibility] duration-300 ${
+    className={`fixed bottom-14 inset-x-0 z-40 lg:hidden bg-[#FFFBF2] border-t border-[#BFE3D2] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 transition-[transform,visibility] duration-300 ${
       visible
         ? "visible translate-y-0"
         : "invisible translate-y-full pointer-events-none"
@@ -189,11 +194,18 @@ const StickyBar = ({
     <Button
       disabled={disabled}
       onClick={onClick}
-      className="flex-1 h-12 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
+      className="h-11 flex-1 rounded-full bg-white font-extrabold text-sm text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:opacity-100"
     >
       {label}
-      {!disabled && <ShoppingCart size={20} className="ms-2" />}
     </Button>
+    {onBuyNow && !disabled ? (
+      <Button
+        onClick={onBuyNow}
+        className="h-11 flex-1 rounded-full bg-[#2FA37C] font-extrabold text-sm text-white shadow-sm hover:bg-[#278A6A]"
+      >
+        اشتري الآن
+      </Button>
+    ) : null}
   </div>
 );
 
@@ -248,7 +260,9 @@ const Info: React.FC<InfoProps> = ({
   shippingCoverageLabel = "شحن داخل مصر",
 }) => {
   const cart = useCart();
+  const router = useRouter();
   const copy = useThemeCopy();
+  const [addedSheet, setAddedSheet] = useState<null | { title: string; size?: string; color?: string; quantity: number; lineTotal: number; cartTotal: number }>(null);
 
   // ---------- Phase 1: variant-aware state ----------
   const variants = data.variants ?? [];
@@ -518,21 +532,50 @@ const Info: React.FC<InfoProps> = ({
   const variantMaxQty = selectedVariant ? selectedVariant.stock : 1;
   const variantQty = Math.min(quantity, Math.max(1, variantMaxQty));
 
-  const onAddVariantToCart = () => {
+  const openAddedSheet = (payload: { size?: string; color?: string; quantity: number; unitPrice: number }) => {
+    const cartTotal = useCart.getState().items.reduce((sum, item) => sum + Number(item.totalPrice ?? 0), 0);
+    setAddedSheet({ title: data.title, ...payload, lineTotal: payload.unitPrice * payload.quantity, cartTotal });
+  };
+  const addedSheetNode = addedSheet ? (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#173F35]/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="تمت الإضافة إلى السلة">
+      <div className="w-full max-w-md rounded-t-[28px] bg-[#FFFBF2] p-5 shadow-2xl sm:rounded-[28px]">
+        <div className="flex items-start justify-between gap-3">
+          <p className="flex items-center gap-2 text-lg font-extrabold text-[#173F35]"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E3F2E9] text-[#2FA37C]"><Check size={20} /></span>تمت الإضافة إلى سلتك</p>
+          <button type="button" onClick={() => setAddedSheet(null)} aria-label="إغلاق" className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-[#BFE3D2]"><X size={18} /></button>
+        </div>
+        <div className="mt-4 rounded-3xl bg-white p-4 ring-1 ring-[#DDEEE5]">
+          <p className="font-extrabold">{addedSheet.title}</p>
+          <p className="mt-1 text-sm font-semibold text-neutral-500">{[addedSheet.color && addedSheet.color !== "Default" ? addedSheet.color : null, addedSheet.size ? `مقاس ${addedSheet.size}` : null, `الكمية ${addedSheet.quantity}`].filter(Boolean).join(" / ")}</p>
+          <div className="mt-3 flex items-center justify-between border-t border-[#E3F2E9] pt-3 font-extrabold"><span>إجمالي السلة</span><span className="text-[#1F7A5C]">{formatPrice(addedSheet.cartTotal)}</span></div>
+          <p className="mt-1 text-xs font-semibold text-neutral-500">الشحن بيتحسب حسب المحافظة عند إتمام الطلب.</p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Button onClick={() => router.push("/checkout")} className="h-12 rounded-full bg-[#2FA37C] font-extrabold text-white hover:bg-[#278A6A]">إتمام الطلب</Button>
+          <Button onClick={() => setAddedSheet(null)} className="h-12 rounded-full bg-white font-extrabold text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]">كمّلي تسوق</Button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const onAddVariantToCart = (mode: "add" | "buy" = "add") => {
     if (!selectedVariant || selectedVariant.stock <= 0) return;
     const unitPrice = effectivePrice(data, selectedVariant);
+    const sizeName = sizeNameFor(selectedVariant.sizeId, selectedVariant.size?.name);
     cart.addItem(
       {
         ...data,
         price: unitPrice,
         finalPrice: undefined,
-        size: sizeNameFor(selectedVariant.sizeId, selectedVariant.size?.name),
+        size: sizeName,
         color: selectedVariant.color,
         variantId: selectedVariant.id,
         stock: selectedVariant.stock,
       },
-      variantQty
+      variantQty,
+      { showToast: false }
     );
+    if (mode === "buy") router.push("/checkout");
+    else openAddedSheet({ size: sizeName, color: selectedVariant.color, quantity: variantQty, unitPrice });
   };
 
   // ---------- Legacy (pre-Phase 1) products: sizes only, no variants ----------
@@ -554,12 +597,10 @@ const Info: React.FC<InfoProps> = ({
     return availableSizes.some((size: any) => size.sizeId === sizeId);
   };
 
-  const onAddToCart = () => {
-    const productWithSize = {
-      ...data,
-      size: size,
-    };
-    cart.addItem(productWithSize, legacyQty);
+  const onAddToCart = (mode: "add" | "buy" = "add") => {
+    cart.addItem({ ...data, size }, legacyQty, { showToast: false });
+    if (mode === "buy") router.push("/checkout");
+    else openAddedSheet({ size, quantity: legacyQty, unitPrice: Number(data.finalPrice ?? data.price ?? 0) });
   };
 
   // Honest price display (lib/variants): headline = min in-stock
@@ -665,10 +706,16 @@ const Info: React.FC<InfoProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
-              className="h-12 px-8 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper"
+              className="h-12 rounded-full bg-white px-6 font-extrabold text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]"
             >
               أضف إلى السلة
-              <ShoppingCart size={20} className="ms-2" />
+              <ShoppingCart size={19} className="ms-2" />
+            </Button>
+            <Button
+              onClick={() => (size ? onAddToCart("buy") : nudgeSizeSelector())}
+              className="h-12 rounded-full bg-[#2FA37C] px-6 font-extrabold text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
+            >
+              اشتري الآن
             </Button>
             {/* Wishlist phase: save for later, beside the CTA. */}
             <FavoriteButton productId={data.id} variant="page" product={data} />
@@ -687,8 +734,10 @@ const Info: React.FC<InfoProps> = ({
           price={legacyUnitPrice}
           disabled={false}
           onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
+          onBuyNow={() => (size ? onAddToCart("buy") : nudgeSizeSelector())}
           visible={!ctaInView}
         />
+        {addedSheetNode}
         {sizeGuideModal}
       </div>
     );
@@ -705,10 +754,10 @@ const Info: React.FC<InfoProps> = ({
   const allOutOfStock = variants.every((v) => v.stock <= 0);
   const ctaOutOfStock =
     allOutOfStock || (!!selectedVariant && selectedVariant.stock <= 0);
-  const onCtaClick = () => {
+  const onCtaClick = (mode: "add" | "buy" = "add") => {
     if (ctaOutOfStock) return;
     if (!selectedVariant) nudgeSizeSelector();
-    else onAddVariantToCart();
+    else onAddVariantToCart(mode);
   };
 
   return (
@@ -862,12 +911,20 @@ const Info: React.FC<InfoProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <Button
             disabled={ctaOutOfStock}
-            onClick={onCtaClick}
-            className="h-12 px-8 bg-brand text-white font-extrabold text-[15px] border-2 border-ink rounded-none shadow-hard hover:bg-ink hover:text-paper disabled:bg-neutral-300 disabled:text-neutral-500 disabled:shadow-none disabled:opacity-100"
+            onClick={() => onCtaClick()}
+            className="h-12 rounded-full bg-white px-6 font-extrabold text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:opacity-100"
           >
             {ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
-            {!ctaOutOfStock && <ShoppingCart size={20} className="ms-2" />}
+            {!ctaOutOfStock && <ShoppingCart size={19} className="ms-2" />}
           </Button>
+          {!ctaOutOfStock ? (
+            <Button
+              onClick={() => onCtaClick("buy")}
+              className="h-12 rounded-full bg-[#2FA37C] px-6 font-extrabold text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
+            >
+              اشتري الآن
+            </Button>
+          ) : null}
           {/* Wishlist phase: save for later, beside the CTA. */}
           <FavoriteButton productId={data.id} variant="page" product={data} />
         </div>
@@ -890,9 +947,11 @@ const Info: React.FC<InfoProps> = ({
         price={stickyPrice}
         disabled={ctaOutOfStock}
         label={ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
-        onClick={onCtaClick}
+        onClick={() => onCtaClick()}
+        onBuyNow={() => onCtaClick("buy")}
         visible={!ctaInView}
       />
+      {addedSheetNode}
       {sizeGuideModal}
     </div>
   );

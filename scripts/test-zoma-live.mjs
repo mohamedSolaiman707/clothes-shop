@@ -33,7 +33,7 @@ const checkoutPage = src("app/(routes)/checkout/page.tsx");
 check("checkout posts real order COD", checkoutPage.includes('axios.post("/api/checkout"') && checkoutPage.includes('paymentMethod: "cod"'));
 check("gift wrap submitted", checkoutPage.includes("giftWrap,") && checkoutPage.includes("giftMessage: giftWrap ? giftMessage.trim()"));
 check("submit enabled when shipping ready", checkoutPage.includes("disabled={submitting || !shippingReady}") && checkoutPage.includes('"تأكيد الطلب"'));
-check("online payment honest soon + disabled", checkoutPage.includes("دفع أونلاين") && checkoutPage.includes("قريبًا") && checkoutPage.includes("disabled"));
+check("COD only, no fake online option (concept A)", checkoutPage.includes("الدفع عند الاستلام") && !checkoutPage.includes("دفع أونلاين"));
 check("unpriced governorate Arabic guard UI", checkoutPage.includes("UNPRICED_GOVERNORATE_MESSAGE") && src("lib/hardening.ts").includes("الشحن للمحافظة دي مش متسعّر حاليًا"));
 
 const checkoutApi = src("app/api/checkout/route.ts");

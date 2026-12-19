@@ -3,47 +3,27 @@
 import useCart from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import { formatDeliveryEstimate } from "@/lib/shipping";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FreeShippingProgress from "@/components/free-shipping-progress";
-import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
+import { Banknote, Truck } from "lucide-react";
 
-type ShippingRateItem = {
-  governorate: string;
-  price: number;
-  enabled?: boolean;
-  deliveryEstimate?: string;
-};
-
-// Checkout COD phase: the cart no longer calls any payment endpoint and
-// never bounces guests to sign-in. «إتمام الطلب» validates the governorate
-// inline, persists it with the cart, and carries it into /checkout where
-// the order is placed (guest or signed-in) with cash on delivery. Prices
-// shown here are display-only — the server recomputes everything.
+// Concept A: the cart is only items + subtotal + free-shipping progress.
+// Governorate is asked once, in checkout delivery details; shipping is
+// calculated there. Display totals only — server recomputes at submit.
 const Summary = () => {
   const router = useRouter();
   const items = useCart((state) => state.items);
-  const selectedGovernorate = useCart((state) => state.governorate);
-  const setGovernorate = useCart((state) => state.setGovernorate);
-
-  const [rates, setRates] = useState<ShippingRateItem[]>([]);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(0);
-  const [governorateError, setGovernorateError] = useState("");
 
   useEffect(() => {
-    const fetchShipping = async () => {
-      try {
-        const { data } = await axios.get("/api/shipping");
-        setRates(Array.isArray(data?.rates) ? data.rates.filter((r: ShippingRateItem) => r && typeof r.governorate === "string" && Number.isFinite(Number(r.price))) : []);
-        setFreeShippingThreshold(Number(data?.freeShippingThreshold) || 0);
-      } catch (error) {
-        console.error("Error getting shipping rates", error);
-      }
-    };
-
-    fetchShipping();
+    axios
+      .get("/api/shipping")
+      .then(({ data }) =>
+        setFreeShippingThreshold(Number(data?.freeShippingThreshold) || 0)
+      )
+      .catch((error) => console.error("Error getting shipping rates", error));
   }, []);
 
   const safeItems = Array.isArray(items) ? items.filter(Boolean) : [];
@@ -55,128 +35,73 @@ const Summary = () => {
     const value = Number.isFinite(line) && line >= 0 ? line : fallback;
     return total + (Number.isFinite(value) && value > 0 ? value : 0);
   }, 0);
-
-  const enabledRates = rates.filter((rate) => rate.enabled !== false);
-  const selectedRate = enabledRates.find(
-    (rate) => rate.governorate === selectedGovernorate
-  );
-  // A governorate saved in the cart may have been disabled since.
-  const selectedDisabled =
-    !!selectedGovernorate &&
-    rates.some(
-      (rate) =>
-        rate.governorate === selectedGovernorate && rate.enabled === false
-    );
   const isFreeShipping =
     freeShippingThreshold > 0 && totalPrice >= freeShippingThreshold;
-  const shippingPrice = !selectedRate
-    ? 0
-    : isFreeShipping
-    ? 0
-    : selectedRate.price;
-  const grandTotal = totalPrice + shippingPrice;
-
-  const onCheckout = () => {
-    if (selectedDisabled) {
-      setGovernorateError(DISABLED_GOVERNORATE_MESSAGE);
-      document
-        .getElementById("governorate")
-        ?.focus({ preventScroll: false });
-      return;
-    }
-    if (!selectedGovernorate) {
-      setGovernorateError("اختر محافظة الشحن الأول عشان نكمل الطلب.");
-      document
-        .getElementById("governorate")
-        ?.focus({ preventScroll: false });
-      return;
-    }
-    setGovernorateError("");
-    router.push("/checkout");
-  };
 
   return (
-    <div className="mt-16 bg-white border-2 border-ink shadow-hard px-4 py-6 sm:p-6 lg:col-span-5 lg:mt-0 lg:p-8">
-      <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
-      <div className="mt-6 space-y-4">
-        <div className="flex flex-col gap-y-2 border-t-2 border-ink/10 pt-4">
-          <label htmlFor="governorate" className="text-base font-bold">
-            محافظة الشحن
-          </label>
-          <select
-            id="governorate"
-            name="governorate"
-            aria-invalid={!!governorateError}
-            className={`flex h-11 w-full border-2 bg-white px-3 py-2 text-sm font-bold ${
-              governorateError ? "border-red-600" : "border-ink"
-            }`}
-            value={selectedGovernorate}
-            onChange={(e) => {
-              setGovernorate(e.target.value);
-              if (e.target.value) setGovernorateError("");
-            }}
-          >
-            <option value="">اختر المحافظة</option>
-            {enabledRates.map((rate) => (
-              <option key={rate.governorate} value={rate.governorate}>
-                {rate.governorate}
-              </option>
-            ))}
-          </select>
-          {governorateError ? (
-            <p role="alert" className="text-sm font-bold text-red-600">
-              {governorateError}
-            </p>
-          ) : selectedDisabled ? (
-            <p role="alert" className="text-sm font-bold text-red-600">
-              {DISABLED_GOVERNORATE_MESSAGE}
-            </p>
-          ) : selectedRate?.deliveryEstimate ? (
-            <p className="text-sm font-semibold text-neutral-500">
-              {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="text-base font-bold">المجموع الفرعي</div>
-          <p className="text-lg font-extrabold">
-            {formatPrice(totalPrice)}
+    <>
+      <div className="mt-8 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-6 lg:col-span-5 lg:mt-0 lg:p-7">
+        <h2 className="text-lg font-extrabold">ملخص الطلب</h2>
+        <div className="mt-5 space-y-4">
+          <FreeShippingProgress
+            threshold={freeShippingThreshold}
+            subtotal={totalPrice}
+          />
+          <div className="flex items-center justify-between">
+            <span className="font-bold">المجموع الفرعي</span>
+            <span className="text-lg font-extrabold">
+              {formatPrice(totalPrice)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 font-bold">
+              <Truck size={18} className="text-[#2FA37C]" aria-hidden />
+              الشحن
+            </span>
+            <span className="text-sm font-bold text-neutral-500">
+              {isFreeShipping
+                ? "شحن مجاني 🎉"
+                : "بيتحسب حسب المحافظة عند إتمام الطلب"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t border-[#E3F2E9] pt-4">
+            <span className="font-extrabold">الإجمالي قبل الشحن</span>
+            <span className="text-xl font-extrabold text-[#1F7A5C]">
+              {formatPrice(totalPrice)}
+            </span>
+          </div>
+          <p className="flex items-center gap-2 rounded-2xl bg-[#E3F2E9] px-3 py-2.5 text-sm font-bold text-[#1F7A5C]">
+            <Banknote size={18} aria-hidden />
+            الدفع عند الاستلام — من غير حساب ومن غير دفع أونلاين.
           </p>
         </div>
-        <div className="flex items-center justify-between">
-          <div className="text-base font-bold">الشحن</div>
-          {!selectedRate ? (
-            <p className="text-sm text-gray-500">اختر المحافظة لعرض رسوم الشحن</p>
-          ) : isFreeShipping ? (
-            <p className="text-lg font-extrabold text-green-700">شحن مجاني</p>
-          ) : (
-            <p className="text-lg font-extrabold">
-              {formatPrice(shippingPrice)}
-            </p>
-          )}
-        </div>
-        <FreeShippingProgress
-          threshold={freeShippingThreshold}
-          subtotal={totalPrice}
-        />
-        <div className="flex items-center justify-between border-t-2 border-ink pt-4">
-          <div className="text-base font-extrabold">الإجمالي</div>
-          <p className="text-xl font-extrabold text-brand-dark">
-            {formatPrice(grandTotal)}
-          </p>
-        </div>
-        <p className="text-sm font-semibold text-neutral-500">
-          الدفع عند الاستلام — الإجمالي النهائي بيتأكد وقت تأكيد الطلب.
-          تغليف الهدية وكارت الإهداء متاحين عند إتمام الطلب.
-        </p>
+        <Button
+          onClick={() => router.push("/checkout")}
+          className="mt-6 hidden h-12 w-full rounded-full bg-[#2FA37C] text-base font-extrabold text-white shadow-sm hover:bg-[#278A6A] lg:flex"
+        >
+          إتمام الطلب
+        </Button>
       </div>
-      <Button
-        onClick={onCheckout}
-        className="w-full mt-6 h-12 bg-ink text-paper font-extrabold text-base border-2 border-ink rounded-none shadow-hard hover:bg-brand hover:text-white"
-      >
-        إتمام الطلب
-      </Button>
-    </div>
+      {/* Mobile sticky checkout bar, above the bottom navigation. */}
+      <div className="fixed inset-x-0 bottom-14 z-40 border-t border-[#DDEEE5] bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="shrink-0">
+            <p className="text-[11px] font-bold text-neutral-500">
+              قبل الشحن
+            </p>
+            <p className="font-extrabold leading-tight text-[#1F7A5C]">
+              {formatPrice(totalPrice)}
+            </p>
+          </div>
+          <Button
+            onClick={() => router.push("/checkout")}
+            className="h-12 flex-1 rounded-full bg-[#2FA37C] text-base font-extrabold text-white shadow-sm hover:bg-[#278A6A]"
+          >
+            إتمام الطلب
+          </Button>
+        </div>
+      </div>
+    </>
   );
 };
 

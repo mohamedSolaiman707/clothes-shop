@@ -32,7 +32,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
   };
 
   return (
-    <li className="flex py-6 border-b-2 border-ink/15">
+    <li className="flex py-6 border-b border-[#DDEEE5]">
       <div className="relative h-24 w-24 overflow-hidden rounded-3xl sm:h-48 sm:w-48 border border-[#BFE3D2] bg-white shrink-0">
         {image ? (
           <Image
