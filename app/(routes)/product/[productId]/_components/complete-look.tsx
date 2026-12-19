@@ -5,7 +5,7 @@
 // The shopper sees the hero piece WITH 2–3 complementary pieces as one
 // pictured outfit, each with its own size (fit-engine recommended
 // when a profile is saved) and an include/exclude checkbox, a live
-// combined total, and one «إضافة اللوك كله للسلة» button — the Zara /
+// combined total, and one «إضافة الكل للسلة» button — the Zara /
 // Amazon pattern, honestly: suggestions are manual owner picks when
 // set, otherwise conservative auto complements ranked by real sales
 // (lib/complete-look), scarcity text only from real stock, no fake
@@ -269,11 +269,19 @@ const CompleteLook = ({
     }
   };
 
+  // Kids theme: same curated-set engine, mother-first naming.
+  // Newborn pieces form «حزمة المولود»; older kids «كمّل الطقم».
+  const lookLabel =
+    hero.ageMaxMonths != null && hero.ageMaxMonths <= 6
+      ? "حزمة المولود"
+      : hero.ageMinMonths != null || hero.ageMaxMonths != null
+        ? "كمّل الطقم"
+        : "كمّل اللوك";
   return (
-    <section aria-label="كمّل اللوك" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+    <section aria-label={lookLabel} className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
       <div>
         <h2 className="font-extrabold text-[22px] lg:text-3xl">
-          كمّل اللوك
+          {lookLabel}
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
         </h2>
         <p className="mt-2 text-sm font-bold text-neutral-600">
@@ -328,7 +336,7 @@ const CompleteLook = ({
           disabled={includedCount === 0}
           className="flex h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-6 text-base font-extrabold text-white shadow-hard transition hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50"
         >
-          إضافة اللوك كله للسلة
+          إضافة الكل للسلة
           <ShoppingCart size={19} aria-hidden />
         </button>
       </div>

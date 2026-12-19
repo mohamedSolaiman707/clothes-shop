@@ -296,6 +296,7 @@ export default function FitFinderCard({
             submitLabel="حساب المقاس"
             showSaveToggle
             showKidsTab={isKids}
+            defaultMode={isKids ? "kids" : undefined}
             onFormChange={markStale}
             onSubmit={handleSubmit}
           />

@@ -4,6 +4,7 @@ import { compareByBestSelling } from "@/lib/best-selling";
 import { smartSearch } from "@/lib/smart-search";
 import { partitionSoldOutLast } from "@/lib/hardening";
 import { priceDisplay } from "@/lib/variants";
+import { agePresetById, productMatchesAgePreset } from "@/lib/kids-theme";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -61,6 +62,17 @@ const filteredData = (params: any, data: Product[]) => {
 
   // Top-rated phase: «4 نجوم فأعلى» (?rating=4) — real average ≥ 4
   // with ≥1 approved review; unrated products are excluded.
+  // Kids theme: ?age=<preset> — overlap with the product age range
+  // in months. Products without age data never match (no guessing).
+  if (params.age) {
+    const preset = agePresetById(String(params.age));
+    if (preset) {
+      result = result.filter((product: Product) =>
+        productMatchesAgePreset(product, preset)
+      );
+    }
+  }
+
   if (params.rating) {
     const minAverage = Number(params.rating);
     if (Number.isFinite(minAverage) && minAverage > 0) {

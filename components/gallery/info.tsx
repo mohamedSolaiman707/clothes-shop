@@ -31,6 +31,7 @@ import {
 } from "@/lib/variants";
 import { compareSizeNames } from "@/lib/sizes";
 import { isKidsProduct } from "@/lib/fit-engine";
+import { ageRangeLabel } from "@/lib/kids-theme";
 import { formatPrice } from "@/lib/format";
 import { formatDeliveryEstimate } from "@/lib/shipping";
 import { colorHex } from "@/lib/color-map";
@@ -445,6 +446,13 @@ const Info: React.FC<InfoProps> = ({
     }
   };
 
+  const ageLabel = ageRangeLabel(data);
+  const ageBadge = ageLabel ? (
+    <p className="mt-2 inline-flex items-center rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-[#1F7A5C]">
+      العمر: {ageLabel}
+    </p>
+  ) : null;
+
   const fitCard = (
     <FitFinderCard
       garment={{
@@ -459,7 +467,7 @@ const Info: React.FC<InfoProps> = ({
       }}
       fitCounts={fitCounts}
       onRecommend={onFitRecommend}
-      isKids={isKidsProduct(data)}
+      isKids={isKidsProduct(data) || data.ageMinMonths != null || data.ageMaxMonths != null}
       onClearRecommendation={() => setRecommendedSize("")}
     />
   );
@@ -582,6 +590,7 @@ const Info: React.FC<InfoProps> = ({
         <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
           {data.title}
         </h1>
+        {ageBadge}
         {priceBlock}
         {modelInfoLine}
         {fitCard}
@@ -686,6 +695,7 @@ const Info: React.FC<InfoProps> = ({
       <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
         {data.title}
       </h1>
+      {ageBadge}
       {selectedVariant ? (
         // Selected size: its real price. Compare-at ONLY when the
         // base price is genuinely higher — a variant priced above

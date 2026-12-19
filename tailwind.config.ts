@@ -68,9 +68,11 @@ module.exports = {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        hard: "4px 4px 0 0 #0A0A0A",
-        "hard-lg": "8px 8px 0 0 #0A0A0A",
-        "hard-brand": "4px 4px 0 0 #FF4D00",
+        // Kids theme: shadows read CSS vars so [data-theme="kids"]
+        // softens every hard offset shadow storefront-wide at once.
+        hard: "var(--shadow-hard)",
+        "hard-lg": "var(--shadow-hard-lg)",
+        "hard-brand": "var(--shadow-hard-brand)",
       },
       keyframes: {
         "accordion-down": {

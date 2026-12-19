@@ -31,7 +31,15 @@ import {
 import {
   getExchangeDaysServer,
   getShippingCoverageServer,
+  getStoreThemeServer,
 } from "@/lib/store-settings-server";
+import {
+  KidsGiftSection,
+  KidsHeroPromise,
+  KidsNewbornBundle,
+  KidsTrustStrip,
+} from "@/components/home/kids-home-sections";
+import { productMatchesAgePreset, agePresetById } from "@/lib/kids-theme";
 import {
   compareByRating,
   isTopRatedEligible,
@@ -86,6 +94,7 @@ const HomePage = async () => {
     bestSellerIds,
     exchangeDays,
     shippingCoverage,
+    storeTheme,
   ] = await Promise.all([
     getCategoriesServer(),
     getAllProductsServer(),
@@ -93,7 +102,15 @@ const HomePage = async () => {
     getBestSellerProductIds(8),
     getExchangeDaysServer(),
     getShippingCoverageServer(),
+    getStoreThemeServer(),
   ]);
+  const isKidsTheme = storeTheme === "kids";
+  const newbornPreset = agePresetById("newborn");
+  const newbornProducts = newbornPreset
+    ? partitionSoldOutLast(
+        products.filter((p) => productMatchesAgePreset(p, newbornPreset))
+      ).slice(0, 8)
+    : [];
   const slides: BillboardSlide[] = billboardRows.map((row) => ({
     id: row.id,
     label: row.billboard,
@@ -204,7 +221,12 @@ const HomePage = async () => {
           info from lib/brand.ts, no invented ratings). */}
       <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
-      {slides.length > 0 ? (
+      {isKidsTheme ? (
+        <>
+          <KidsHeroPromise />
+          <KidsTrustStrip exchangeDays={exchangeDays} />
+        </>
+      ) : slides.length > 0 ? (
         <HeroSlider slides={slides} />
       ) : (
         <div className={sectionClass}>
@@ -262,6 +284,8 @@ const HomePage = async () => {
         </section>
       )}
 
+      {isKidsTheme && <KidsNewbornBundle products={newbornProducts} />}
+
       {/* Smart package 2: «على ذوقك» — renders only with real
           on-device taste signal; cold start leaves homepage as-is. */}
       <ForYouSection products={products} excludeProductIds={Array.from(newArrivalIds)} />
@@ -275,17 +299,20 @@ const HomePage = async () => {
         </section>
       )}
 
-      <Reveal>
-        <EditorialBanner imageSrc={editorialImage} />
-      </Reveal>
-
-      <BrandMarquee />
+      {!isKidsTheme && (
+        <>
+          <Reveal>
+            <EditorialBanner imageSrc={editorialImage} />
+          </Reveal>
+          <BrandMarquee />
+        </>
+      )}
 
       {picks.length > 0 && (
         <section className={sectionPadClass}>
           <Reveal>
             <TitleHeader
-              title={hasRealBestSellers ? "الأكثر مبيعًا" : "مختارات زيّ"}
+              title={hasRealBestSellers ? "الأكثر مبيعًا" : isKidsTheme ? "مختارات حضن الأم" : "مختارات زيّ"}
               url={
                 hasRealBestSellers ? "/shop?sort=best-selling" : "/featured"
               }
@@ -309,15 +336,19 @@ const HomePage = async () => {
         </section>
       )}
 
-      <WhyZayy
-        exchangeDays={exchangeDays}
-        shippingCoverageLabel={shippingCoverage.label}
-        maxDiscountPercent={maxCatalogDiscountPercent(products)}
-      />
-
-      <LookbookStrip items={lookbookItems} />
-
-      <UpdatesCta />
+      {isKidsTheme ? (
+        <KidsGiftSection />
+      ) : (
+        <>
+          <WhyZayy
+            exchangeDays={exchangeDays}
+            shippingCoverageLabel={shippingCoverage.label}
+            maxDiscountPercent={maxCatalogDiscountPercent(products)}
+          />
+          <LookbookStrip items={lookbookItems} />
+          <UpdatesCta />
+        </>
+      )}
 
       <Footer />
     </>

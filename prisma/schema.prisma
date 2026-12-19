@@ -105,6 +105,12 @@ model Product {
   // the admin list still shows it (badge + restore). Null/absent
   // (pre-phase rows) = live — MongoDB null equality matches absent.
   archivedAt          DateTime?
+  // Kids theme «حضن الأم» (additive/optional): age range in months the
+  // piece fits, set from one preset select in admin (lib/kids-theme
+  // AGE_PRESETS) or optional import columns. Null/absent = unknown age
+  // (pre-phase + adult products) — age chips never guess.
+  ageMinMonths        Int?
+  ageMaxMonths        Int?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of
@@ -374,6 +380,14 @@ model Order {
   // cancellation) — guards the restore so it runs exactly once,
   // mirroring stockRestored.
   couponUsageRestored Boolean @default(false)
+  // Kids theme «حضن الأم» (additive): gift wrap chosen at checkout.
+  // giftWrapFee is the server-computed snapshot from the admin
+  // gift_wrap_fee setting at purchase time (browser fee never trusted);
+  // giftMessage is the card text (capped server-side). Legacy orders
+  // read as no wrap / 0 / null.
+  giftWrap            Boolean @default(false)
+  giftWrapFee         Float   @default(0)
+  giftMessage         String?
   // Reviews phase (additive back-relation).
   reviews    Review[]
   // Fit Engine phase (additive back-relation): size-exchange requests

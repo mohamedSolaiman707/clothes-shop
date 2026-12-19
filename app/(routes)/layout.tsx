@@ -8,6 +8,7 @@ import { getFreeShippingThresholdServer } from "@/lib/server-data";
 import {
   getExchangeDaysServer,
   getShippingCoverageServer,
+  getStoreThemeServer,
 } from "@/lib/store-settings-server";
 
 // SEO + speed phase: the storefront shell reads the admin's
@@ -19,18 +20,24 @@ import {
 export const dynamic = "force-dynamic";
 
 const layout = async ({ children }: { children: React.ReactNode }) => {
-  const [freeShippingThreshold, exchangeDays, shippingCoverage] =
+  const [freeShippingThreshold, exchangeDays, shippingCoverage, storeTheme] =
     await Promise.all([
       getFreeShippingThresholdServer(),
       getExchangeDaysServer(),
       getShippingCoverageServer(),
+      getStoreThemeServer(),
     ]);
   return (
     <>
       {/* min-h-screen (not h-full): the paper background must grow with
           the content — h-full capped it at viewport height and anything
           below the fold sat on the white body background (visible seam). */}
-      <div className="min-h-screen w-full bg-paper text-ink">
+      {/* Kids theme: data-theme re-skins every design token (see
+          globals.css); street is the default and stays unchanged. */}
+      <div
+        data-theme={storeTheme}
+        className="min-h-screen w-full bg-paper text-ink"
+      >
         {/* Hardening Group C a11y: skip link for keyboard/screen-reader
             users — invisible until focused. */}
         <a

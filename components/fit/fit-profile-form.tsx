@@ -75,6 +75,9 @@ export interface FitProfileFormProps {
    *  profile page passes true so a parent can still save/edit a
    *  kids profile there. */
   showKidsTab?: boolean;
+  /** Kids theme: open on this tab for a NEW profile (saved profile
+   *  mode still wins). Kids products pass "kids". */
+  defaultMode?: FitProfileMode;
   /** Fired on any field change / invalid submit so the parent can
    *  clear a now-stale recommendation instead of leaving it up. */
   onFormChange?: () => void;
@@ -89,6 +92,7 @@ export interface FitProfileFormProps {
 export default function FitProfileForm({
   initial,
   showKidsTab = false,
+  defaultMode,
   onFormChange,
   sizeOptions = [],
   submitLabel = "حساب المقاس",
@@ -98,7 +102,10 @@ export default function FitProfileForm({
   const [mode, setMode] = useState<FitProfileMode>(
     initial?.mode === "kids" && !showKidsTab
       ? "height_weight"
-      : initial?.mode ?? "height_weight"
+      : initial?.mode ??
+          (defaultMode === "kids" && !showKidsTab
+            ? "height_weight"
+            : defaultMode ?? "height_weight")
   );
   const visibleModes = MODES.filter(
     (item) => item.key !== "kids" || showKidsTab

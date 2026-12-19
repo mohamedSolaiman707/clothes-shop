@@ -62,3 +62,47 @@ export async function getAiModelPanelEnabledServer(): Promise<boolean> {
     return false;
   }
 }
+
+import {
+  GIFT_WRAP_FEE_KEY,
+  STORE_THEME_KEY,
+  parseGiftWrapFee,
+  parseStoreTheme,
+  type StoreTheme,
+} from "@/lib/kids-theme";
+
+/**
+ * Kids theme «حضن الأم»: store identity (StoreSetting "store_theme",
+ * default "street"). Any read failure = street, so the live ZAYY
+ * storefront never flips identity by accident.
+ */
+export const getStoreThemeServer = cache(
+  async function getStoreThemeServer(): Promise<StoreTheme> {
+    try {
+      const setting = await db.storeSetting.findUnique({
+        where: { key: STORE_THEME_KEY },
+      });
+      return parseStoreTheme(setting?.value);
+    } catch {
+      return "street";
+    }
+  }
+);
+
+/**
+ * Gift wrap fee in EGP (StoreSetting "gift_wrap_fee", default 0 =
+ * free wrap). Read server-side at checkout — the browser never
+ * supplies the fee.
+ */
+export const getGiftWrapFeeServer = cache(
+  async function getGiftWrapFeeServer(): Promise<number> {
+    try {
+      const setting = await db.storeSetting.findUnique({
+        where: { key: GIFT_WRAP_FEE_KEY },
+      });
+      return parseGiftWrapFee(setting?.value);
+    } catch {
+      return 0;
+    }
+  }
+);

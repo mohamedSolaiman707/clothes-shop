@@ -6,6 +6,7 @@ import { getAllProductsServer } from "@/lib/server-data";
 import { smartSearch, removeConceptFromQuery } from "@/lib/smart-search";
 import { realCategorySuggestions } from "@/lib/hardening";
 import Link from "next/link";
+import { AGE_PRESETS, agePresetById } from "@/lib/kids-theme";
 
 // SEO + speed phase: direct Prisma read, always fresh.
 export const dynamic = "force-dynamic";
@@ -58,6 +59,39 @@ const ShopPage = async (props: {
             ? `عرض ${formatProductCount(products.length)} عن "${searchParams.q}"`
             : formatProductCount(products.length)}
         </p>
+      </div>
+
+      {/* Kids theme: age-first chips (?age=preset). Active chip
+          clears back to all ages; other filters are preserved. */}
+      <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="التسوق حسب العمر">
+        <span className="text-sm font-extrabold text-neutral-500">حسب العمر:</span>
+        {AGE_PRESETS.map((preset) => {
+          const active = searchParams.age === preset.id;
+          const params = new URLSearchParams();
+          for (const [key, value] of Object.entries(searchParams)) {
+            if (key !== "age" && typeof value === "string") params.set(key, value);
+          }
+          if (!active) params.set("age", preset.id);
+          const qs = params.toString();
+          return (
+            <Link
+              key={preset.id}
+              href={qs ? `/shop?${qs}` : "/shop"}
+              aria-pressed={active}
+              className={`flex min-h-11 items-center border-2 border-ink px-3 py-1.5 text-sm font-extrabold shadow-hard transition ${
+                active ? "bg-brand text-white" : "bg-white hover:bg-paper"
+              }`}
+            >
+              {preset.label}
+              {active ? " ✕" : ""}
+            </Link>
+          );
+        })}
+        {agePresetById(searchParams.age) && products.length === 0 && (
+          <span className="text-sm font-bold text-neutral-500">
+            لسه مفيش قطع مسجلة للعمر ده
+          </span>
+        )}
       </div>
 
       {query && intentChips.length > 0 && (

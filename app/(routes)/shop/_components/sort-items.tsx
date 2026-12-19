@@ -41,7 +41,8 @@ const SortItemsInner = () => {
       ratingActive ||
       searchParams.get("price") ||
       searchParams.get("size") ||
-      searchParams.get("q")
+      searchParams.get("q") ||
+      searchParams.get("age")
   );
   const [selectedSort, setSelectedSort] = useState<string>(sortParam);
 

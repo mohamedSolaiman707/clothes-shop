@@ -130,6 +130,9 @@ export interface Product {
   /** Hardening: non-null = archived (hidden from storefront, admin
    *  list shows it with a restore action). Absent/null = live. */
   archivedAt?: string | null;
+  /** Kids theme: age range in months (null/absent = unknown age). */
+  ageMinMonths?: number | null;
+  ageMaxMonths?: number | null;
   /** Fit-simple: brand weight calibration, attached by product-detail
    *  reads only (null/absent = admin has not calibrated yet). */
   fitCalibration?: import("@/lib/fit-engine").BrandCalibrationEntry[] | null;

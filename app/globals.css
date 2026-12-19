@@ -9,6 +9,9 @@
     --paper: #F4F1EC;
     --brand: #FF4D00;
     --brand-dark: #B23A00;
+    --shadow-hard: 4px 4px 0 0 #0A0A0A;
+    --shadow-hard-lg: 8px 8px 0 0 #0A0A0A;
+    --shadow-hard-brand: 4px 4px 0 0 #FF4D00;
 
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
@@ -83,6 +86,53 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+
+/* Kids theme «حضن الأم» (StoreSetting store_theme=kids): the whole
+   storefront re-skins from the design tokens — cream paper, mint
+   primary, deep-teal ink (never harsh black), pastel accents, large
+   radius, soft shadows. Street theme is the :root default above, so
+   live ZAYY is pixel-identical until the admin switches identity. */
+[data-theme="kids"] {
+  --ink: #274156;
+  --paper: #FFF8EE;
+  --brand: #2FA37C;
+  --brand-dark: #1F7A5C;
+  --shadow-hard: 0 6px 18px rgba(39, 65, 86, 0.10);
+  --shadow-hard-lg: 0 12px 28px rgba(39, 65, 86, 0.14);
+  --shadow-hard-brand: 0 8px 20px rgba(47, 163, 124, 0.28);
+  --radius: 1.25rem;
+  --background: 36 100% 97%;
+  --foreground: 205 39% 24%;
+  --card: 0 0% 100%;
+  --card-foreground: 205 39% 24%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 205 39% 24%;
+  --primary: 160 55% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 36 80% 92%;
+  --secondary-foreground: 205 39% 24%;
+  --muted: 36 70% 94%;
+  --muted-foreground: 205 25% 42%;
+  --accent: 340 80% 94%;
+  --accent-foreground: 205 39% 24%;
+  --border: 36 45% 86%;
+  --input: 36 45% 86%;
+  --ring: 160 55% 42%;
+}
+/* Rounded, friendly surfaces: cards/buttons/inputs that the street
+   theme keeps square get the kids radius without touching markup. */
+[data-theme="kids"] :where(button, a, input, select, textarea) {
+  border-radius: 999px;
+}
+[data-theme="kids"] :where(img) {
+  border-radius: 1rem;
+}
+/* Lighter Cairo weights: street black-weight display type reads
+   shouty for mothers; kids caps at extrabold. */
+[data-theme="kids"] .font-black {
+  font-weight: 800;
 }
 
 /* Homepage-wow phase: scroll-reveal (components/reveal.tsx).
