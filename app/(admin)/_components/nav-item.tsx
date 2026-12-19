@@ -6,7 +6,7 @@ import CategoryIcon from "@mui/icons-material/Category";
 import GradingIcon from "@mui/icons-material/Grading";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ArtTrackIcon from "@mui/icons-material/ArtTrack";
 import GroupIcon from "@mui/icons-material/Group";
 import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
@@ -129,6 +129,15 @@ const routes = [
 const NavItem = () => {
   const router = useRouter();
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  // Sidebar scroll fix: keep the active item visible inside the
+  // independently scrolling panel (e.g. landing directly on
+  // /admin/settings, whose link sits at the very bottom).
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
   // Admin analytics phase: needs-attention badge on the dashboard
   // link (pending-old + shipped-old + low-stock + featured-out).
   const [alertCount, setAlertCount] = useState(0);
@@ -208,7 +217,11 @@ const NavItem = () => {
   };
 
   return (
-    <nav aria-label="أقسام لوحة التحكم" className="flex flex-col flex-start">
+    <nav
+      ref={navRef}
+      aria-label="أقسام لوحة التحكم"
+      className="flex flex-col flex-start"
+    >
       {routeGroups.map((group) => (
         <div key={group.title} className="mb-2">
           <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-neutral-400">

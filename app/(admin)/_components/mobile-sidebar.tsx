@@ -62,7 +62,11 @@ const MobileSidebarInner = ({
         <SheetContent
           side="right"
           className={cn(
-            "p-2 pt-10 bg-neutral-800 text-white",
+            // Flex column + hidden overflow so the child panel
+            // (admin Sidebar / storefront drawer) gets a bounded
+            // height and scrolls internally instead of overflowing
+            // the sheet bottom.
+            "flex flex-col overflow-hidden p-2 pt-10 bg-neutral-800 text-white",
             contentClassName
           )}
         >
