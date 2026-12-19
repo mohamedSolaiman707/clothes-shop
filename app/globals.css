@@ -124,8 +124,14 @@
 }
 /* Rounded, friendly surfaces: cards/buttons/inputs that the street
    theme keeps square get the kids radius without touching markup. */
-:is([data-theme="kids"], [data-theme="zoma"]) :where(button, a:not(.zoma-category-card), input, select, textarea) {
+:is([data-theme="kids"], [data-theme="zoma"]) :where(button, a:not(.zoma-category-card):not(.zoma-logo-link), input, select, textarea) {
   border-radius: 999px;
+}
+/* Logo link must never become a pill/clip box: the Z, rainbow and
+   stars sit near the SVG edges and were cut in the live header. */
+[data-theme="zoma"] a.zoma-logo-link {
+  border-radius: 0;
+  overflow: visible;
 }
 :is([data-theme="kids"], [data-theme="zoma"]) :where(img) {
   border-radius: 1rem;

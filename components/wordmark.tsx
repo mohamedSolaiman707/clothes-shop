@@ -23,7 +23,11 @@ const Wordmark = ({
         className={className}
         variant={light ? "full" : "compact"}
         dark={light}
-        logoClassName={light ? "h-24 w-auto md:h-28" : "h-12 w-auto md:h-14"}
+        logoClassName={
+          light
+            ? "h-24 w-auto max-w-full md:h-28"
+            : "h-12 w-auto max-w-[180px] md:h-14 md:max-w-[210px]"
+        }
       />
     );
   }

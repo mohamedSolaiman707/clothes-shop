@@ -107,10 +107,10 @@ export function ZomaLogo({
   const full = variant === "full";
   return (
     <svg
-      viewBox={full ? "0 0 380 192" : "0 0 380 144"}
+      viewBox={full ? "-28 -22 436 236" : "-28 -22 436 188"}
       role="img"
       aria-label="ZOMA — New Baby..New Life"
-      className={cn("h-12 w-auto shrink-0", className)}
+      className={cn("h-12 w-auto max-w-full shrink-0 overflow-visible", className)}
     >
       {/* rainbow arc behind the monster */}
       <g fill="none" strokeLinecap="round">
@@ -221,7 +221,10 @@ export function ZomaWordmark({
     <Link
       href="/"
       aria-label="ZOMA — New Baby..New Life"
-      className={cn("inline-flex items-center transition hover:opacity-85", className)}
+      className={cn(
+        "zoma-logo-link inline-flex max-w-full items-center overflow-visible px-1 transition hover:opacity-85",
+        className
+      )}
     >
       <ZomaLogo variant={variant} dark={dark} className={logoClassName} />
     </Link>

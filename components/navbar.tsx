@@ -39,8 +39,8 @@ const NavBar = async () => {
           {/* Mobile brand: compact Z mark + wordmark (desktop uses the
               Wordmark + nav block below, unchanged). */}
           {storeTheme === "zoma" ? (
-            <span className="shrink-0 md:hidden">
-<ZomaWordmark logoClassName="h-11 w-auto" />
+            <span className="shrink-0 overflow-visible px-1 md:hidden">
+              <ZomaWordmark logoClassName="h-11 w-auto max-w-[46vw]" />
             </span>
           ) : (
           <Link
