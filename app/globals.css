@@ -289,3 +289,17 @@
     animation: none;
   }
 }
+
+/* ZOMA mobile scale: phones get a denser type/control rhythm than
+   desktop (Mo: the storefront felt oversized on mobile). Scoped to
+   <768px and the ZOMA theme only — desktop is pixel-identical.
+   Touch targets stay >=44px; form fields stay 48px where set. */
+@media (max-width: 767px) {
+  [data-theme="zoma"] {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  [data-theme="zoma"] :where(input, select, textarea) {
+    font-size: 14px;
+  }
+}

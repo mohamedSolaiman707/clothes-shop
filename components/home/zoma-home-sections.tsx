@@ -109,12 +109,12 @@ export function ZomaCategoryEntries() {
   return (
     <section
       aria-labelledby="zoma-categories-title"
-      className="mx-auto max-w-6xl px-4 pt-8 lg:pt-12"
+      className="mx-auto max-w-6xl px-4 pt-6 lg:pt-12"
     >
       <div className="flex items-end justify-between gap-4">
         <h2
           id="zoma-categories-title"
-          className="text-xl font-extrabold lg:text-2xl"
+          className="text-lg font-extrabold lg:text-2xl"
         >
           تسوّقي حسب احتياجك
           <span className="mt-1.5 block h-1.5 w-12 rounded-full bg-brand lg:mt-2 lg:w-16" />
@@ -127,7 +127,7 @@ export function ZomaCategoryEntries() {
         </Link>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:mt-5 lg:gap-4 lg:grid-cols-4 lg:gap-4">
         {entries.map((entry, i) => {
           const photo = CATEGORY_PHOTOS[i % CATEGORY_PHOTOS.length];
           return (
@@ -137,7 +137,7 @@ export function ZomaCategoryEntries() {
               aria-label={`${entry.label} — ${entry.hint}`}
               className="zoma-category-card group block overflow-hidden rounded-[18px] bg-white shadow-hard transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
             >
-              <span className="relative block h-28 overflow-hidden bg-[#F7EFE6] sm:h-36 lg:h-40">
+              <span className="relative block h-24 overflow-hidden bg-[#F7EFE6] sm:h-36 lg:h-40">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
@@ -147,7 +147,7 @@ export function ZomaCategoryEntries() {
                   className="object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                 />
               </span>
-              <span className="flex items-start justify-between gap-2 p-3">
+              <span className="flex items-start justify-between gap-2 p-2.5 lg:p-3">
                 <span className="min-w-0">
                   <span className="block text-sm font-extrabold leading-snug text-[#23404D] sm:text-base">
                     {entry.label}
@@ -179,12 +179,12 @@ export function ZomaTrustStrip() {
     { icon: Gift, label: "تغليف هدية وكارت إهداء" },
   ];
   return (
-    <section className="mx-auto max-w-7xl px-4 py-6">
+    <section className="mx-auto max-w-7xl px-4 py-4 lg:py-6">
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map(({ icon: Icon, label }) => (
           <li
             key={label}
-            className="flex items-center gap-2 rounded-3xl bg-white px-4 py-3 font-extrabold shadow-hard"
+            className="flex items-center gap-2 rounded-3xl bg-white px-3 py-2.5 font-extrabold lg:px-4 lg:py-3 shadow-hard"
           >
             <Icon size={20} className="shrink-0 text-brand-dark" aria-hidden />
             <span className="text-sm sm:text-base">{label}</span>
@@ -197,10 +197,10 @@ export function ZomaTrustStrip() {
 
 export function ZomaBranchSection() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-12">
-      <div className="flex flex-col items-center gap-3 rounded-[2rem] bg-white px-5 py-8 text-center shadow-hard sm:px-8">
-        <ZomaMascot className="h-14 w-14" />
-        <h2 className="text-xl font-extrabold lg:text-2xl">
+    <section className="mx-auto max-w-7xl px-4 py-6 lg:py-12">
+      <div className="flex flex-col items-center gap-2.5 rounded-[1.5rem] bg-white px-4 py-6 sm:rounded-[2rem] sm:px-8 lg:gap-3 lg:py-8 text-center shadow-hard sm:px-8">
+        <ZomaMascot className="h-11 w-11 lg:h-14 lg:w-14" />
+        <h2 className="text-lg font-extrabold lg:text-2xl">
           زورينا في الفرع
         </h2>
         <p className="flex max-w-xl items-start justify-center gap-2 font-semibold leading-relaxed text-neutral-600">

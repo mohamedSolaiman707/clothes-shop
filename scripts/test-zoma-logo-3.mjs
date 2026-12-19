@@ -16,8 +16,8 @@ check("stars hearts", brand.includes("function Star") && brand.includes("functio
 check("tagline full only", brand.includes("{full && (") && brand.includes("New Baby"));
 check("compact padded viewbox no Z clip", brand.includes('-28 -22 436 188'));
 check("header compact readable", wordmark.includes('variant={light ? "full" : "compact"}') && wordmark.includes("md:h-14"));
-check("navbar 76px", navbar.includes("h-[76px]"));
-check("mobile compact logo", navbar.includes('h-11 w-auto max-w-[46vw]'));
+check("navbar 60 mobile 76 desktop", navbar.includes("h-[60px]") && navbar.includes("md:h-[76px]"));
+check("mobile compact logo", navbar.includes('h-9 w-auto max-w-[40vw]'));
 check("footer full dark logo", wordmark.includes("dark={light}") && footer.includes("<Wordmark light"));
 check("hero full logo", hero.includes('<ZomaLogo variant="full"'));
 check("favicon monster exists", existsSync(new URL("../app/icon.svg", import.meta.url)));

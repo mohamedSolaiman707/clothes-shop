@@ -42,7 +42,7 @@ const FeaturedPage = async (props: {
       <div className="flex flex-col gap-y-8 mt-2">
         {/* Quick-fixes phase: page heading + live result count. */}
         <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-          <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+          <h1 className="text-[24px] font-extrabold lg:text-[32px]">
             المميزة
             <span className="mt-2 block h-1.5 w-16 bg-brand" />
           </h1>

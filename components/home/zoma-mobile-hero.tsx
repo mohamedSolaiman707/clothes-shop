@@ -27,7 +27,7 @@ export default function ZomaMobileHero() {
 
   return (
     <section className="md:hidden" aria-label="متجر ZOMA للأطفال والبيبي">
-      <div className="relative h-[29rem] overflow-hidden bg-[#23404D]">
+      <div className="relative h-[25rem] overflow-hidden bg-[#23404D]">
         <Image
           src="/images/hero/mother-baby.jpg"
           alt="أم بتحضن طفلها حديث الولادة"
@@ -40,11 +40,11 @@ export default function ZomaMobileHero() {
           aria-hidden
           className="absolute inset-0 bg-gradient-to-t from-[#173F35]/95 via-[#173F35]/45 to-transparent"
         />
-        <div className="absolute inset-x-0 bottom-0 p-5 pb-12 text-white">
+        <div className="absolute inset-x-0 bottom-0 p-4 pb-10 text-white">
           <p className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold backdrop-blur">
             من حديثي الولادة لحد 3 سنين
           </p>
-          <h1 className="mt-3 max-w-[19rem] text-[1.75rem] font-extrabold leading-[1.25]">
+          <h1 className="mt-3 max-w-[19rem] text-[30px] font-extrabold leading-[1.25]">
             {ZOMA_HERO_HEADLINE}
           </h1>
           <p className="mt-2 max-w-[20rem] text-sm font-semibold leading-relaxed text-white/90">
@@ -52,12 +52,12 @@ export default function ZomaMobileHero() {
           </p>
           <Link
             href="/shop"
-            className="mt-4 flex min-h-12 w-fit items-center gap-2 rounded-full bg-brand px-7 py-3 font-extrabold text-white shadow-hard-brand transition active:scale-[0.98]"
+            className="mt-3 flex min-h-11 w-fit items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-extrabold text-white shadow-hard-brand transition active:scale-[0.98]"
           >
             تسوقي الآن
             <span aria-hidden>←</span>
           </Link>
-          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-extrabold text-white/95">
+          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs font-extrabold text-white/95">
             <li className="flex items-center gap-1">
               <ShieldCheck size={15} aria-hidden /> الدفع عند الاستلام
             </li>
@@ -89,7 +89,7 @@ export default function ZomaMobileHero() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحثي عن لبس، عربية، هدية…"
-            className="min-h-12 w-full rounded-full border border-[#DCE8E1] bg-white py-3 pe-12 ps-5 font-bold shadow-lg outline-none placeholder:text-neutral-400 focus:border-brand"
+            className="min-h-11 w-full rounded-full border border-[#DCE8E1] bg-white py-2.5 pe-12 ps-4 text-sm font-bold shadow-lg outline-none placeholder:text-neutral-400 focus:border-brand"
           />
           <button
             type="submit"
@@ -100,8 +100,8 @@ export default function ZomaMobileHero() {
           </button>
         </form>
 
-        <div className="mt-5 flex items-end justify-between">
-          <h2 className="text-lg font-extrabold">تسوّقي حسب العمر</h2>
+        <div className="mt-4 flex items-end justify-between">
+          <h2 className="text-base font-extrabold">تسوّقي حسب العمر</h2>
           <Link href="/shop" className="text-sm font-extrabold text-brand-dark">
             عرض الكل
           </Link>
@@ -111,16 +111,16 @@ export default function ZomaMobileHero() {
             <Link
               key={chip.id}
               href={`/shop?age=${chip.id}`}
-              className="w-[4.75rem] shrink-0 snap-start text-center"
+              className="w-16 shrink-0 snap-start text-center"
               aria-label={`تسوّقي عمر ${chip.label}`}
             >
-              <span className="relative mx-auto block h-[4.75rem] w-[4.75rem] overflow-hidden rounded-full border-2 border-white shadow-hard">
+              <span className="relative mx-auto block h-16 w-16 overflow-hidden rounded-full border-2 border-white shadow-hard">
                 <Image
                   src={AGE_PHOTOS[i % AGE_PHOTOS.length].src}
                   alt={AGE_PHOTOS[i % AGE_PHOTOS.length].alt}
                   fill
                   loading="lazy"
-                  sizes="76px"
+                  sizes="64px"
                   className="object-cover"
                 />
               </span>
@@ -136,7 +136,7 @@ export default function ZomaMobileHero() {
           aria-expanded={sizeOpen}
           aria-controls="zoma-mobile-size-helper"
           onClick={() => setSizeOpen((v) => !v)}
-          className="mt-4 flex min-h-12 w-full items-center justify-between rounded-2xl bg-[#E3F2E9] px-4 py-3 text-start font-extrabold text-brand-dark shadow-hard"
+          className="mt-3 flex min-h-11 w-full items-center justify-between rounded-2xl bg-[#E3F2E9] px-3.5 py-2.5 text-sm text-start font-extrabold text-brand-dark shadow-hard"
         >
           <span className="flex items-center gap-2">
             <Ruler size={19} aria-hidden />

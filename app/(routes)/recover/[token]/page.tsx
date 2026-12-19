@@ -161,7 +161,7 @@ const RecoverPage = () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           سلتك محفوظة
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -340,14 +340,14 @@ const RecoverPage = () => {
             {anyPurchasable ? (
               <Button
                 onClick={restoreAndCheckout}
-                className="mt-6 h-14 w-full border-2 border-ink bg-brand text-base font-extrabold text-white shadow-hard hover:bg-ink"
+                className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-brand font-extrabold text-white shadow-hard hover:bg-ink"
               >
                 كمّل الطلب — الدفع عند الاستلام
               </Button>
             ) : (
               <Button
                 asChild
-                className="mt-6 h-14 w-full border-2 border-ink bg-brand text-base font-extrabold text-white shadow-hard hover:bg-ink"
+                className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-brand font-extrabold text-white shadow-hard hover:bg-ink"
               >
                 <Link href="/shop">شوف الجديد في المتجر</Link>
               </Button>

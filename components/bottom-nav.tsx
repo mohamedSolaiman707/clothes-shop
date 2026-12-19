@@ -103,7 +103,7 @@ const BottomNav = () => {
           content (footer included) is never covered. */}
       <div
         aria-hidden
-        className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden"
+        className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden"
       />
       <nav
         aria-label="التنقل الرئيسي"
@@ -119,13 +119,13 @@ const BottomNav = () => {
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
                   className={cn(
-                    "relative flex min-h-16 flex-col items-center justify-center gap-1 py-2 text-[11px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
+                    "relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
                     item.active ? "text-brand" : "text-ink/70"
                   )}
                 >
                   <span className="relative">
                     <Icon
-                      className="h-6 w-6"
+                      className="h-5 w-5"
                       strokeWidth={item.active ? 2.6 : 2.2}
                       aria-hidden
                     />
@@ -169,7 +169,7 @@ export const MobileSearchButton = () => {
       aria-label="ابحث عن منتجات"
       className="flex h-11 w-11 items-center justify-center rounded-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
     >
-      <Search className="h-6 w-6" strokeWidth={2.2} aria-hidden />
+      <Search className="h-5 w-5" strokeWidth={2.2} aria-hidden />
     </button>
   );
 };

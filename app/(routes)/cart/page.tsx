@@ -27,10 +27,10 @@ const CartPage = () => {
   return (
     <div>
       <div className="mx-auto max-w-7xl min-h-screen">
-        <div className="px-4 py-8 sm:px-6 lg:px-8">
-          <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+        <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <h1 className="text-[24px] font-extrabold lg:text-[32px]">
             سلة التسوق
-            <span className="mt-2 block h-1.5 w-16 bg-brand" />
+            <span className="mt-1.5 block h-1 w-12 lg:mt-2 lg:h-1.5 lg:w-16 bg-brand" />
           </h1>
           {cart.sanitizedNotice ? (
             <div
@@ -49,8 +49,8 @@ const CartPage = () => {
             </div>
           ) : null}
           {items.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-40">
-              <ShoppingCartIcon style={{ fontSize: "10rem" }} />
+            <div className="flex flex-col items-center justify-center py-20 sm:py-40">
+              <ShoppingCartIcon className="!text-[5rem] lg:!text-[10rem]" />
               <p className="text-neutral-500">سلة التسوق فارغة.</p>
             </div>
           )}

@@ -28,7 +28,7 @@ check("keyboard focus ring", section.includes("focus-visible:ring-2"));
 check("hover lift", section.includes("hover:-translate-y-1"));
 check("reduced motion respected", section.includes("motion-reduce:transform-none"));
 
-check("photo fixed height not huge aspect", section.includes("h-28") && section.includes("lg:h-40") && !section.includes("aspect-[4/3]"));
+check("photo fixed height not huge aspect", section.includes("h-24") && section.includes("lg:h-40") && !section.includes("aspect-[4/3]"));
 check("white card body", section.includes("bg-white"));
 check("rounded 18", section.includes("rounded-[18px]"));
 check("category card class escapes pill radius", section.includes("zoma-category-card"));

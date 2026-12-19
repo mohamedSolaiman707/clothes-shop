@@ -139,11 +139,11 @@ const FavoritesPage = () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
-          <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+          <h1 className="text-[24px] font-extrabold lg:text-[32px]">
             المفضلة
-            <span className="mt-2 block h-1.5 w-16 bg-brand" />
+            <span className="mt-1.5 block h-1 w-12 lg:mt-2 lg:h-1.5 lg:w-16 bg-brand" />
           </h1>
           {catalog && favorites.length > 0 ? (
             <p className="pb-1 font-bold text-neutral-500">
@@ -159,12 +159,12 @@ const FavoritesPage = () => {
             ))}
           </div>
         ) : loadFailed ? (
-          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#BFE3D2] bg-white px-6 py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
-            <Heart className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">
+          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
+            <Heart className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">
               معرفناش نحمّل المفضلة دلوقتي
             </h2>
-            <p className="max-w-md font-semibold text-neutral-600">
+            <p className="max-w-md text-sm font-semibold leading-relaxed text-neutral-600 sm:text-base">
               حصلت مشكلة في الاتصال. حدّث الصفحة وحاول مرة أخرى — القطع
               اللي حفظتها لسه محفوظة.
             </p>
@@ -176,10 +176,10 @@ const FavoritesPage = () => {
             </Button>
           </div>
         ) : favorites.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#BFE3D2] bg-white px-6 py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
-            <Heart className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">لسه محفظتش أي قطعة</h2>
-            <p className="max-w-md font-semibold text-neutral-600">
+          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
+            <Heart className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">لسه محفظتش أي قطعة</h2>
+            <p className="max-w-md text-sm font-semibold leading-relaxed text-neutral-600 sm:text-base">
               دوس على القلب في أي قطعة تعجبك وهتلاقيها مستنياك هنا لما
               تبقى جاهز تشتري.
             </p>

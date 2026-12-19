@@ -51,7 +51,7 @@ interface Draft {
 }
 
 const chip = (active: boolean) =>
-  `flex min-h-11 shrink-0 items-center justify-center border-2 px-3.5 text-sm font-extrabold transition ${
+  `flex min-h-11 shrink-0 items-center justify-center border-2 px-3 text-[13px] font-extrabold transition ${
     active
       ? "border-brand bg-brand text-white shadow-hard-brand"
       : "border-[#f3d9e2] bg-white text-ink hover:bg-paper"
@@ -217,8 +217,8 @@ function MobileShopControlsInner({
 
   return (
     <div className="md:hidden">
-      {/* Sticky search under the 76px header. */}
-      <div className="sticky top-[76px] z-30 -mx-4 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
+      {/* Sticky search under the 60px mobile header. */}
+      <div className="sticky top-[60px] z-30 -mx-4 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
         <form onSubmit={submitSearch} role="search">
           <label className="relative block">
             <span className="sr-only">ابحثي عن منتج لطفلك</span>
@@ -232,7 +232,7 @@ function MobileShopControlsInner({
               type="search"
               enterKeyHint="search"
               placeholder="ابحثي عن منتج لطفلك…"
-              className="min-h-12 w-full border-2 border-[#bfe3d2] bg-white ps-11 pe-4 text-[15px] font-bold shadow-hard outline-none placeholder:text-neutral-400 focus:border-brand"
+              className="min-h-11 w-full border-2 border-[#bfe3d2] bg-white ps-10 pe-3.5 text-sm font-bold shadow-hard outline-none placeholder:text-neutral-400 focus:border-brand"
             />
           </label>
         </form>
@@ -311,7 +311,7 @@ function MobileShopControlsInner({
           type="button"
           onClick={openSheet}
           aria-haspopup="dialog"
-          className="relative flex min-h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-white px-3.5 text-sm font-extrabold shadow-hard"
+          className="relative flex min-h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-white px-3 text-[13px] font-extrabold shadow-hard"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
           فلترة
@@ -547,14 +547,14 @@ function MobileShopControlsInner({
               <button
                 type="button"
                 onClick={clearDraft}
-                className="min-h-12 shrink-0 border-2 border-ink bg-white px-4 font-extrabold"
+                className="min-h-11 shrink-0 border-2 border-ink bg-white px-4 font-extrabold"
               >
                 مسح الكل
               </button>
               <button
                 type="button"
                 onClick={applyDraft}
-                className="min-h-12 flex-1 bg-brand font-extrabold text-white shadow-hard-brand"
+                className="min-h-11 flex-1 bg-brand font-extrabold text-white shadow-hard-brand"
               >
                 {draftCount > 0
                   ? `عرض النتائج (${draftCount} فلتر)`

@@ -9,7 +9,7 @@ const category=read("app/(routes)/shop/[category]/page.tsx");
 let passed=0; const check=(n,c)=>{assert.ok(c,n);passed+=1;};
 check("concept noted",controls.includes("منتجات أولًا"));
 check("mobile only",controls.includes('className="md:hidden"'));
-check("sticky search 76",controls.includes("sticky top-[76px]")&&controls.includes('role="search"'));
+check("sticky search 60",controls.includes("sticky top-[60px]")&&controls.includes('role="search"'));
 check("search q param",controls.includes('p.set("q", q)')&&controls.includes('p.delete("q")'));
 check("gender segmented",controls.includes("grid-cols-3")&&["الكل","بناتي","ولادي"].every(x=>controls.includes(x)));
 check("gender param",controls.includes('p.set("gender", g.id)'));

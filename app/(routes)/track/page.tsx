@@ -57,7 +57,7 @@ const TrackForm = () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           تتبع طلبك
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>

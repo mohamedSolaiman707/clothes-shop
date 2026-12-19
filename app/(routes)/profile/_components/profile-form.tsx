@@ -144,7 +144,7 @@ const ProfileForm = () => {
     return (
       <div
         aria-label="جاري تحميل بياناتك"
-        className="mt-8 space-y-5 border-2 border-ink bg-white p-5 shadow-hard sm:p-7"
+        className="mt-5 space-y-4 border-2 border-ink bg-white p-4 shadow-hard sm:mt-8 sm:p-7"
       >
         <div className="h-12 animate-pulse bg-neutral-200" />
         <div className="h-12 animate-pulse bg-neutral-200" />
@@ -157,16 +157,16 @@ const ProfileForm = () => {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="mt-8 border-2 border-ink bg-white p-5 shadow-hard sm:p-7"
+      className="mt-5 border-2 border-ink bg-white p-4 shadow-hard sm:mt-8 sm:p-7"
     >
-      <h2 className="text-xl font-extrabold">بيانات التوصيل</h2>
-      <p className="mt-2 font-semibold text-neutral-600">
+      <h2 className="text-lg font-extrabold sm:text-xl">بيانات التوصيل</h2>
+      <p className="mt-1.5 text-sm font-semibold leading-relaxed text-neutral-600 sm:mt-2 sm:text-base">
         {hasSaved
           ? "دي البيانات اللي هتلاقيها جاهزة في صفحة إتمام الطلب. عدّلها هنا في أي وقت."
           : "احفظ بياناتك مرة واحدة وهتلاقيها جاهزة في كل طلب بعد كده."}
       </p>
 
-      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:mt-5 sm:gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label htmlFor="profileName" className="font-bold">
             الاسم بالكامل
@@ -270,7 +270,7 @@ const ProfileForm = () => {
       <Button
         type="submit"
         disabled={saving}
-        className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
+        className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-ink font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
       >
         {saving ? "جاري الحفظ…" : "حفظ البيانات"}
       </Button>

@@ -84,7 +84,7 @@ const SearchPage = async (props: {
       />
       {/* Quick-fixes phase: category heading + live result count. */}
       <div className="mb-3 mt-4 flex flex-wrap items-end gap-x-4 gap-y-1 md:mb-5 md:mt-0">
-        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           {categoryName}
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>

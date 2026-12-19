@@ -98,7 +98,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       className="product-card group self-start cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
     >
       {/* Image — unified 3:4, second image swaps in on hover */}
-      <div className="aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
+      <div className="aspect-[4/5] sm:aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
         {mainImage ? (
           <Image
             src={mainImage}
@@ -172,13 +172,13 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       </div>
 
       {/* Body */}
-      <div className="p-2.5 space-y-1.5 sm:p-3 sm:space-y-2">
+      <div className="p-2 space-y-1 sm:p-3 sm:space-y-2">
         <div>
           <Link
             href={`/product/${data.id}`}
             prefetch
             onClick={(event) => event.stopPropagation()}
-            className="font-bold text-sm leading-snug hover:text-brand-dark hover:underline"
+            className="font-bold text-[15px] leading-snug hover:text-brand-dark hover:underline"
           >
             {data.title}
           </Link>

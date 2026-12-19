@@ -26,19 +26,19 @@ const ProfilePage = async () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+      <div className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           بياناتي
-          <span className="mt-2 block h-1.5 w-16 bg-brand" />
+          <span className="mt-1.5 block h-1 w-12 lg:mt-2 lg:h-1.5 lg:w-16 bg-brand" />
         </h1>
 
         {!userId ? (
-          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
-            <UserRound className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">
+          <div className="mt-6 flex flex-col items-center gap-3 border-2 border-ink bg-white px-5 py-10 sm:mt-10 sm:gap-4 sm:px-6 sm:py-16 text-center shadow-hard">
+            <UserRound className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">
               سجّل دخولك عشان تحفظ بياناتك
             </h2>
-            <p className="max-w-md font-semibold text-neutral-600">
+            <p className="max-w-md text-sm font-semibold leading-relaxed text-neutral-600 sm:text-base">
               بحسابك، بيانات التوصيل بتتحفظ مرة واحدة وتلاقيها جاهزة في كل
               طلب ومن أي جهاز. وكزائر، بياناتك بتتحفظ على جهازك بعد أول طلب.
             </p>

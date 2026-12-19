@@ -394,7 +394,7 @@ const CheckoutPage = () => {
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-[26px] font-extrabold lg:text-[32px]">
+        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           إتمام الطلب
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
@@ -809,7 +809,7 @@ const CheckoutPage = () => {
               <Button
                 type="submit"
                 disabled={submitting || !shippingReady}
-                className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+                className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-ink font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
               >
                 {submitting
                     ? "جاري تأكيد الطلب…"
