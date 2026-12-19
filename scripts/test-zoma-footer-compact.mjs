@@ -1,0 +1,26 @@
+import fs from "fs";
+const read = (p) => fs.readFileSync(p, "utf8");
+const footer = read("components/footer.tsx");
+const wordmark = read("components/wordmark.tsx");
+const preset = read("lib/zoma-preset.ts");
+const brand = read("lib/brand.ts");
+let pass = 0, fail = 0;
+const t = (n, c) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n); };
+
+t("dark teal compact shell", footer.includes('bg-[#0E3A3B]') && footer.includes("py-5") && footer.includes("md:py-8"));
+t("no giant wordmark", !footer.includes("13vw") && !footer.includes("ZomaLetters") && !footer.includes("text-outline"));
+t("small full logo w/ tagline", footer.includes("<Wordmark light") && wordmark.includes('h-[72px]') && wordmark.includes("md:h-20") && !wordmark.includes("h-24"));
+t("mobile two link columns", footer.includes("grid-cols-2") && footer.includes('aria-label="تسوّق"') && footer.includes('aria-label="المساعدة"'));
+t("desktop balanced 4 cols", footer.includes("md:grid-cols-[1.25fr_0.8fr_0.8fr_1.15fr]"));
+t("shop links real routes", ["/", "/shop", "/featured", "/my-orders"].every((h) => footer.includes(`href: "${h}"`)));
+t("help links real routes", ["/track", "/shipping", "/returns", "/contact"].every((h) => footer.includes(`href: "${h}"`)));
+t("legal in copyright row", ["/about", "/privacy", "/terms"].every((h) => footer.includes(`href: "${h}"`)) && footer.includes("legalLinks"));
+t("link tap height 40 mobile", footer.includes("min-h-10 items-center text-sm"));
+t("real whatsapp from preset", footer.includes("ZOMA_WHATSAPP_NUMBER") && footer.includes("ZOMA_PHONE_DISPLAY") && preset.includes('"01014724372"') && preset.includes('"201014724372"'));
+t("tanta branch + hours real", footer.includes("ZOMA_ADDRESS") && footer.includes("ZOMA_HOURS") && preset.includes("طنطا، شارع الأشرف") && preset.includes("9 صباحًا–11 مساءً"));
+t("trust row real only", footer.includes('label: "أسعار واضحة"') && footer.includes("الدفع عند الاستلام") && footer.includes("استبدال مقاس سهل") && footer.includes("grid-cols-3"));
+t("no fake payment/social/claims", !/visa|mastercard|paypal|apple pay|شحن مجاني|توصيل سريع/i.test(footer) && brand.includes('INSTAGRAM_HANDLE: string = ""') && footer.includes("INSTAGRAM_HANDLE ?"));
+t("copyright zoma", footer.includes("© ${new Date().getFullYear()} ZOMA — جميع الحقوق محفوظة"));
+t("client-safe theme context", footer.startsWith('"use client"') && footer.includes("useStoreTheme()"));
+console.log(`zoma-footer-compact: ${pass}/${pass + fail}`);
+process.exit(fail ? 1 : 0);

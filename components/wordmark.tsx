@@ -25,7 +25,8 @@ const Wordmark = ({
         dark={light}
         logoClassName={
           light
-            ? "h-24 w-auto max-w-full md:h-28"
+            ? // Footer (concept 1 compact): full logo + tagline, small.
+              "h-[72px] w-auto max-w-full md:h-20"
             : "h-12 w-auto max-w-[180px] md:h-14 md:max-w-[210px]"
         }
       />

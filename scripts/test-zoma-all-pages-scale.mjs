@@ -53,7 +53,7 @@ check("reviews heading 20", page("components/reviews/product-reviews.tsx").inclu
 check("drawer logo 52 rows 44", page("components/mobile-drawer.tsx").includes('logoClassName="h-[52px]') && !page("components/mobile-drawer.tsx").includes("min-h-12") && !page("components/mobile-drawer.tsx").includes("min-h-10"));
 check("hamburger 44", page("components/storefront-drawer.tsx").includes("h-11 w-11") && page("app/(admin)/_components/mobile-sidebar.tsx").includes("h-11 w-11"));
 check("bottom nav 56 icons20 pastel border", page("components/bottom-nav.tsx").includes("min-h-14") && page("components/bottom-nav.tsx").includes('className="h-5 w-5"') && page("components/bottom-nav.tsx").includes("border-[#BFE3D2]"));
-check("footer links 44 giant 13vw", page("components/footer.tsx").includes("py-2.5 text-sm") && page("components/footer.tsx").includes("text-[13vw]"));
+check("footer compact links no giant", page("components/footer.tsx").includes("min-h-10 items-center text-sm") && !page("components/footer.tsx").includes("text-[13vw]"));
 check("admin shell teal nav 44", page("app/(admin)/_components/Sidebar.tsx").includes("bg-[#23404D]") && page("app/(admin)/_components/nav-item.tsx").includes("min-h-11 w-full text-sm"));
 check("home for-you py-6 title20", page("components/home/for-you-section.tsx").includes("py-6 lg:py-14") && page("components/home/for-you-section.tsx").includes("text-[20px]"));
 console.log(`zoma-all-pages-scale: ${passed}/${passed}`);
