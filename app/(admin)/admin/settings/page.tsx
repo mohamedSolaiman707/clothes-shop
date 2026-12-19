@@ -17,7 +17,7 @@ const settingLinks = [
   {
     href: "#store-theme",
     title: "هوية المتجر",
-    hint: "شبابي أو أطفال «حضن الأم»، ورسوم تغليف الهدية",
+    hint: "شبابي أو أطفال «حضن الأم» أو عرض ZOMA، ورسوم تغليف الهدية",
   },
   {
     href: "#fit-calibration",

@@ -21,6 +21,36 @@ const cairo = Cairo({ subsets: ["arabic", "latin"] });
 // «حضن الأم | ملابس أطفال وبيبي», street keeps the ZAYY street title.
 export async function generateMetadata(): Promise<Metadata> {
   const theme = await getStoreThemeServer();
+  if (theme === "zoma") {
+    return {
+      metadataBase: new URL(getSiteUrl()),
+      title: {
+        default: "ZOMA | New Baby..New Life",
+        template: "%s | ZOMA",
+      },
+      description:
+        "تصور مقترح لمتجر ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
+      applicationName: "ZOMA",
+      openGraph: {
+        title: "ZOMA | New Baby..New Life",
+        description:
+          "تصور مقترح لمتجر ZOMA — نسخة عرض، كل احتياجات البيبي في مكان واحد.",
+        url: "/",
+        siteName: "ZOMA",
+        locale: "ar_EG",
+        type: "website",
+        images: [{ url: "/logo.png", alt: "ZOMA" }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: "ZOMA | New Baby..New Life",
+        description: "تصور مقترح لمتجر ZOMA — نسخة عرض.",
+        images: ["/logo.png"],
+      },
+      robots: { index: false, follow: false },
+      icons: [{ url: "/logo.png", href: "/logo.png" }],
+    };
+  }
   if (theme === "kids") {
     return {
       metadataBase: new URL(getSiteUrl()),

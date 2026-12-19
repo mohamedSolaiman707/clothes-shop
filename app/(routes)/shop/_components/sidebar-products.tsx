@@ -8,6 +8,7 @@ import SizeFilter from "./size-filter";
 import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { isKidsLikeTheme } from "@/lib/kids-theme";
 
 // Sizes actually buyable somewhere in the catalog, in logical
 // wearing order (lib/sizes: letter, then numeric ascending).
@@ -43,7 +44,7 @@ const SidebarProducts = async () => {
         <span className="mt-1.5 block h-1 w-10 bg-brand" />
       </p>
       <SidebarItems category={category} />
-      <SizeFilter sizes={availableSizes(data)} kidsMode={storeTheme === "kids"} />
+      <SizeFilter sizes={availableSizes(data)} kidsMode={isKidsLikeTheme(storeTheme)} />
       <PriceInput data={data} />
     </div>
   );

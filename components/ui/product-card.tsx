@@ -10,7 +10,7 @@ import { DEFAULT_COLOR, priceDisplay } from "@/lib/variants";
 import Link from "next/link";
 import FavoriteButton from "@/components/favorite-button";
 import Stars from "@/components/reviews/stars";
-import { ageRangeLabel, genderLabel } from "@/lib/kids-theme";
+import { ageRangeLabel, genderLabel, isKidsLikeTheme } from "@/lib/kids-theme";
 import { useStoreTheme } from "@/components/store-theme-context";
 
 interface ProductCard {
@@ -20,7 +20,7 @@ interface ProductCard {
 const NEW_BADGE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 const ProductCard: React.FC<ProductCard> = ({ data }) => {
-  const isKidsTheme = useStoreTheme() === "kids";
+  const isKidsTheme = isKidsLikeTheme(useStoreTheme());
   const ageLabel = ageRangeLabel(data);
   const genderText = genderLabel(data.gender);
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";

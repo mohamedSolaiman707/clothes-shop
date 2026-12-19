@@ -6,7 +6,7 @@ import { Product } from "@/types";
 import ProductCard from "@/components/ui/product-card";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/seo";
-import { themeCopy } from "@/lib/kids-theme";
+import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../shop/_components/facet-chips";
 
@@ -51,7 +51,7 @@ const FeaturedPage = async (props: {
           </p>
         </div>
 
-        {storeTheme === "kids" && (
+        {isKidsLikeTheme(storeTheme) && (
           <FacetChips
             basePath="/featured"
             searchParams={searchParams}

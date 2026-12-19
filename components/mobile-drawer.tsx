@@ -12,6 +12,8 @@ import { getCategories } from "@/lib/apiCalls";
 import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Category } from "@/types";
 import NavbarSearch from "./navbar-search";
+import { useStoreTheme } from "./store-theme-context";
+import { ZomaWordmark } from "./zoma-brand";
 import useFavorites from "@/hooks/use-favorites";
 import {
   DISCOVERY_ROUTES,
@@ -73,6 +75,7 @@ const MobileDrawerInner = () => {
   const onClose = useMobileSidebar((state) => state.onClose);
   const { isLoaded, isSignedIn, user } = useUser();
   const favoritesCount = useFavorites((state) => state.ids.length);
+  const storeTheme = useStoreTheme();
 
   const [categories, setCategories] = useState<Category[]>([]);
 
@@ -102,6 +105,11 @@ const MobileDrawerInner = () => {
       {/* Brand header: logo mark + wordmark, own close button (the sheet's
           built-in close is hidden for the storefront via contentClassName). */}
       <div className="flex items-center justify-between border-b border-paper/15 px-4 py-2">
+        {storeTheme === "zoma" ? (
+          <span onClick={onClose}>
+            <ZomaWordmark mascotClassName="h-9 w-9" lettersClassName="text-2xl" />
+          </span>
+        ) : (
         <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
           <Image
             src="/logo.png"
@@ -116,6 +124,7 @@ const MobileDrawerInner = () => {
             <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
           </span>
         </Link>
+        )}
         <button
           type="button"
           onClick={onClose}

@@ -131,7 +131,7 @@ check("shop facet chips + gender", read("app/(routes)/shop/page.tsx").includes("
 check("correction never claims results at 0", !read("app/(routes)/shop/page.tsx").includes("عرضنا نتايجها"));
 check("fit tab always in kids theme", read("components/fit/fit-finder-card.tsx").includes("isKids || isKidsTheme"));
 check("admin gender select", read("app/(admin)/admin/products/_components/fit-measurements-panel.tsx").includes("النوع (للأطفال)"));
-check("card age badge + pastel css", read("components/ui/product-card.tsx").includes("ageRangeLabel") && read("app/globals.css").includes('[data-theme="kids"] .product-card'));
+check("card age badge + pastel css", read("components/ui/product-card.tsx").includes("ageRangeLabel") && read("app/globals.css").includes(':is([data-theme="kids"], [data-theme="zoma"]) .product-card'));
 check("footer kids wordmark", read("components/footer.tsx").includes("حضن الأم"));
 check("root title kids", read("app/layout.tsx").includes("حضن الأم | ملابس أطفال وبيبي"));
 

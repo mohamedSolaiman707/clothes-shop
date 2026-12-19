@@ -12,9 +12,14 @@ import MobileSidebar from "@/app/(admin)/_components/mobile-sidebar";
 import MobileDrawer from "./mobile-drawer";
 import { MobileSearchButton } from "./bottom-nav";
 import NavItem from "./nav-item";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { ZomaWordmark } from "./zoma-brand";
 
 const NavBar = async () => {
-  const user = await currentUser();
+  const [user, storeTheme] = await Promise.all([
+    currentUser(),
+    getStoreThemeServer(),
+  ]);
   // Display-only (real authorization is server-side in lib/admin):
   // the admin link lives in the account area, never the customer nav.
   const isAdmin =
@@ -30,6 +35,14 @@ const NavBar = async () => {
           </MobileSidebar>
           {/* Mobile brand: compact Z mark + wordmark (desktop uses the
               Wordmark + nav block below, unchanged). */}
+          {storeTheme === "zoma" ? (
+            <span className="shrink-0 md:hidden">
+              <ZomaWordmark
+                mascotClassName="h-8 w-8"
+                lettersClassName="text-xl"
+              />
+            </span>
+          ) : (
           <Link
             href="/"
             aria-label={STORE_NAME}
@@ -48,8 +61,9 @@ const NavBar = async () => {
               <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
             </span>
           </Link>
+          )}
           <div className="flex items-center gap-2 xl:gap-4 max-md:hidden">
-            <Wordmark />
+            <Wordmark theme={storeTheme} />
             <NavItem />
           </div>
           {/* Discovery-nav phase: search narrows at md/lg so the five

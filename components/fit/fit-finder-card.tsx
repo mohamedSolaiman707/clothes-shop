@@ -19,6 +19,7 @@ import {
 } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
 import { useStoreTheme } from "@/components/store-theme-context";
+import { isKidsLikeTheme } from "@/lib/kids-theme";
 
 // Fit Engine phase: «المقاس المناسب؟» card above the size
 // selector. A saved profile (account or guest localStorage) auto-
@@ -49,7 +50,7 @@ export default function FitFinderCard({
   const { isLoaded, isSignedIn, user } = useUser();
   // Kids-fixes: in kids theme «مقاس طفلي» is ALWAYS available and the
   // default tab — even when this product has no age data yet.
-  const isKidsTheme = useStoreTheme() === "kids";
+  const isKidsTheme = isKidsLikeTheme(useStoreTheme());
   const showKidsTab = isKids || isKidsTheme;
   const storedProfile = useFitProfile((state) => state.profile);
   const [mounted, setMounted] = useState(false);

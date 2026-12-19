@@ -39,7 +39,17 @@ import {
   KidsNewbornBundle,
   KidsTrustStrip,
 } from "@/components/home/kids-home-sections";
-import { productMatchesAgePreset, agePresetById } from "@/lib/kids-theme";
+import {
+  productMatchesAgePreset,
+  agePresetById,
+  isKidsLikeTheme,
+} from "@/lib/kids-theme";
+import {
+  ZomaBranchSection,
+  ZomaCategoryEntries,
+  ZomaHero,
+  ZomaTrustStrip,
+} from "@/components/home/zoma-home-sections";
 import {
   compareByRating,
   isTopRatedEligible,
@@ -59,6 +69,17 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const theme = await getStoreThemeServer();
+  if (theme === "zoma") {
+    return {
+      ...buildMetadata({
+        title: "ZOMA | New Baby..New Life",
+        description:
+          "تصور مقترح لمتجر ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
+        path: "/",
+      }),
+      title: { absolute: "ZOMA | New Baby..New Life" },
+    };
+  }
   if (theme === "kids") {
     return {
       ...buildMetadata({
@@ -118,7 +139,8 @@ const HomePage = async () => {
     getShippingCoverageServer(),
     getStoreThemeServer(),
   ]);
-  const isKidsTheme = storeTheme === "kids";
+  const isKidsTheme = isKidsLikeTheme(storeTheme);
+  const isZomaTheme = storeTheme === "zoma";
   const newbornPreset = agePresetById("newborn");
   const newbornProducts = newbornPreset
     ? partitionSoldOutLast(
@@ -233,9 +255,19 @@ const HomePage = async () => {
     <>
       {/* SEO: Organization + WebSite structured data (real contact
           info from lib/brand.ts, no invented ratings). */}
-      <JsonLd data={organizationJsonLd()} />
-      <JsonLd data={websiteJsonLd()} />
-      {isKidsTheme ? (
+      {!isZomaTheme && (
+        <>
+          <JsonLd data={organizationJsonLd()} />
+          <JsonLd data={websiteJsonLd()} />
+        </>
+      )}
+      {isZomaTheme ? (
+        <>
+          <ZomaHero />
+          <ZomaTrustStrip />
+          <ZomaCategoryEntries />
+        </>
+      ) : isKidsTheme ? (
         <>
           <KidsHeroPromise />
           <KidsTrustStrip exchangeDays={exchangeDays} />
@@ -248,7 +280,7 @@ const HomePage = async () => {
         </div>
       )}
 
-      {category.length > 0 && (
+      {!isZomaTheme && category.length > 0 && (
         // Header-categories phase: no bottom padding on mobile — the
         // next section's top padding provides the rhythm, so no void
         // opens up before «وصل حديثًا». Desktop keeps the full rhythm.
@@ -326,7 +358,7 @@ const HomePage = async () => {
         <section className={sectionPadClass}>
           <Reveal>
             <TitleHeader
-              title={hasRealBestSellers ? "الأكثر مبيعًا" : isKidsTheme ? "مختارات حضن الأم" : "مختارات زيّ"}
+              title={hasRealBestSellers ? "الأكثر مبيعًا" : isZomaTheme ? "مختارات ZOMA" : isKidsTheme ? "مختارات حضن الأم" : "مختارات زيّ"}
               url={
                 hasRealBestSellers ? "/shop?sort=best-selling" : "/featured"
               }
@@ -351,7 +383,10 @@ const HomePage = async () => {
       )}
 
       {isKidsTheme ? (
-        <KidsGiftSection />
+        <>
+          <KidsGiftSection />
+          {isZomaTheme && <ZomaBranchSection />}
+        </>
       ) : (
         <>
           <WhyZayy

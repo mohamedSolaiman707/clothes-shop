@@ -39,9 +39,13 @@ export async function PUT(req: Request) {
 
   const writes: Array<Promise<unknown>> = [];
   if (body.theme !== undefined) {
-    if (body.theme !== "street" && body.theme !== "kids") {
+    if (
+      body.theme !== "street" &&
+      body.theme !== "kids" &&
+      body.theme !== "zoma"
+    ) {
       return NextResponse.json(
-        { error: "الهوية لازم تكون شبابي أو أطفال" },
+        { error: "الهوية لازم تكون شبابي أو أطفال أو ZOMA" },
         { status: 400 }
       );
     }

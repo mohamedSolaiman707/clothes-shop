@@ -9,6 +9,7 @@ import Link from "next/link";
 import {
   detectGenderSearchTerm,
   genderLabel,
+  isKidsLikeTheme,
   themeCopy,
 } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
@@ -19,11 +20,13 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const theme = await getStoreThemeServer();
-  if (theme === "kids") {
+  if (isKidsLikeTheme(theme)) {
     return buildMetadata({
       title: "المتجر",
       description:
-        "تسوّقي ملابس أطفال وبيبي من حضن الأم — اختاري بالعمر والنوع، مقاس طفلك مرشح في كل قطعة، شحن داخل مصر ودفع عند الاستلام.",
+        theme === "zoma"
+          ? "تصور مقترح لمتجر ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة."
+          : "تسوّقي ملابس أطفال وبيبي من حضن الأم — اختاري بالعمر والنوع، مقاس طفلك مرشح في كل قطعة، شحن داخل مصر ودفع عند الاستلام.",
       path: "/shop",
     });
   }
@@ -46,7 +49,7 @@ const ShopPage = async (props: {
     getStoreThemeServer(),
   ]);
   const copy = themeCopy(storeTheme);
-  const isKidsTheme = storeTheme === "kids";
+  const isKidsTheme = isKidsLikeTheme(storeTheme);
 
   // Always through filteredData: even with no params it partitions
   // sold-out products last in the default order.

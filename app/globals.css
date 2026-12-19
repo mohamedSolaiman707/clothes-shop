@@ -94,7 +94,8 @@
    primary, deep-teal ink (never harsh black), pastel accents, large
    radius, soft shadows. Street theme is the :root default above, so
    live ZAYY is pixel-identical until the admin switches identity. */
-[data-theme="kids"] {
+[data-theme="kids"],
+[data-theme="zoma"] {
   --ink: #274156;
   --paper: #FFF8EE;
   --brand: #2FA37C;
@@ -123,29 +124,44 @@
 }
 /* Rounded, friendly surfaces: cards/buttons/inputs that the street
    theme keeps square get the kids radius without touching markup. */
-[data-theme="kids"] :where(button, a, input, select, textarea) {
+:is([data-theme="kids"], [data-theme="zoma"]) :where(button, a, input, select, textarea) {
   border-radius: 999px;
 }
-[data-theme="kids"] :where(img) {
+:is([data-theme="kids"], [data-theme="zoma"]) :where(img) {
   border-radius: 1rem;
 }
 /* Lighter Cairo weights: street black-weight display type reads
    shouty for mothers; kids caps at extrabold. */
-[data-theme="kids"] .font-black {
+:is([data-theme="kids"], [data-theme="zoma"]) .font-black {
   font-weight: 800;
 }
 /* Kids-fixes: product cards get rounded pastel borders in kids mode
    (street cards stay square ink-bordered). */
-[data-theme="kids"] .product-card {
+:is([data-theme="kids"], [data-theme="zoma"]) .product-card {
   border-radius: 1.5rem;
   border-color: #f3d9e2;
   box-shadow: 0 6px 18px rgba(39, 65, 86, 0.08);
 }
-[data-theme="kids"] .product-card > div:first-child {
+:is([data-theme="kids"], [data-theme="zoma"]) .product-card > div:first-child {
   border-bottom-color: #f3d9e2;
 }
-[data-theme="kids"] .product-card:hover {
+:is([data-theme="kids"], [data-theme="zoma"]) .product-card:hover {
   border-color: #bfe3d2;
+}
+
+/* ZOMA brand-demo preset: same soft kids surfaces, but a brighter
+   playful green primary on warm white (their storefront identity),
+   pastel accents kept. Demo-only skin — street/kids untouched. */
+[data-theme="zoma"] {
+  --ink: #23404D;
+  --paper: #FFFDF5;
+  --brand: #35B26F;
+  --brand-dark: #178A50;
+  --shadow-hard: 0 6px 18px rgba(35, 64, 77, 0.10);
+  --shadow-hard-lg: 0 12px 28px rgba(35, 64, 77, 0.14);
+  --shadow-hard-brand: 0 8px 20px rgba(53, 178, 111, 0.30);
+  --primary: 146 54% 46%;
+  --ring: 146 54% 46%;
 }
 
 /* Homepage-wow phase: scroll-reveal (components/reveal.tsx).

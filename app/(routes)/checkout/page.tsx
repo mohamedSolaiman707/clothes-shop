@@ -27,6 +27,13 @@ import { formatPrice } from "@/lib/format";
 import { GOVERNORATES } from "@/lib/governorates";
 import FreeShippingProgress from "@/components/free-shipping-progress";
 import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
+import { useStoreTheme } from "@/components/store-theme-context";
+import {
+  ZOMA_DEMO_BANNER,
+  ZOMA_DEMO_ORDER_MESSAGE,
+  ZOMA_PHONE_DISPLAY,
+  ZOMA_WHATSAPP_NUMBER,
+} from "@/lib/zoma-preset";
 import {
   isPricedShippingRate,
   UNPRICED_GOVERNORATE_MESSAGE,
@@ -54,6 +61,9 @@ const inputClass = (hasError?: string) =>
 
 const CheckoutPage = () => {
   const router = useRouter();
+  // ZOMA demo preset: browsing/cart work for the pitch, but no real
+  // order can be submitted (server enforces the same guard).
+  const isZomaDemo = useStoreTheme() === "zoma";
   const items = useCart((state) => state.items);
   const governorate = useCart((state) => state.governorate);
   const setGovernorate = useCart((state) => state.setGovernorate);
@@ -254,7 +264,7 @@ const CheckoutPage = () => {
   }, [subtotal]);
 
   useEffect(() => {
-    if (!recoveryConsent || items.length === 0) return;
+    if (isZomaDemo || !recoveryConsent || items.length === 0) return;
     const phone = form.customerPhone.replace(/[\s-]/g, "");
     if (!/^01\d{9}$/.test(phone)) return;
     const timer = window.setTimeout(() => {
@@ -280,6 +290,10 @@ const CheckoutPage = () => {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (isZomaDemo) {
+      toast.error(ZOMA_DEMO_ORDER_MESSAGE);
+      return;
+    }
     if (submitting || items.length === 0) return;
 
     const errors = validateCheckoutCustomer({ ...form, governorate });
@@ -392,9 +406,26 @@ const CheckoutPage = () => {
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
         <p className="mt-3 font-semibold text-neutral-600">
-          املأ بياناتك وهنتصل بيك لتأكيد الطلب — الدفع عند الاستلام، ومن غير
-          ما تحتاج تعمل حساب.
+          {isZomaDemo
+            ? "جرّبي تجربة الشراء كاملة في نسخة العرض — تأكيد الطلب متوقف هنا."
+            : "املأ بياناتك وهنتصل بيك لتأكيد الطلب — الدفع عند الاستلام، ومن غير ما تحتاج تعمل حساب."}
         </p>
+        {isZomaDemo && (
+          <div className="mt-4 rounded-3xl border-2 border-dashed border-brand bg-[#E3F2E9] px-4 py-3 font-bold leading-relaxed">
+            <p>{ZOMA_DEMO_BANNER}</p>
+            <p className="mt-1 text-sm font-semibold text-neutral-700">
+              {ZOMA_DEMO_ORDER_MESSAGE}{" "}
+              <a
+                href={`https://wa.me/${ZOMA_WHATSAPP_NUMBER}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
+              >
+                واتساب الفرع <span dir="ltr">{ZOMA_PHONE_DISPLAY}</span>
+              </a>
+            </p>
+          </div>
+        )}
 
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
@@ -756,12 +787,14 @@ const CheckoutPage = () => {
 
               <Button
                 type="submit"
-                disabled={submitting || !shippingReady}
+                disabled={isZomaDemo || submitting || !shippingReady}
                 className="mt-6 h-14 w-full border-2 border-ink bg-ink text-base font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
               >
-                {submitting
-                  ? "جاري تأكيد الطلب…"
-                  : !ratesLoaded
+                {isZomaDemo
+                  ? "نسخة عرض — الطلبات متوقفة"
+                  : submitting
+                    ? "جاري تأكيد الطلب…"
+                    : !ratesLoaded
                     ? "جاري حساب الشحن…"
                     : !shippingReady
                       ? "اختر المحافظة الأول"

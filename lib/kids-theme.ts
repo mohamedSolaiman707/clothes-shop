@@ -3,16 +3,25 @@
 // unit tests can load this file directly (scripts/test-kids-theme.mjs).
 //
 // The theme lives in StoreSetting key "store_theme" ("street" default |
-// "kids"). Default street means the live ZAYY storefront is unchanged
-// until the admin deliberately switches identity in settings.
+// "kids" | "zoma"). Default street means the live ZAYY storefront is
+// unchanged until the admin deliberately switches identity in settings.
+// "zoma" is a brand-demo preset (lib/zoma-preset.ts): it inherits every
+// kids feature (age/gender facets, مقاس طفلي, gift wrap) and adds the
+// ZOMA identity + a demo banner + blocked checkout.
 
 export const STORE_THEME_KEY = "store_theme";
 export const GIFT_WRAP_FEE_KEY = "gift_wrap_fee";
 
-export type StoreTheme = "street" | "kids";
+export type StoreTheme = "street" | "kids" | "zoma";
 
 export function parseStoreTheme(value: unknown): StoreTheme {
-  return value === "kids" ? "kids" : "street";
+  return value === "kids" || value === "zoma" ? value : "street";
+}
+
+/** Kids features (age/gender, مقاس طفلي, feminine copy) run in both
+ *  the generic kids theme and the ZOMA brand-demo preset. */
+export function isKidsLikeTheme(theme: StoreTheme): boolean {
+  return theme === "kids" || theme === "zoma";
 }
 
 /** Gift wrap fee in EGP. Missing/garbage/negative = 0 (free wrap). */
@@ -370,11 +379,16 @@ export interface ThemeCopy {
 }
 
 export function themeCopy(theme: StoreTheme): ThemeCopy {
-  if (theme === "kids") {
+  if (isKidsLikeTheme(theme)) {
+    const isZoma = theme === "zoma";
     return {
       isKids: true,
-      storeTitle: "حضن الأم | ملابس أطفال وبيبي",
-      tagline: "ملابس أطفال وبيبي بحب… لحد باب بيتك",
+      storeTitle: isZoma
+        ? "ZOMA | New Baby..New Life"
+        : "حضن الأم | ملابس أطفال وبيبي",
+      tagline: isZoma
+        ? "New Baby..New Life"
+        : "ملابس أطفال وبيبي بحب… لحد باب بيتك",
       searchPlaceholder: "بحث بالعامية… طقم بيبي قطن",
       emptyFilters: "لا توجد منتجات مطابقة — جرّبي تعديل الفلاتر",
       chooseSizeFirst: "اختاري المقاس أولًا",

@@ -7,6 +7,7 @@ import { priceDisplay } from "@/lib/variants";
 import {
   agePresetById,
   detectGenderSearchTerm,
+  isKidsLikeTheme,
   parseProductGender,
   productMatchesAgePreset,
   productMatchesGender,
@@ -90,7 +91,7 @@ const filteredData = (
   // return adult menswear; the word is stripped from the text search
   // and the rest («طقم قطن») still searches normally. Street mode
   // search is untouched.
-  const isKidsTheme = options?.theme === "kids";
+  const isKidsTheme = options?.theme ? isKidsLikeTheme(options.theme) : false;
   let searchQuery = params.q ? String(params.q) : "";
   let genderFilter = parseProductGender(
     typeof params.gender === "string" ? params.gender : null

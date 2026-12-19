@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { Baby, Gift, Shirt } from "lucide-react";
+import { Baby, Gift, Shirt, Sparkles } from "lucide-react";
 
 // Kids theme «حضن الأم»: one simple identity switch + gift wrap fee.
 // Street is the default; switching to kids re-skins the whole
 // storefront (cream/mint/pastel, age-first homepage) without touching
 // products or orders. Gift fee 0 = free wrap with card.
-type Theme = "street" | "kids";
+type Theme = "street" | "kids" | "zoma";
+
+const parseTheme = (value: unknown): Theme =>
+  value === "kids" || value === "zoma" ? value : "street";
 
 const StoreThemePanel = () => {
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -20,7 +23,7 @@ const StoreThemePanel = () => {
     axios
       .get("/api/admin/store-theme")
       .then((res) => {
-        setTheme(res.data?.theme === "kids" ? "kids" : "street");
+        setTheme(parseTheme(res.data?.theme));
         setGiftFee(String(res.data?.giftWrapFee ?? 0));
       })
       .catch(() => setTheme("street"));
@@ -35,12 +38,14 @@ const StoreThemePanel = () => {
         theme: nextTheme,
         giftWrapFee: Number.isFinite(fee) ? fee : 0,
       });
-      setTheme(res.data?.theme === "kids" ? "kids" : "street");
+      setTheme(parseTheme(res.data?.theme));
       setGiftFee(String(res.data?.giftWrapFee ?? 0));
       toast.success(
-        nextTheme === "kids"
-          ? "اتفعّلت هوية أطفال «حضن الأم» في المتجر"
-          : "رجعت هوية المتجر الشبابية"
+        nextTheme === "zoma"
+          ? "اتفعّل وضع عرض ZOMA — الطلبات متوقفة في نسخة العرض"
+          : nextTheme === "kids"
+            ? "اتفعّلت هوية أطفال «حضن الأم» في المتجر"
+            : "رجعت هوية المتجر الشبابية"
       );
     } catch {
       toast.error("تعذر حفظ الهوية — حاول مرة أخرى");
@@ -65,10 +70,12 @@ const StoreThemePanel = () => {
       <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600">
         اختر شكل المتجر اللي العميلة تشوفه. «شبابي» هو الشكل الحالي،
         و«أطفال حضن الأم» بيحوّل المتجر كله لهوية أطفال هادية: ألوان
-        كريمي ونعناعي، تصفح بالعمر، وحزمة مولود وهدية جاهزة. المنتجات
-        والطلبات ما بتتغيرش.
+        كريمي ونعناعي، تصفح بالعمر، وحزمة مولود وهدية جاهزة. و«ZOMA —
+        عرض براند» نسخة عرض بهوية ZOMA وبيانات فرع طنطا، فيها شريط
+        «تصور مقترح» والطلبات متوقفة تمامًا. بعد العرض ارجع لـ«شبابي»
+        على طول. المنتجات والطلبات ما بتتغيرش.
       </p>
-      <div className="mt-4 flex gap-3" role="group" aria-label="هوية المتجر">
+      <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="هوية المتجر">
         <button
           type="button"
           disabled={theme === null || saving}
@@ -89,7 +96,24 @@ const StoreThemePanel = () => {
           <Baby size={18} aria-hidden />
           أطفال حضن الأم
         </button>
+        <button
+          type="button"
+          disabled={theme === null || saving}
+          aria-pressed={theme === "zoma"}
+          onClick={() => save("zoma")}
+          className={optionClass(theme === "zoma")}
+        >
+          <Sparkles size={18} aria-hidden />
+          ZOMA — عرض براند
+        </button>
       </div>
+      {theme === "zoma" && (
+        <p className="mt-3 border-2 border-dashed border-brand bg-[#E3F2E9] px-3 py-2 text-sm font-bold leading-relaxed">
+          وضع عرض ZOMA شغال دلوقتي: اللينك بيوري متجر أطفال بهوية ZOMA
+          والطلبات متوقفة. ما تبعتش اللينك لبراندات كبار وهو كده، وبعد
+          العرض ارجع لـ«شبابي» من هنا.
+        </p>
+      )}
       <div className="mt-5 border-t-2 border-dashed border-neutral-200 pt-4">
         <label
           htmlFor="gift-wrap-fee"

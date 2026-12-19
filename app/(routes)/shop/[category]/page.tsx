@@ -14,7 +14,7 @@ import {
   getCategoryProductsServer,
 } from "@/lib/server-data";
 import { Product } from "@/types";
-import { themeCopy } from "@/lib/kids-theme";
+import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../_components/facet-chips";
 import { type Metadata } from "next";
@@ -86,7 +86,7 @@ const SearchPage = async (props: {
 
       {/* Kids-fixes: age/gender chips persist inside a category too
           (kids mode only — street category page is unchanged). */}
-      {storeTheme === "kids" && (
+      {isKidsLikeTheme(storeTheme) && (
         <FacetChips
           basePath={`/shop/${encodeURIComponent(decodeURIComponent(params.category))}`}
           searchParams={searchParams}
