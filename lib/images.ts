@@ -26,23 +26,56 @@ export const S3_BASE_URL =
   "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
 /**
+ * Kids-demo repair: is this stored value a real image path/URL?
+ * The live kids demo rendered `…amazonaws.comundefined` — a product
+ * with an EMPTY imageURLs list fed `${baseUrl}${imageURLs[0]}`. Any
+ * value that is empty, or carries a literal "undefined"/"null" path
+ * segment (the stringified JS hole), is NOT an image and must never
+ * be persisted or rendered. Pure — unit-checked.
+ */
+export function isValidStoredImagePath(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (/\s/.test(trimmed)) return false;
+  const segments = trimmed.split(/[/?#]/).filter(Boolean);
+  if (segments.length === 0) return false;
+  return !segments.some((segment) => {
+    const lower = segment.toLowerCase();
+    return lower === "undefined" || lower === "null";
+  });
+}
+
+/** Only the valid entries of a stored image list, order preserved. */
+export function validStoredImagePaths(
+  list?: (string | null | undefined)[] | null
+): string[] {
+  return (list ?? []).filter(isValidStoredImagePath);
+}
+
+/**
  * Resolve a stored image path to a full URL. Stored paths have
  * inconsistent leading slashes in the existing data — normalize so both
  * forms resolve against the bucket exactly once. Full URLs pass through;
- * empty input returns null so callers can hide the image gracefully.
+ * empty/invalid input returns null so callers show a placeholder
+ * instead of a broken `…/undefined` image.
  */
 export function resolveImageUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  if (raw.startsWith("http")) return raw;
-  return `${S3_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+  if (!isValidStoredImagePath(raw)) return null;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("http")) return trimmed;
+  return `${S3_BASE_URL}/${trimmed.replace(/^\/+/, "")}`;
 }
 
 /** The product's gallery as { url, color } entries, in display order. */
 export function normalizeProductImages(
   product: ProductImagesSource
 ): ProductImage[] {
-  if (product.images && product.images.length > 0) {
-    return product.images.map((img) => ({
+  const embedded = (product.images ?? []).filter((img) =>
+    isValidStoredImagePath(img?.url)
+  );
+  if (embedded.length > 0) {
+    return embedded.map((img) => ({
       url: img.url,
       color: img.color ?? null,
       isAiGenerated: img.isAiGenerated ?? null,
@@ -50,7 +83,10 @@ export function normalizeProductImages(
       spinOrder: img.spinOrder ?? null,
     }));
   }
-  return (product.imageURLs ?? []).map((url) => ({ url, color: null }));
+  return validStoredImagePaths(product.imageURLs).map((url) => ({
+    url,
+    color: null,
+  }));
 }
 
 /**

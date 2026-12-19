@@ -659,3 +659,81 @@ export function mergeProductColors(
   }
   return { colors, addedFromImages };
 }
+
+// ---------------------------------------------------------------------
+// Kids-demo repair: image URL/key validation + idempotent merge
+// ---------------------------------------------------------------------
+// Live defect (2026-12-19): the 12 kids products imported with EMPTY
+// image lists and the card rendered `…amazonaws.comundefined`. The
+// commit path silently skipped images (no ZIP/entry) and saved the
+// product imageless with no report line. These pure helpers are the
+// guard: a key/URL is validated before upload/persist, broken stored
+// entries are purged on re-import, and merging is deduped so
+// re-importing the same Excel+ZIP repairs images with no duplicates.
+
+/** Deterministic S3 key for one imported image (repair = overwrite). */
+export function importImageKey(codeKey: string, fileName: string): string {
+  const safe = fileName
+    .replace(/[^A-Za-z0-9\u0600-\u06FF._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `products/import/${codeKey}/${safe}`;
+}
+
+/**
+ * A key/URL may be persisted only when it is a real path: non-empty,
+ * no whitespace, an image extension, and no literal "undefined"/"null"
+ * segment (the stringified JS hole behind the live broken images).
+ */
+export function isValidImportImageKey(key: unknown): key is string {
+  if (typeof key !== "string") return false;
+  const trimmed = key.trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  const segments = trimmed.split("/").filter(Boolean);
+  if (segments.length < 2) return false;
+  if (
+    segments.some((s) => {
+      const lower = s.toLowerCase();
+      return lower === "undefined" || lower === "null";
+    })
+  ) {
+    return false;
+  }
+  return IMAGE_EXTENSIONS.has(imageExtension(trimmed));
+}
+
+/** Stored image entry validity (path or full URL form). */
+export function isValidStoredImportImage(url: unknown): url is string {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  const segments = trimmed.split(/[/?#]/).filter(Boolean);
+  if (segments.length === 0) return false;
+  return !segments.some((s) => {
+    const lower = s.toLowerCase();
+    return lower === "undefined" || lower === "null";
+  });
+}
+
+export type ImportImageEntry = { url: string; color: string | null };
+
+/**
+ * Merge existing + freshly uploaded images for an update/repair:
+ * broken stored entries (empty/"undefined") are dropped so a
+ * re-import replaces them, duplicates collapse by URL (first wins,
+ * existing gallery order first), invalid new entries never persist.
+ */
+export function mergeImportedImages(
+  existing: ImportImageEntry[],
+  fresh: ImportImageEntry[]
+): ImportImageEntry[] {
+  const seen = new Set<string>();
+  const merged: ImportImageEntry[] = [];
+  for (const entry of [...existing, ...fresh]) {
+    if (!isValidStoredImportImage(entry?.url)) continue;
+    const url = entry.url.trim();
+    if (seen.has(url)) continue;
+    seen.add(url);
+    merged.push({ url, color: entry.color ?? null });
+  }
+  return merged;
+}

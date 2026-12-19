@@ -12,6 +12,7 @@ import FavoriteButton from "@/components/favorite-button";
 import Stars from "@/components/reviews/stars";
 import { ageRangeLabel, genderLabel, isKidsLikeTheme } from "@/lib/kids-theme";
 import { useStoreTheme } from "@/components/store-theme-context";
+import { resolveImageUrl, validStoredImagePaths } from "@/lib/images";
 
 interface ProductCard {
   data: Product;
@@ -23,7 +24,6 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   const isKidsTheme = isKidsLikeTheme(useStoreTheme());
   const ageLabel = ageRangeLabel(data);
   const genderText = genderLabel(data.gender);
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const router = useRouter();
 
   // Fast-nav phase: the whole-card tap target is this div onClick +
@@ -76,7 +76,12 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
     return names.slice(0, 6);
   })();
 
-  const secondImage = data.imageURLs?.[1];
+  // Kids-demo repair: never render `${host}${imageURLs[0]}` blindly —
+  // an imageless product produced «…amazonaws.comundefined». Only
+  // valid stored paths render; otherwise a neutral placeholder.
+  const validImages = validStoredImagePaths(data.imageURLs);
+  const mainImage = resolveImageUrl(validImages[0]);
+  const secondImage = resolveImageUrl(validImages[1]);
 
   return (
     <div
@@ -88,19 +93,28 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
     >
       {/* Image — unified 3:4, second image swaps in on hover */}
       <div className="aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
-        <Image
-          src={`${baseUrl}${data.imageURLs[0]}`}
-          alt={data.title}
-          fill
-          className="object-cover opacity-0 duration-300 transition-opacity"
-          onLoad={(event: React.SyntheticEvent<HTMLImageElement, Event>) =>
-            event.currentTarget.classList.remove("opacity-0")
-          }
-          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-        />
+        {mainImage ? (
+          <Image
+            src={mainImage}
+            alt={data.title}
+            fill
+            className="object-cover opacity-0 duration-300 transition-opacity"
+            onLoad={(event: React.SyntheticEvent<HTMLImageElement, Event>) =>
+              event.currentTarget.classList.remove("opacity-0")
+            }
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+          />
+        ) : (
+          <div
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center bg-[#FDF3E7] px-3 text-center text-sm font-extrabold text-neutral-400"
+          >
+            صورة المنتج قريبًا
+          </div>
+        )}
         {secondImage && (
           <Image
-            src={`${baseUrl}${secondImage}`}
+            src={secondImage}
             alt={data.title}
             fill
             // Thumb-hover phase: second-image swap only on devices

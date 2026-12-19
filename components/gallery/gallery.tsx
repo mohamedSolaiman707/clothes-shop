@@ -57,7 +57,6 @@ const Gallery: React.FC<GalleryProps> = ({
   aiImageUrls = [],
   videoUrl = null,
 }) => {
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -189,7 +188,7 @@ const Gallery: React.FC<GalleryProps> = ({
             <NextImage
               key={`${frame.angle}-${i}`}
               fill
-              src={`${baseUrl}${frame.url}`}
+              src={resolveImageUrl(frame.url) ?? "/logo.png"}
               alt={`${alt} — ${frame.label}`}
               priority={i === 0}
               sizes="(max-width: 1024px) 100vw, 50vw"
@@ -276,7 +275,7 @@ const Gallery: React.FC<GalleryProps> = ({
                       >
                         <NextImage
                           fill
-                          src={`${baseUrl}${slide.url}`}
+                          src={resolveImageUrl(slide.url) ?? "/logo.png"}
                           alt={alt}
                           // First gallery image is the product page's
                           // LCP element; the rest preload stacked

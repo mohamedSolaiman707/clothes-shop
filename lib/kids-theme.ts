@@ -367,6 +367,8 @@ export function kidsSizeForAge(
 
 export interface ThemeCopy {
   isKids: boolean;
+  /** Wordmark/copyright name for the theme (زيّ / حضن الأم / ZOMA). */
+  storeName: string;
   storeTitle: string;
   tagline: string;
   searchPlaceholder: string;
@@ -383,6 +385,7 @@ export function themeCopy(theme: StoreTheme): ThemeCopy {
     const isZoma = theme === "zoma";
     return {
       isKids: true,
+      storeName: isZoma ? "ZOMA" : "حضن الأم",
       storeTitle: isZoma
         ? "ZOMA | New Baby..New Life"
         : "حضن الأم | ملابس أطفال وبيبي",
@@ -400,6 +403,7 @@ export function themeCopy(theme: StoreTheme): ThemeCopy {
   }
   return {
     isKids: false,
+    storeName: "زيّ",
     storeTitle: "",
     tagline: "",
     searchPlaceholder: "بحث بالعامية… تيشيرت اسود واسع",
@@ -410,4 +414,18 @@ export function themeCopy(theme: StoreTheme): ThemeCopy {
     firstReview: "كن أول من يقيّم",
     forYouTitle: "على ذوقك",
   };
+}
+
+/**
+ * Kids-demo repair: visible-category rule for kids/ZOMA themes — a
+ * category shows only when it has at least one visible (non-archived)
+ * product, so adult categories emptied by archiving (تيشيرتات/قمصان/…)
+ * never leak into a kids demo. Street theme shows every category
+ * (unchanged behaviour). Pure — unit-checked.
+ */
+export function visibleCategoriesForTheme<
+  T extends { productCount?: number | null },
+>(categories: T[], theme: StoreTheme): T[] {
+  if (!isKidsLikeTheme(theme)) return categories;
+  return categories.filter((c) => (c.productCount ?? 0) > 0);
 }

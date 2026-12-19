@@ -4,6 +4,7 @@ import NextImage from "next/image";
 import { Play } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { resolveImageUrl } from "@/lib/images";
 
 interface GalleryTabProps {
   image: string;
@@ -37,7 +38,6 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
   isVideo = false,
   label,
 }) => {
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   return (
     <button
@@ -52,7 +52,7 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
       <span className="absolute h-full w-full inset-0 overflow-hidden">
         <NextImage
           fill
-          src={`${baseUrl}${image}`}
+          src={resolveImageUrl(image) ?? "/logo.png"}
           alt={alt}
           className="object-cover object-center"
           loading="lazy"

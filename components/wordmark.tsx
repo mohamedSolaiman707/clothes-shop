@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { STORE_NAME } from "@/lib/brand";
-import type { StoreTheme } from "@/lib/kids-theme";
+import { themeCopy, type StoreTheme } from "@/lib/kids-theme";
 import { ZomaWordmark } from "@/components/zoma-brand";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +35,7 @@ const Wordmark = ({
         className
       )}
     >
-      <span>{STORE_NAME}</span>
+      <span>{themeCopy(theme).storeName}</span>
       <span className="mt-1 inline-block h-3 w-3 bg-brand" aria-hidden />
     </Link>
   );

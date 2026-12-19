@@ -427,9 +427,26 @@ async function getCategoriesServerUncached(): Promise<Category[]> {
   ]);
 
   const imageByCategoryId = new Map<string, string>();
+  const productCountByCategoryId = new Map<string, number>();
   for (const product of firstImages as any[]) {
-    if (!imageByCategoryId.has(product.categoryId) && product.imageURLs?.[0]) {
-      imageByCategoryId.set(product.categoryId, product.imageURLs[0]);
+    productCountByCategoryId.set(
+      product.categoryId,
+      (productCountByCategoryId.get(product.categoryId) ?? 0) + 1
+    );
+    // First VALID stored image (kids-demo repair: an imageless/broken
+    // first product must not poison the tile with «undefined», and a
+    // later product's real photo should win over the billboard).
+    if (!imageByCategoryId.has(product.categoryId)) {
+      const valid = (product.imageURLs ?? []).find(
+        (url: unknown) =>
+          typeof url === "string" &&
+          url.trim() !== "" &&
+          !url.split(/[/?#]/).some((seg: string) => {
+            const lower = seg.toLowerCase();
+            return lower === "undefined" || lower === "null";
+          })
+      );
+      if (valid) imageByCategoryId.set(product.categoryId, valid);
     }
   }
   const billboardImageById = new Map<string, string>(
@@ -441,6 +458,9 @@ async function getCategoriesServerUncached(): Promise<Category[]> {
     imageURL:
       imageByCategoryId.get(cat.id) ??
       (cat.billboardId ? billboardImageById.get(cat.billboardId) ?? null : null),
+    // Kids-demo repair additives (street rendering unchanged).
+    productCount: productCountByCategoryId.get(cat.id) ?? 0,
+    productImageURL: imageByCategoryId.get(cat.id) ?? null,
   }));
   return serialize<Category[]>(withImages);
 }

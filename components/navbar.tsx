@@ -13,6 +13,7 @@ import MobileDrawer from "./mobile-drawer";
 import { MobileSearchButton } from "./bottom-nav";
 import NavItem from "./nav-item";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { themeCopy } from "@/lib/kids-theme";
 import { ZomaWordmark } from "./zoma-brand";
 
 const NavBar = async () => {
@@ -45,19 +46,21 @@ const NavBar = async () => {
           ) : (
           <Link
             href="/"
-            aria-label={STORE_NAME}
+            aria-label={themeCopy(storeTheme).storeName}
             className="flex shrink-0 items-center gap-2 md:hidden"
           >
-            <Image
-              src="/logo.png"
-              alt={STORE_NAME}
-              width={32}
-              height={32}
-              sizes="32px"
-              className="rounded-sm border-2 border-ink"
-            />
+            {storeTheme !== "kids" && (
+              <Image
+                src="/logo.png"
+                alt={STORE_NAME}
+                width={32}
+                height={32}
+                sizes="32px"
+                className="rounded-sm border-2 border-ink"
+              />
+            )}
             <span className="flex items-center gap-1.5 text-xl font-black leading-none tracking-tight">
-              {STORE_NAME}
+              {themeCopy(storeTheme).storeName}
               <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
             </span>
           </Link>

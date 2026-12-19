@@ -43,6 +43,7 @@ import {
   productMatchesAgePreset,
   agePresetById,
   isKidsLikeTheme,
+  visibleCategoriesForTheme,
 } from "@/lib/kids-theme";
 import {
   ZomaBranchSection,
@@ -123,7 +124,7 @@ const HomePage = async () => {
   // if that read fails or is empty, the homepage falls back to the
   // previous static hero instead of breaking.
   const [
-    category,
+    allCategories,
     products,
     billboardRows,
     bestSellerIds,
@@ -140,6 +141,8 @@ const HomePage = async () => {
     getStoreThemeServer(),
   ]);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
+  // Kids-demo repair: kids/ZOMA hide zero-product (adult) categories.
+  const category = visibleCategoriesForTheme(allCategories, storeTheme);
   const isZomaTheme = storeTheme === "zoma";
   const newbornPreset = agePresetById("newborn");
   const newbornProducts = newbornPreset
@@ -311,7 +314,7 @@ const HomePage = async () => {
               >
                 {shown.map((cat, i) => (
                   <Reveal key={cat.id} delay={(i % 3) * 80} className="min-w-0">
-                    <CategoryTile category={cat} />
+                    <CategoryTile category={cat} kidsMode={isKidsTheme} />
                   </Reveal>
                 ))}
                 {needsAllTile && (
@@ -321,7 +324,7 @@ const HomePage = async () => {
                       shown.length === 3 ? "min-w-0 lg:hidden" : "min-w-0"
                     }
                   >
-                    <AllProductsTile />
+                    <AllProductsTile kidsMode={isKidsTheme} />
                   </Reveal>
                 )}
               </div>

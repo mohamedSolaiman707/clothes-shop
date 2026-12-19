@@ -52,12 +52,26 @@ export async function GET(req: Request) {
     // category has no products yet. Existing fields are unchanged.
     const withImages = await Promise.all(
       categories.map(async (cat: any) => {
-        const firstProduct = await db.product.findFirst({
+        const categoryProducts = await db.product.findMany({
           where: { categoryId: cat.id, AND: [NOT_ARCHIVED_WHERE] } as never,
           orderBy: { createdAt: "asc" },
           select: { imageURLs: true },
+          take: 50,
         });
-        let imageURL: string | null = firstProduct?.imageURLs?.[0] ?? null;
+        const productCount = await db.product.count({
+          where: { categoryId: cat.id, AND: [NOT_ARCHIVED_WHERE] } as never,
+        });
+        const productImageURL: string | null =
+          categoryProducts.flatMap((prod: any) => prod.imageURLs ?? []).find(
+            (url: unknown) =>
+              typeof url === "string" &&
+              url.trim() !== "" &&
+              !url.split(/[/?#]/).some((seg: string) => {
+                const lower = seg.toLowerCase();
+                return lower === "undefined" || lower === "null";
+              })
+          ) ?? null;
+        let imageURL: string | null = productImageURL;
         if (!imageURL && cat.billboardId) {
           const billboard = await db.billboard.findUnique({
             where: { id: cat.billboardId },
@@ -65,7 +79,7 @@ export async function GET(req: Request) {
           });
           imageURL = billboard?.imageURL ?? null;
         }
-        return { ...cat, imageURL };
+        return { ...cat, imageURL, productCount, productImageURL };
       })
     );
     return NextResponse.json(withImages);

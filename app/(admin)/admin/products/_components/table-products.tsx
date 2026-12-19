@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { resolveImageUrl } from "@/lib/images";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -54,7 +55,6 @@ export default function ProductTable() {
     }, 350);
     return () => clearTimeout(timer);
   }, [search]);
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const queryClient = useQueryClient();
 
@@ -187,7 +187,7 @@ export default function ProductTable() {
                 <TableCell component="th" scope="row">
                   {product.imageURLs[0] ? (
                     <Image
-                      src={`${baseUrl}${product.imageURLs[0]}`}
+                      src={resolveImageUrl(product.imageURLs[0]) ?? "/logo.png"}
                       alt="صورة المنتج"
                       className="border rounded-sm object-cover"
                       width={60}

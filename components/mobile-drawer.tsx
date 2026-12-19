@@ -13,6 +13,7 @@ import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Category } from "@/types";
 import NavbarSearch from "./navbar-search";
 import { useStoreTheme } from "./store-theme-context";
+import { themeCopy, visibleCategoriesForTheme } from "@/lib/kids-theme";
 import { ZomaWordmark } from "./zoma-brand";
 import useFavorites from "@/hooks/use-favorites";
 import {
@@ -111,16 +112,18 @@ const MobileDrawerInner = () => {
           </span>
         ) : (
         <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
-          <Image
-            src="/logo.png"
-            alt={STORE_NAME}
-            width={30}
-            height={30}
-            sizes="30px"
-            className="rounded-sm border-2 border-paper/25"
-          />
+          {storeTheme !== "kids" && (
+            <Image
+              src="/logo.png"
+              alt={STORE_NAME}
+              width={30}
+              height={30}
+              sizes="30px"
+              className="rounded-sm border-2 border-paper/25"
+            />
+          )}
           <span className="flex items-center gap-1.5 text-[22px] font-black leading-none tracking-tight">
-            {STORE_NAME}
+            {themeCopy(storeTheme).storeName}
             <span className="mt-1 inline-block h-2.5 w-2.5 bg-brand" aria-hidden />
           </span>
         </Link>
@@ -217,11 +220,11 @@ const MobileDrawerInner = () => {
           </Link>
         </nav>
 
-        {categories.length > 0 ? (
+        {visibleCategoriesForTheme(categories, storeTheme).length > 0 ? (
           <section className="flex flex-col">
             {sectionTitle("تسوّق حسب القسم")}
             <div className="mt-1.5 grid grid-cols-2 gap-x-4">
-              {categories.map((cat) => (
+              {visibleCategoriesForTheme(categories, storeTheme).map((cat) => (
                 <Link
                   key={cat.id}
                   // Same filter pattern as the shop sidebar:

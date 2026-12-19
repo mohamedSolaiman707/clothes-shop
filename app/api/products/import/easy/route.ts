@@ -15,7 +15,10 @@ import {
   EASY_IMPORT_MAX_ZIP_BYTES,
   EASY_IMPORT_TMP_PREFIX,
   imageExtension,
+  importImageKey,
+  isValidImportImageKey,
   matchZipImages,
+  mergeImportedImages,
   mergeProductColors,
   parseEasyImportSheet,
   stockForSize,
@@ -402,13 +405,6 @@ function looksLikeImage(buffer: Buffer, extension: string): boolean {
   return false;
 }
 
-function importImageKey(codeKey: string, fileName: string): string {
-  const safe = fileName
-    .replace(/[^A-Za-z0-9\u0600-\u06FF._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `products/import/${codeKey}/${safe}`;
-}
-
 async function commitImport(context: ImportContext) {
   const failures: { row: number; reason: string }[] = [...context.rowErrors];
   let created = 0;
@@ -488,16 +484,40 @@ async function commitImport(context: ImportContext) {
         existing?.images && existing.images.length > 0
           ? existing.images
           : (existing?.imageURLs ?? []).map((url) => ({ url, color: null }));
-      const existingUrls = new Set(existingImages.map((i) => i.url));
       const newImages: { url: string; color: string | null }[] = [];
 
+      // Kids-demo repair: NEVER skip an image silently. The live kids
+      // products were saved imageless (empty imageURLs -> the card
+      // rendered «…amazonaws.comundefined») with no report line.
+      // Every matched image either uploads to its deterministic key
+      // (re-import overwrites the same key = idempotent repair, no
+      // duplicates) or produces a clear Arabic failure line; a
+      // product that still ends imageless is reported too.
       for (const image of matchedImages) {
         const key = importImageKey(product.codeKey, image.fileName);
         const url = `/${key}`;
-        if (existingUrls.has(url)) continue;
-        if (!context.zip) continue;
+        if (!isValidImportImageKey(key)) {
+          failures.push({
+            row: product.rowNumber,
+            reason: `الصورة «${image.fileName}» للمنتج «${product.name}» (${product.code}) مسارها غير صالح — لم تُحفظ، راجع اسم الملف في الـZIP`,
+          });
+          continue;
+        }
+        if (!context.zip) {
+          failures.push({
+            row: product.rowNumber,
+            reason: `الصورة «${image.fileName}» للمنتج «${product.name}» (${product.code}) لم تُرفع — ملف الصور ZIP مش مرفق مع التنفيذ`,
+          });
+          continue;
+        }
         const entry = context.zip.file(image.path);
-        if (!entry) continue;
+        if (!entry) {
+          failures.push({
+            row: product.rowNumber,
+            reason: `الصورة «${image.fileName}» للمنتج «${product.name}» (${product.code}) مش موجودة جوه الـZIP — لم تُرفع`,
+          });
+          continue;
+        }
         const buffer = await entry.async("nodebuffer");
         const extension = imageExtension(image.fileName);
         if (
@@ -522,7 +542,19 @@ async function commitImport(context: ImportContext) {
         newImages.push({ url, color: image.color });
       }
 
-      const mergedImages = [...existingImages, ...newImages];
+      // Broken stored entries (empty / «undefined») are purged here,
+      // so re-importing the same Excel+ZIP repairs a product whose
+      // images were lost, without duplicating the valid ones.
+      const mergedImages = mergeImportedImages(existingImages, newImages);
+      if (mergedImages.length === 0) {
+        failures.push({
+          row: product.rowNumber,
+          reason:
+            matchedImages.length > 0
+              ? `المنتج «${product.name}» (${product.code}) اتحفظ من غير صور رغم وجود ${matchedImages.length} صورة مطابقة في الـZIP — راجع أسباب الصور اللي فوق وأعد الاستيراد بنفس الملفين`
+              : `المنتج «${product.name}» (${product.code}) اتحفظ من غير أي صورة — ارفع ملف الصور ZIP (فولدر باسم الكود ${product.code}) وأعد الاستيراد بنفس الإكسيل عشان الصور تتضاف من غير تكرار`,
+        });
+      }
       const finalPrice =
         product.discount > 0
           ? product.price - (product.discount / 100) * product.price

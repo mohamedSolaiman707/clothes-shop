@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import React, { useEffect, useRef, useState } from "react";
 import { type SizeProduct, type createData } from "./edit-product";
 import { DEFAULT_COLOR, variantKey } from "@/lib/variants";
-import { normalizeProductImages } from "@/lib/images";
+import { normalizeProductImages, resolveImageUrl } from "@/lib/images";
 import Image from "next/image";
 import axios from "axios";
 
@@ -53,7 +53,6 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
     categoryId,
     discount,
   } = data;
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const initialState = {
     title,
@@ -615,7 +614,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
               <Image
                 src={
                   entry.kind === "existing"
-                    ? `${baseUrl}${entry.url}`
+                    ? resolveImageUrl(entry.url) ?? "/logo.png"
                     : entry.preview
                 }
                 alt={`Preview ${index}`}

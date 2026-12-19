@@ -4,7 +4,6 @@ import {
   CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
   INSTAGRAM_HANDLE,
-  STORE_NAME,
   STORE_NAME_LATIN,
   STORE_TAGLINE,
   WHATSAPP_NUMBER,
@@ -169,7 +168,7 @@ const Footer = async () => {
         <p className="border-t border-paper/20 pt-3 text-xs font-semibold text-paper/60 md:pt-5 md:text-sm">
           {isZoma
             ? `${ZOMA_DEMO_BANNER} — © ${new Date().getFullYear()} ZOMA`
-            : `© ${new Date().getFullYear()} ${STORE_NAME} — جميع الحقوق محفوظة`}
+            : `© ${new Date().getFullYear()} ${themeCopy(theme).storeName} — جميع الحقوق محفوظة`}
         </p>
       </div>
 

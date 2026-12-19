@@ -178,6 +178,13 @@ export interface Category {
   /** Additive from GET /api/categories: first product image of the
    *  category, or its billboard image when it has no products. */
   imageURL?: string | null;
+  /** Kids-demo repair: visible (non-archived) product count — kids/ZOMA
+   *  themes hide categories with zero so empty adult categories never
+   *  leak into a kids demo. Additive; absent on old payloads. */
+  productCount?: number;
+  /** First VALID product image of the category (never the billboard
+   *  fallback) — kids tiles use this or a neutral placeholder. */
+  productImageURL?: string | null;
   /** Creative-display phase: size-guide table, null when unset. */
   sizeGuide?: SizeGuide | null;
 }
