@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import KidsHeroAgeForm from "./kids-hero-age-form";
+import ZomaMobileHero from "./zoma-mobile-hero";
 import { ZomaLetters, ZomaMascot } from "@/components/zoma-brand";
 import {
   ZOMA_ADDRESS,
@@ -51,7 +52,9 @@ const CATEGORY_PHOTOS: { src: string; alt: string }[] = [
 
 export function ZomaHero() {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-6 lg:pt-10">
+    <>
+      <ZomaMobileHero />
+      <section className="mx-auto hidden max-w-7xl px-4 pt-6 md:block lg:pt-10">
       <div className="rounded-[2rem] bg-[#E3F2E9] px-5 py-7 text-center shadow-hard sm:px-8 lg:py-10">
         <div className="flex items-center justify-center gap-3">
           <ZomaMascot className="h-14 w-14 sm:h-16 sm:w-16" />
@@ -102,7 +105,8 @@ export function ZomaHero() {
           </Link>
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
 

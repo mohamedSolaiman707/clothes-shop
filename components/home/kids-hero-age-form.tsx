@@ -8,7 +8,7 @@ import { agePresetIdForAgeMonths, kidsSizeForAge } from "@/lib/kids-theme";
 // Kids-fixes phase: hero promise made real — mother enters age +
 // height, gets the approximate size label, and lands on the matching
 // /shop?age= preset. Pure client logic, no backend, no fake precision.
-export default function KidsHeroAgeForm() {
+export default function KidsHeroAgeForm({ idPrefix = "kids-hero", compact = false }: { idPrefix?: string; compact?: boolean } = {}) {
   const router = useRouter();
   const [ageValue, setAgeValue] = useState("");
   const [ageUnit, setAgeUnit] = useState<"months" | "years">("months");
@@ -41,16 +41,16 @@ export default function KidsHeroAgeForm() {
     "min-h-11 w-full rounded-full border-2 border-ink bg-white px-3 py-2 text-center font-extrabold outline-none";
 
   return (
-    <div className="mx-auto mt-5 max-w-xl rounded-[1.5rem] bg-white/80 p-3 shadow-hard sm:p-4">
+    <div className={`mx-auto max-w-xl rounded-[1.5rem] bg-white/80 p-3 shadow-hard sm:p-4 ${compact ? "mt-3" : "mt-5"}`}>
       <p className="text-sm font-extrabold text-neutral-600">
         قوليلنا عمره وطوله ونرشح لك المقاس:
       </p>
       <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <label className="sr-only" htmlFor="kids-hero-age">
+        <label className="sr-only" htmlFor={`${idPrefix}-age`}>
           عمر الطفل
         </label>
         <input
-          id="kids-hero-age"
+          id={`${idPrefix}-age`}
           inputMode="numeric"
           dir="ltr"
           placeholder="العمر"
@@ -58,11 +58,11 @@ export default function KidsHeroAgeForm() {
           value={ageValue}
           onChange={(e) => setAgeValue(e.target.value.replace(/[^\d.]/g, ""))}
         />
-        <label className="sr-only" htmlFor="kids-hero-age-unit">
+        <label className="sr-only" htmlFor={`${idPrefix}-age-unit`}>
           وحدة العمر
         </label>
         <select
-          id="kids-hero-age-unit"
+          id={`${idPrefix}-age-unit`}
           className="min-h-11 rounded-full border-2 border-ink bg-white px-2 py-2 font-extrabold"
           value={ageUnit}
           onChange={(e) => setAgeUnit(e.target.value as "months" | "years")}
@@ -70,11 +70,11 @@ export default function KidsHeroAgeForm() {
           <option value="months">شهور</option>
           <option value="years">سنين</option>
         </select>
-        <label className="sr-only" htmlFor="kids-hero-height">
+        <label className="sr-only" htmlFor={`${idPrefix}-height`}>
           طول الطفل بالسم
         </label>
         <input
-          id="kids-hero-height"
+          id={`${idPrefix}-height`}
           inputMode="numeric"
           dir="ltr"
           placeholder="الطول (سم)"
