@@ -11,7 +11,6 @@ import { STORE_NAME } from "@/lib/brand";
 import { getCategories } from "@/lib/apiCalls";
 import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { Category } from "@/types";
-import NavbarSearch from "./navbar-search";
 import { useStoreTheme } from "./store-theme-context";
 import { themeCopy, visibleCategoriesForTheme } from "@/lib/kids-theme";
 import { ZomaWordmark } from "./zoma-brand";
@@ -149,10 +148,8 @@ const MobileDrawerInner = () => {
 
       {/* Scrollable middle */}
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-2.5">
-        <div className="[&_input]:h-11 [&_input]:rounded-full [&_input]:border-[#BFE3D2] [&_input]:bg-white [&_input]:text-sm [&_input]:shadow-[0_4px_14px_rgba(35,64,77,0.06)]">
-          <NavbarSearch />
-        </div>
-
+        {/* Drawer-no-search (Mo 2026-12-19): search lives on home/shop,
+            the drawer is navigation + account only. */}
         <nav className="flex flex-col">
           {mainRoutes.map((route) => {
             const active = route.sort
@@ -338,7 +335,7 @@ const MobileDrawerInner = () => {
 };
 
 // useSearchParams needs a Suspense boundary (Next 15 prerender rule,
-// same pattern as NavbarSearch/SortItems). The drawer only renders
+// same pattern as SortItems). The drawer only renders
 // inside the mobile sheet, so the fallback is just its dark panel.
 const MobileDrawer = () => (
   <Suspense fallback={<div className="h-full bg-[#FFF8EE]" aria-hidden />}>

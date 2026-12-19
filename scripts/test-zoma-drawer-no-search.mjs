@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+const read=(p)=>readFileSync(new URL(`../${p}`,import.meta.url),"utf8");
+let pass=0,fail=0;const check=(n,c)=>{c?pass++:fail++;console.log(`${c?"✓":"✗"} ${n}`)};
+const drawer=read("components/mobile-drawer.tsx"),bottom=read("components/bottom-nav.tsx");
+check("drawer has no NavbarSearch",!drawer.includes("NavbarSearch"));
+check("drawer nav kept",drawer.includes("mainRoutes")&&drawer.includes("/favorites")&&drawer.includes("/track"));
+check("drawer account kept",drawer.includes("الحساب")&&drawer.includes("/my-orders"));
+check("drawer footer kept",drawer.includes("policyLinks")&&drawer.includes("الدفع عند الاستلام"));
+check("header search goes to shop",bottom.includes('href="/shop"')&&bottom.includes("MobileSearchButton"));
+check("header search does not open drawer",!bottom.includes("useMobileSidebar"));
+console.log(`zoma-drawer-no-search: ${pass}/${pass+fail}`);
+if(fail)process.exit(1);

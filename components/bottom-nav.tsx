@@ -22,7 +22,6 @@ import { useUser } from "@clerk/nextjs";
 import { Heart, Home, Search, Shirt, ShoppingCart, User } from "lucide-react";
 import useCart from "@/hooks/use-cart";
 import useFavorites from "@/hooks/use-favorites";
-import { useMobileSidebar } from "@/hooks/use-mobile-sidebar";
 import { cn } from "@/lib/utils";
 
 const HIDDEN_PREFIXES = ["/product/", "/checkout", "/admin", "/sign-in", "/sign-up"];
@@ -155,21 +154,15 @@ const BottomNav = () => {
 export default BottomNav;
 
 /**
- * Mobile header search button: opens the drawer, where the search
- * field already lives (MobileDrawer renders NavbarSearch). Keeps the
- * slimmed mobile header at logo + search + menu without duplicating
- * the search input/state.
+ * Mobile header search button: goes to the shop, where the search
+ * field lives (Mo removed the drawer search 2026-12-19).
  */
-export const MobileSearchButton = () => {
-  const onOpen = useMobileSidebar((state) => state.onOpen);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label="ابحث عن منتجات"
-      className="flex h-11 w-11 items-center justify-center rounded-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
-    >
-      <Search className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-    </button>
-  );
-};
+export const MobileSearchButton = () => (
+  <Link
+    href="/shop"
+    aria-label="ابحث عن منتجات"
+    className="flex h-11 w-11 items-center justify-center rounded-sm transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:hidden"
+  >
+    <Search className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+  </Link>
+);

@@ -11,7 +11,7 @@ check("portal theme attr",drawer.includes("data-theme={storeTheme}"));
 check("sheet cream",navbar.includes('bg-[#FFF8EE]'));
 check("logo full not clipped",drawer.includes('variant="full"')&&drawer.includes("max-w-[205px]")&&drawer.includes("overflow-visible"));
 check("close rounded",drawer.includes("rounded-full border-2 border-[#BFE3D2]")&&drawer.includes('aria-label="إغلاق القائمة"'));
-check("search rounded",drawer.includes("[&_input]:rounded-full")&&drawer.includes("[&_input]:bg-white"));
+check("no drawer search",!drawer.includes("NavbarSearch"));
 check("pastel icon chips",["#D9F2E3","#FFE3EC","#FFF1D6","#DCEEFF"].every(x=>drawer.includes(x)));
 check("all routes icons",drawer.includes("Home")&&drawer.includes("Store")&&drawer.includes("Sparkles"));
 check("active green row",drawer.includes('border-[#35B26F] bg-[#35B26F] text-white'));
