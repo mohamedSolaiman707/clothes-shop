@@ -395,12 +395,12 @@ const CheckoutPage = () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-7xl px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
-        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
+      <div className="mx-auto min-h-screen max-w-7xl scroll-mt-16 px-4 pb-6 pt-4 sm:px-6 sm:py-8 lg:px-8">
+        <h1 className="text-[20px] font-extrabold leading-tight lg:text-[32px]">
           إتمام الطلب
-          <span className="mt-2 block h-1.5 w-16 bg-brand" />
+          <span className="mt-1.5 block h-1 w-12 rounded-full bg-[#2FA37C] lg:mt-2 lg:h-1.5 lg:w-16" />
         </h1>
-        <p className="mt-3 font-semibold text-neutral-600">
+        <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600 lg:mt-3 lg:text-base">
           املأي بياناتك وهنتصل بيكي لتأكيد الطلب — الدفع عند الاستلام، ومن غير ما تحتاجي تعملي حساب.
         </p>
         {sanitizedNotice ? (
@@ -437,18 +437,18 @@ const CheckoutPage = () => {
           <form
             onSubmit={onSubmit}
             noValidate
-            className="mt-6 grid items-start gap-5 pb-36 lg:mt-8 lg:grid-cols-12 lg:gap-10 lg:pb-0"
+            className="mt-4 grid items-start gap-4 pb-28 lg:mt-8 lg:grid-cols-12 lg:gap-10 lg:pb-0"
           >
-            <section className="order-2 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-1 lg:col-span-7">
-              <h2 className="text-xl font-extrabold">بيانات التوصيل</h2>
+            <section className="order-2 rounded-[24px] bg-white p-4 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-1 lg:col-span-7">
+              <h2 className="text-lg font-extrabold lg:text-xl">بيانات التوصيل</h2>
               {prefilled ? (
                 <p className="mt-2 text-sm font-bold text-brand">
                   بياناتك المحفوظة جاهزة — راجعيها وعدّلي أي حاجة قبل التأكيد.
                 </p>
               ) : null}
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="customerName" className="font-bold">
+                  <label htmlFor="customerName" className="text-sm font-bold">
                     الاسم بالكامل
                   </label>
                   <input
@@ -569,7 +569,7 @@ const CheckoutPage = () => {
                 </div>
               </div>
 
-              <div className="mt-7 flex items-center gap-3 rounded-3xl bg-[#E3F2E9] p-4 ring-1 ring-[#BFE3D2]">
+              <div className="mt-5 flex scroll-mb-28 items-center gap-3 rounded-3xl bg-[#E3F2E9] p-3.5 ring-1 ring-[#BFE3D2] lg:mt-7 lg:p-4">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#2FA37C]"><Banknote size={22} /></span>
                 <div>
                   <p className="font-extrabold text-[#173F35]">الدفع عند الاستلام</p>
@@ -583,7 +583,7 @@ const CheckoutPage = () => {
               </label>
             </section>
 
-            <aside className="order-1 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-2 lg:col-span-5">
+            <aside className="order-1 rounded-[24px] bg-white p-4 ring-1 ring-[#DDEEE5] sm:p-7 lg:order-2 lg:col-span-5">
               <button type="button" onClick={() => setSummaryOpen((v) => !v)} aria-expanded={summaryOpen} className="flex w-full items-center justify-between gap-3 text-start lg:pointer-events-none">
                 <span className="text-lg font-extrabold">ملخص الطلب <span className="text-sm font-bold text-neutral-500">({items.length} {items.length === 1 ? "قطعة" : "قطع"})</span></span>
                 <span className="flex items-center gap-2 font-extrabold text-[#1F7A5C]">{shippingReady ? formatPrice(grandTotal) : formatPrice(subtotal)}<ChevronDown size={18} className={`transition lg:hidden ${summaryOpen ? "rotate-180" : ""}`} /></span>
@@ -821,7 +821,7 @@ const CheckoutPage = () => {
               </p>
               </div>
             </aside>
-            <div className="fixed inset-x-0 bottom-14 z-40 border-t border-[#DDEEE5] bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DDEEE5] bg-[#FFFBF2]/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_18px_rgba(35,64,77,0.10)] backdrop-blur lg:hidden">
               <div className="mx-auto flex max-w-xl items-center gap-3">
                 <div className="shrink-0">
                   <p className="text-[11px] font-bold text-neutral-500">الإجمالي عند الاستلام</p>

@@ -20,7 +20,7 @@ check("cart free shipping bar", summary.includes("FreeShippingProgress"));
 check("cart empty CTA", cart.includes("كمّلي تسوق"));
 check("save cart quiet link", save.includes("هكمّل بعدين؟") && save.includes("useState(false)"));
 check("checkout summary collapsible mobile", checkout.includes("summaryOpen") && checkout.includes("lg:block"));
-check("summary order first mobile", checkout.includes('order-1 rounded-[28px]') && checkout.includes("lg:order-2"));
+check("summary order first mobile", checkout.includes('order-1 rounded-[24px]') && checkout.includes("lg:order-2"));
 check("COD trust line", checkout.includes("الدفع عند الاستلام") && checkout.includes("هتدفعي كاش"));
 check("no disabled online payment", !checkout.includes("دفع أونلاين") && !checkout.includes("CreditCard"));
 check("coupon collapsed", checkout.includes("عندك كود خصم؟") && checkout.includes("couponOpen"));

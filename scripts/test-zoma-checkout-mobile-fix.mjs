@@ -1,0 +1,18 @@
+import fs from "fs";
+const page=fs.readFileSync("app/(routes)/checkout/page.tsx","utf8");
+const css=fs.readFileSync("app/globals.css","utf8");
+const nav=fs.readFileSync("components/bottom-nav.tsx","utf8");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("bottom nav hidden on checkout",nav.includes('"/checkout"'));
+t("sticky confirm at bottom-0 not bottom-14",page.includes("fixed inset-x-0 bottom-0")&&!page.includes("bottom-14"));
+t("sticky safe-area padding",page.includes("env(safe-area-inset-bottom)"));
+t("form bottom padding clears sticky",page.includes("pb-28"));
+t("COD box scroll margin",page.includes("scroll-mb-28"));
+t("scroll padding under sticky header",css.includes("scroll-padding-top: 68px"));
+t("compact mobile title 20",page.includes("text-[20px]"));
+t("compact intro text-sm",page.includes("mt-2 text-sm font-semibold leading-relaxed"));
+t("compact section padding p-4",page.includes("rounded-[24px] bg-white p-4"));
+t("inputs keep h-12 touch/zoom-safe",page.includes("flex h-12 w-full"));
+t("390px: px-4 leaves 358 content, no fixed widths >358 in checkout",!/(?:w-\[|min-w-\[)(?:3[6-9]\d|[4-9]\d\d)px\]/.test(page));
+console.log(`zoma-checkout-mobile-fix: ${pass}/${pass+fail}`);
+process.exit(fail?1:0);

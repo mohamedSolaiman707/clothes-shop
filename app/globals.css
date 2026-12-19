@@ -43,6 +43,9 @@
  
     --radius: 0.5rem;
   }
+  html {
+    scroll-padding-top: 68px;
+  }
   html,
   body,
   :root{
