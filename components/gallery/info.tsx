@@ -85,7 +85,7 @@ const TrustRow = ({
   exchangeDays?: number;
   shippingCoverageLabel?: string;
 }) => (
-  <div className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
+  <div className="mt-4 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
     {[
       { icon: Truck, label: shippingCoverageLabel },
       { icon: Banknote, label: "دفع عند الاستلام" },
@@ -115,8 +115,8 @@ const ProductAccordion = ({
   exchangeDays?: number;
   shippingCoverageLabel?: string;
 }) => (
-  <Accordion type="single" collapsible className="mt-6 w-full lg:mt-8">
-    <AccordionItem value="desc" className="border-2 border-ink px-4 mb-3 bg-white">
+  <Accordion type="single" collapsible className="mt-4 w-full lg:mt-8">
+    <AccordionItem value="desc" className="border-2 border-ink px-3 mb-2 lg:px-4 lg:mb-3 bg-white">
       <AccordionTrigger className="font-bold text-sm hover:no-underline lg:text-[15px]">
         الوصف والخامة
       </AccordionTrigger>
@@ -128,7 +128,7 @@ const ProductAccordion = ({
         </p>
       </AccordionContent>
     </AccordionItem>
-    <AccordionItem value="shipping" className="border-2 border-ink px-4 bg-white">
+    <AccordionItem value="shipping" className="border-2 border-ink px-3 bg-white lg:px-4">
       <AccordionTrigger className="font-bold text-sm hover:no-underline lg:text-[15px]">
         الشحن والاسترجاع
       </AccordionTrigger>
@@ -182,13 +182,13 @@ const StickyBar = ({
 }) => (
   <div
     aria-hidden={!visible}
-    className={`fixed bottom-14 inset-x-0 z-40 lg:hidden bg-[#FFFBF2] border-t border-[#BFE3D2] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2.5 transition-[transform,visibility] duration-300 ${
+    className={`fixed bottom-14 inset-x-0 z-40 lg:hidden bg-[#FFFBF2] border-t border-[#BFE3D2] px-3 py-2 flex items-center gap-2.5 transition-[transform,visibility] duration-300 ${
       visible
         ? "visible translate-y-0"
         : "invisible translate-y-full pointer-events-none"
     }`}
   >
-    <div className="font-extrabold text-base whitespace-nowrap">
+    <div className="font-extrabold text-[15px] whitespace-nowrap">
       {formatPrice(price)}
     </div>
     <Button
@@ -220,7 +220,7 @@ const QuantitySelector = ({
   onChange: (next: number) => void;
 }) => (
   <div>
-    <span className="block text-[15px] font-bold py-1.5 lg:text-base lg:py-2">الكمية</span>
+    <span className="block text-sm font-bold py-1 lg:text-base lg:py-2">الكمية</span>
     <div className="flex w-[140px] items-center justify-between border-2 border-ink bg-white">
       <button
         type="button"
@@ -312,12 +312,12 @@ const Info: React.FC<InfoProps> = ({
   // the viewport (no duplicate «أضف إلى السلة»). Defaults to bar-visible;
   // the observer corrects it on mount. No JS/observer = current behavior.
   const ctaRef = useRef<HTMLDivElement>(null);
-  const [ctaInView, setCtaInView] = useState(false);
+  const [ctaPassed, setCtaPassed] = useState(false);
   useEffect(() => {
     const el = ctaRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
-      ([entry]) => setCtaInView(entry.isIntersecting),
+      ([entry]) => setCtaPassed(entry.boundingClientRect.top < 0),
       { threshold: 0 }
     );
     observer.observe(el);
@@ -378,7 +378,7 @@ const Info: React.FC<InfoProps> = ({
 
   const sizeHeader = (
     <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 lg:py-2">
-      <span className="text-[15px] font-bold lg:text-base">المقاس</span>
+      <span className="text-sm font-bold lg:text-base">المقاس</span>
       {data.sizeGuide && (
         <button
           type="button"
@@ -468,13 +468,13 @@ const Info: React.FC<InfoProps> = ({
     ageLabel || genderText ? (
       <p className="mt-2 flex flex-wrap gap-2">
         {ageLabel && (
-          <span className="inline-flex items-center rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-[#1F7A5C]">
+          <span className="inline-flex items-center rounded-full bg-[#E3F2E9] px-2.5 py-0.5 text-xs font-extrabold text-[#1F7A5C]">
             العمر: {ageLabel}
           </span>
         )}
         {genderText && (
           <span
-            className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-extrabold ${
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
               data.gender === "girls"
                 ? "bg-[#FDE8EF] text-[#8A3B57]"
                 : data.gender === "boys"
@@ -616,14 +616,14 @@ const Info: React.FC<InfoProps> = ({
           <span className="text-sm font-bold text-neutral-500">يبدأ من</span>
         ) : null}
         <p
-          className={`text-xl font-extrabold leading-none lg:text-2xl ${
+          className={`text-lg font-extrabold leading-none lg:text-2xl ${
             display.compareAt ? "text-brand-dark" : ""
           }`}
         >
           {formatPrice(display.price)}
         </p>
         {display.compareAt !== null && (
-          <span className="text-base text-neutral-500 line-through font-bold lg:text-lg">
+          <span className="text-sm text-neutral-500 line-through font-bold lg:text-lg">
             {formatPrice(display.compareAt)}
           </span>
         )}
@@ -649,7 +649,7 @@ const Info: React.FC<InfoProps> = ({
     // Legacy rendering (pre-Phase 1 products), restyled in the new language.
     return (
       <div>
-        <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
+        <h1 className="text-[20px] font-extrabold leading-snug sm:text-[24px] lg:text-[28px]">
           {data.title}
         </h1>
         {ageBadge}
@@ -702,18 +702,18 @@ const Info: React.FC<InfoProps> = ({
           />
         </div>
 
-        <div ref={ctaRef} className="mt-6 lg:mt-8">
+        <div ref={ctaRef} className="mt-4 lg:mt-8">
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
-              className="h-12 rounded-full bg-white px-6 font-extrabold text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]"
+              className="h-11 rounded-full bg-white px-5 font-extrabold text-sm lg:h-12 lg:px-6 lg:text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9]"
             >
               أضف إلى السلة
               <ShoppingCart size={19} className="ms-2" />
             </Button>
             <Button
               onClick={() => (size ? onAddToCart("buy") : nudgeSizeSelector())}
-              className="h-12 rounded-full bg-[#2FA37C] px-6 font-extrabold text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
+              className="h-11 rounded-full bg-[#2FA37C] px-5 font-extrabold text-sm lg:h-12 lg:px-6 lg:text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
             >
               اشتري الآن
             </Button>
@@ -735,7 +735,7 @@ const Info: React.FC<InfoProps> = ({
           disabled={false}
           onClick={() => (size ? onAddToCart() : nudgeSizeSelector())}
           onBuyNow={() => (size ? onAddToCart("buy") : nudgeSizeSelector())}
-          visible={!ctaInView}
+          visible={ctaPassed}
         />
         {addedSheetNode}
         {sizeGuideModal}
@@ -762,7 +762,7 @@ const Info: React.FC<InfoProps> = ({
 
   return (
     <div>
-      <h1 className="text-[22px] sm:text-[28px] font-extrabold leading-tight">
+      <h1 className="text-[20px] font-extrabold leading-snug sm:text-[24px] lg:text-[28px]">
         {data.title}
       </h1>
       {ageBadge}
@@ -772,14 +772,14 @@ const Info: React.FC<InfoProps> = ({
         // base must never show a struck-through lower price.
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:mt-3">
           <p
-            className={`text-xl font-extrabold leading-none lg:text-2xl ${
+            className={`text-lg font-extrabold leading-none lg:text-2xl ${
               Number(data.price) > stickyPrice ? "text-brand-dark" : ""
             }`}
           >
             {formatPrice(stickyPrice)}
           </p>
           {Number(data.price) > stickyPrice && (
-            <span className="text-base text-neutral-500 line-through font-bold lg:text-lg">
+            <span className="text-sm text-neutral-500 line-through font-bold lg:text-lg">
               {formatPrice(data.price)}
             </span>
           )}
@@ -790,14 +790,14 @@ const Info: React.FC<InfoProps> = ({
 
       {showColorPicker && (
         <div className="mt-3 lg:mt-4">
-          <span className="block text-[15px] font-bold py-1.5 lg:text-base lg:py-2">
+          <span className="block text-sm font-bold py-1 lg:text-base lg:py-2">
             اللون
             <span className="text-sm font-bold text-neutral-500 lg:text-base">
               {" "}
               — {selectedColor}
             </span>
           </span>
-          <div className="flex flex-wrap gap-2.5 lg:gap-3">
+          <div className="flex flex-wrap gap-2 lg:gap-3">
             {colorOptions.map((colorName) => (
               <button
                 type="button"
@@ -806,7 +806,7 @@ const Info: React.FC<InfoProps> = ({
                 aria-label={`لون ${colorName}`}
                 aria-pressed={selectedColor === colorName}
                 onClick={() => onColorChange(colorName)}
-                className={`h-11 w-11 rounded-full border-2 border-ink transition ${
+                className={`h-10 w-10 rounded-full border-2 border-ink transition lg:h-11 lg:w-11 ${
                   selectedColor === colorName
                     ? "ring-2 ring-brand ring-offset-2 ring-offset-paper scale-110"
                     : "hover:scale-110"
@@ -907,12 +907,12 @@ const Info: React.FC<InfoProps> = ({
         </div>
       )}
 
-      <div ref={ctaRef} className="mt-6 lg:mt-8">
+      <div ref={ctaRef} className="mt-4 lg:mt-8">
         <div className="flex flex-wrap items-center gap-3">
           <Button
             disabled={ctaOutOfStock}
             onClick={() => onCtaClick()}
-            className="h-12 rounded-full bg-white px-6 font-extrabold text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:opacity-100"
+            className="h-11 rounded-full bg-white px-5 font-extrabold text-sm lg:h-12 lg:px-6 lg:text-[15px] text-[#1F7A5C] ring-1 ring-[#2FA37C] hover:bg-[#E3F2E9] disabled:bg-neutral-200 disabled:text-neutral-500 disabled:opacity-100"
           >
             {ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
             {!ctaOutOfStock && <ShoppingCart size={19} className="ms-2" />}
@@ -920,7 +920,7 @@ const Info: React.FC<InfoProps> = ({
           {!ctaOutOfStock ? (
             <Button
               onClick={() => onCtaClick("buy")}
-              className="h-12 rounded-full bg-[#2FA37C] px-6 font-extrabold text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
+              className="h-11 rounded-full bg-[#2FA37C] px-5 font-extrabold text-sm lg:h-12 lg:px-6 lg:text-[15px] text-white shadow-sm hover:bg-[#278A6A]"
             >
               اشتري الآن
             </Button>
@@ -949,7 +949,7 @@ const Info: React.FC<InfoProps> = ({
         label={ctaOutOfStock ? "نفدت الكمية" : "أضف إلى السلة"}
         onClick={() => onCtaClick()}
         onBuyNow={() => onCtaClick("buy")}
-        visible={!ctaInView}
+        visible={ctaPassed}
       />
       {addedSheetNode}
       {sizeGuideModal}

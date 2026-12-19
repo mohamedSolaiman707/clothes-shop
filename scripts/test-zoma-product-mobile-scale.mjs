@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+let passed=0; const check=(n,c)=>{assert.ok(c,n);passed+=1;};
+const info=read("components/gallery/info.tsx"), item=read("app/(routes)/product/[productId]/_components/product-item.tsx"), fit=read("components/fit/fit-finder-card.tsx"), bottom=read("components/bottom-nav.tsx");
+check("title 20 mobile",info.includes("text-[20px] font-extrabold leading-snug sm:text-[24px] lg:text-[28px]"));
+check("no old 22/28 title",!info.includes("text-[22px] sm:text-[28px]"));
+check("price 18 mobile",info.includes("text-lg font-extrabold leading-none lg:text-2xl"));
+check("badges xs",info.includes("px-2.5 py-0.5 text-xs font-extrabold"));
+check("swatch 40 mobile 44 desktop",info.includes("h-10 w-10 rounded-full border-2 border-ink transition lg:h-11 lg:w-11"));
+check("cta 44 mobile",info.includes("h-11 rounded-full bg-white px-5 font-extrabold text-sm lg:h-12"));
+check("sticky above bottom nav slot",info.includes("fixed bottom-14 inset-x-0 z-40 lg:hidden"));
+check("sticky only after cta passed",info.includes("setCtaPassed(entry.boundingClientRect.top < 0)")&&info.includes("visible={ctaPassed}")&&!info.includes("ctaInView"));
+check("bottom nav hidden on product",bottom.includes('"/product/"'));
+check("page pad compact",item.includes("px-4 py-4 sm:px-6")&&item.includes("mt-4 sm:mt-6 lg:mt-0"));
+check("spacer clears sticky+nav",item.includes("h-[calc(7.5rem+env(safe-area-inset-bottom))] lg:hidden"));
+check("fit card compact",fit.includes("px-3 py-2.5")&&fit.includes("text-[13px] font-bold leading-snug"));
+console.log(`zoma-product-mobile-scale: ${passed}/${passed}`);

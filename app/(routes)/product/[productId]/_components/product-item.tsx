@@ -96,11 +96,11 @@ const ProductItem = ({
   return (
     <div>
       <Container>
-        <div className="px-4 py-6 sm:px-6 lg:px-16 lg:py-10">
+        <div className="px-4 py-4 sm:px-6 lg:px-16 lg:py-10">
           {/* Design phase: breadcrumb */}
           <nav
             aria-label="breadcrumb"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-5 text-xs font-bold sm:text-sm lg:mb-8"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3 text-xs font-bold sm:text-sm lg:mb-8"
           >
             <Link href="/" className="hover:text-brand">
               الرئيسية
@@ -131,7 +131,7 @@ const ProductItem = ({
               aiImageUrls={aiImageUrls}
               videoUrl={product.videoUrl}
             />
-            <div className="mt-6 sm:mt-12 lg:mt-0 lg:sticky lg:top-24">
+            <div className="mt-4 sm:mt-6 lg:mt-0 lg:sticky lg:top-24">
               <Info
                 data={product}
                 categories={categorySizes}
@@ -173,7 +173,7 @@ const ProductItem = ({
           {belowFold}
 
           {/* Spacer so the sticky mobile add-to-cart bar never covers content */}
-          <div className="h-16 lg:hidden" />
+          <div className="h-[calc(7.5rem+env(safe-area-inset-bottom))] lg:hidden" />
         </div>
       </Container>
     </div>

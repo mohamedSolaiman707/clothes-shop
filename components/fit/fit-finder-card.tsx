@@ -167,22 +167,22 @@ export default function FitFinderCard({
   return (
     <section
       aria-label="حاسبة المقاس"
-      className="mt-4 border-2 border-ink bg-white shadow-hard lg:mt-5"
+      className="mt-3 border-2 border-ink bg-white shadow-hard lg:mt-5"
     >
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-start"
+        className="flex w-full items-center gap-2.5 px-3 py-2.5 text-start lg:gap-3 lg:px-4 lg:py-3"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-brand text-white">
+        <span className="flex h-9 w-9 shrink-0 lg:h-10 lg:w-10 items-center justify-center border-2 border-ink bg-brand text-white">
           <Ruler size={20} strokeWidth={2.6} aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-extrabold">
+          <span className="block text-sm font-extrabold lg:text-base">
             {isKidsTheme ? "مقاس طفلي؟" : "المقاس المناسب؟"}
           </span>
-          <span className="block text-sm font-bold text-neutral-600">
+          <span className="block text-[13px] font-bold leading-snug text-neutral-600 lg:text-sm">
             {recommendation
               ? `${isKidsTheme ? "مقاس طفلك المرشّح" : "مقاسك المرشّح"}: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
               : isKidsTheme
