@@ -6,6 +6,7 @@ import {
   EASY_IMPORT_TEMPLATE,
   EASY_IMPORT_TEMPLATE_FILENAME,
 } from "@/lib/easy-import-template";
+import { useAuth } from "@clerk/nextjs";
 import axios from "axios";
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -145,6 +146,26 @@ async function compressZipImages(
 }
 
 const ImportProductsPage = () => {
+  const { getToken } = useAuth();
+
+  // Import-auth fix: compressing/uploading the ZIP can take minutes and
+  // outlive the short-lived Clerk session JWT (the page still looks
+  // signed in), so the first import API call used to fail with a bare
+  // "Unauthorized". Refresh the session proactively after long work and
+  // retry any admin API call exactly once on 401 after a forced refresh.
+  const refreshSession = async () => {
+    await getToken({ skipCache: true }).catch(() => null);
+  };
+  const postAdmin = async <T,>(url: string, data: unknown, config?: object) => {
+    try {
+      return await axios.post<T>(url, data, config);
+    } catch (error: any) {
+      if (error?.response?.status !== 401) throw error;
+      await refreshSession();
+      return axios.post<T>(url, data, config);
+    }
+  };
+
   // ---- Easy import state ----
   const [sheetFile, setSheetFile] = useState<File | null>(null);
   const [zipFile, setZipFile] = useState<File | null>(null);
@@ -183,11 +204,14 @@ const ImportProductsPage = () => {
 
   /** Upload the ZIP direct to S3; returns key, or null for multipart. */
   const uploadZipDirect = async (file: File): Promise<string | null> => {
+    // Auth errors must surface (Arabic toast), not silently fall back to
+    // multipart and fail again there; only the direct-to-S3 PUT itself
+    // (e.g. missing bucket CORS) falls back to multipart.
+    const { data } = await postAdmin<{ uploadUrl: string; key: string }>(
+      "/api/products/import/easy/upload-url",
+      { size: file.size }
+    );
     try {
-      const { data } = await axios.post<{ uploadUrl: string; key: string }>(
-        "/api/products/import/easy/upload-url",
-        { size: file.size }
-      );
       await axios.put(data.uploadUrl, file, {
         headers: { "Content-Type": "application/zip" },
       });
@@ -218,6 +242,9 @@ const ImportProductsPage = () => {
       }
       let key = zipKey;
       if (!key) {
+        // Compression may have outlived the session token — refresh
+        // before the first authenticated call.
+        await refreshSession();
         setStatus("جاري رفع ملف الصور...");
         key = await uploadZipDirect(prepared);
         if (key) setZipKey(key);
@@ -247,7 +274,7 @@ const ImportProductsPage = () => {
       const formData = await buildFormData();
       if (!formData) return;
       setStatus("جاري فحص الملفات وتجهيز المعاينة...");
-      const res = await axios.post<{ preview: EasyPreview }>(
+      const res = await postAdmin<{ preview: EasyPreview }>(
         "/api/products/import/easy?mode=preview",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
@@ -268,7 +295,7 @@ const ImportProductsPage = () => {
       const formData = await buildFormData();
       if (!formData) return;
       setStatus("جاري الاستيراد ورفع الصور...");
-      const res = await axios.post<{ result: EasyResult }>(
+      const res = await postAdmin<{ result: EasyResult }>(
         "/api/products/import/easy?mode=commit",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
@@ -283,8 +310,7 @@ const ImportProductsPage = () => {
       if (zipKey) {
         const cleanup = new FormData();
         cleanup.append("zipKey", zipKey);
-        axios
-          .post("/api/products/import/easy?mode=cancel", cleanup)
+        postAdmin("/api/products/import/easy?mode=cancel", cleanup)
           .catch(() => undefined);
         setZipKey(null);
         setPreparedZip(null);
@@ -301,8 +327,7 @@ const ImportProductsPage = () => {
     if (zipKey) {
       const cleanup = new FormData();
       cleanup.append("zipKey", zipKey);
-      await axios
-        .post("/api/products/import/easy?mode=cancel", cleanup)
+      await postAdmin("/api/products/import/easy?mode=cancel", cleanup)
         .catch(() => undefined);
     }
     resetEasy();
@@ -319,7 +344,7 @@ const ImportProductsPage = () => {
     try {
       const formData = new FormData();
       formData.append("file", legacyFile);
-      const res = await axios.post<LegacyResult>(
+      const res = await postAdmin<LegacyResult>(
         "/api/products/import",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
