@@ -37,6 +37,7 @@ import {
   getShippingCoverageServer,
 } from "@/lib/store-settings-server";
 import type { Product } from "@/types";
+import { toCardProduct } from "@/lib/card-product";
 import { isAdultCategoryProduct } from "@/lib/kids-theme";
 
 // SEO + speed phase: the product page is server-rendered from
@@ -46,7 +47,7 @@ import { isAdultCategoryProduct } from "@/lib/kids-theme";
 // product row is never cached across requests, and checkout
 // recomputes every total from the DB — display prices are never
 // trusted for money (AGENTS.md rule 3).
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -122,7 +123,7 @@ async function ProductBelowFold({ product }: { product: Product }) {
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {relatedToShow.map((item: Product) => {
-              return <ProductCard key={item.id} data={item} />;
+              return <ProductCard key={item.id} data={toCardProduct(item)} />;
             })}
           </div>
         </div>

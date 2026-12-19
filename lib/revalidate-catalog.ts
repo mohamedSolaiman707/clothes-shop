@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 // Hardening Group C: one tag for every cached catalog read
 // (lib/server-data). Admin catalog mutations and stock-changing
@@ -22,6 +22,12 @@ export function revalidateCatalog(): void {
   try {
     revalidateTag(CATALOG_CACHE_TAG);
     revalidateTag(ADMIN_CACHE_TAG);
+    // Perf phase 2: ISR shells refresh immediately on admin/stock edits.
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/featured");
+    revalidatePath("/product/[productId]", "page");
+    revalidatePath("/shop/[category]", "page");
   } catch {
     // Outside a request context (scripts/tests): TTL still bounds staleness.
   }

@@ -1,5 +1,8 @@
 "use client";
 
+// Perf phase 2: cart/checkout stay dynamic — money/stock never ISR.
+export const dynamic = "force-dynamic";
+
 import { useEffect, useState } from "react";
 
 import useCart from "@/hooks/use-cart";

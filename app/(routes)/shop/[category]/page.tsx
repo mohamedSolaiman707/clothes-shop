@@ -22,11 +22,12 @@ import {
 import { redirect } from "next/navigation";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../_components/facet-chips";
+import { toCardProducts, SHOP_PAGE_LIMIT } from "@/lib/card-product";
 import { type Metadata } from "next";
 
 // SEO + speed phase: direct Prisma reads, always fresh so admin
 // edits (price/stock/photo) show on the next request.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -120,7 +121,7 @@ const SearchPage = async (props: {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">
-          {products.map((product: Product) => (
+          {toCardProducts(products, SHOP_PAGE_LIMIT).map((product: Product) => (
             <ProductCard key={product.id} data={product} />
           ))}
         </div>

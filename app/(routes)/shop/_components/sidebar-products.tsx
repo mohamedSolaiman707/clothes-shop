@@ -11,6 +11,7 @@ import { priceDisplay } from "@/lib/variants";
 import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { toCardProducts } from "@/lib/card-product";
 import {
   isAdultCategoryProduct,
   isKidsLikeTheme,
@@ -85,7 +86,7 @@ const SidebarProducts = async () => {
       </p>
       <SidebarItems category={visibleCategories} />
       <SizeFilter sizes={availableSizes(visibleData)} kidsMode={isKidsLikeTheme(storeTheme)} />
-      <PriceInput data={visibleData} />
+      <PriceInput data={toCardProducts(visibleData)} />
       </div>
     </>
   );

@@ -19,7 +19,6 @@ import { safeServerValue } from "@/lib/resilient";
 // message is correct in the first paint. force-dynamic keeps the
 // threshold (and every catalog page under this layout) fresh after
 // admin edits; nothing here is baked at build time.
-export const dynamic = "force-dynamic";
 
 const layout = async ({ children }: { children: React.ReactNode }) => {
   const [freeShippingThreshold, exchangeDays, shippingCoverage, storeTheme] =

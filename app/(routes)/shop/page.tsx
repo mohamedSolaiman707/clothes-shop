@@ -14,9 +14,10 @@ import {
 } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "./_components/facet-chips";
+import { toCardProducts, SHOP_PAGE_LIMIT } from "@/lib/card-product";
 
 // SEO + speed phase: direct Prisma read, always fresh.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata() {
   const theme = await getStoreThemeServer();
@@ -181,7 +182,7 @@ const ShopPage = async (props: {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 sm:gap-6">
-          {products.map((product: any) => (
+          {toCardProducts(products, SHOP_PAGE_LIMIT).map((product: any) => (
             <ProductCard key={product.id} data={product} />
           ))}
         </div>

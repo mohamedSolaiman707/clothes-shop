@@ -1,5 +1,8 @@
 "use client";
 
+// Perf phase 2: cart/checkout stay dynamic — money/stock never ISR.
+export const dynamic = "force-dynamic";
+
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

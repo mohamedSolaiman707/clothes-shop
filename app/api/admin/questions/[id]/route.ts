@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidateAdmin } from "@/lib/revalidate-catalog";
+import { revalidateAdmin, revalidateCatalog } from "@/lib/revalidate-catalog";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -47,7 +47,7 @@ export async function PATCH(
       data,
       select: { id: true, status: true, answer: true },
     });
-    revalidateAdmin();
+    revalidateAdmin(); revalidateCatalog();
     return NextResponse.json({ question });
   } catch (error: any) {
     if (error?.code === "P2025") {
@@ -67,7 +67,7 @@ export async function DELETE(
   const { id } = await params;
   try {
     await db.question.delete({ where: { id } });
-    revalidateAdmin();
+    revalidateAdmin(); revalidateCatalog();
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     if (error?.code === "P2025") {

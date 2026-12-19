@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { revalidateStoreSettings } from "@/lib/store-settings-map";
+import { revalidateCatalog } from "@/lib/revalidate-catalog";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
@@ -175,6 +176,7 @@ export async function PUT(req: Request) {
     }
 
     revalidateStoreSettings();
+    revalidateCatalog();
     const data = await getShippingConfigServer();
     return NextResponse.json({
       ...data,

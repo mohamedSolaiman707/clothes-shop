@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
 import { aggregateSoldQuantities } from "@/lib/best-selling";
 import type { OrderStatus } from "@/lib/order-status";
 
@@ -39,7 +41,7 @@ const soldOrderItemsWhere: {
  * back to featured products under an honest «مختارات ZOMA» label instead
  * of faking a best-sellers list.
  */
-export async function getBestSellerProductIds(
+async function getBestSellerProductIdsUncached(
   limit = 8
 ): Promise<string[]> {
   try {
@@ -86,3 +88,6 @@ export async function getSoldQuantitiesServer(
     return new Map();
   }
 }
+
+const getBestSellerIdsCached = unstable_cache(getBestSellerProductIdsUncached, ["catalog-best-sellers"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export async function getBestSellerProductIds(limit = 8): Promise<string[]> { return getBestSellerIdsCached(limit); }

@@ -12,7 +12,8 @@ import { cache } from "react";
 
 import { db } from "@/lib/db";
 import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
-import { getStoreSettingsMapServer } from "@/lib/store-settings-map";
+import { getStoreSettingsMapServer, STORE_SETTINGS_CACHE_TAG } from "@/lib/store-settings-map";
+import { unstable_cache } from "next/cache";
 import {
   deriveZonePrice,
   isOverridePrice,
@@ -36,8 +37,7 @@ type ZoneRow = {
 // the storefront layout (coverage), the product page (estimates +
 // coverage) and checkout each still read fresh config per request,
 // but a single render no longer runs the same 3 queries repeatedly.
-export const getShippingConfigServer = cache(
-async function getShippingConfigServer(): Promise<ShippingConfig> {
+async function getShippingConfigServerUncached(): Promise<ShippingConfig> {
   const [rateRows, zoneRows, settingsMap] = await Promise.all([
     db.shippingRate.findMany() as Promise<RateRow[]>,
     (db.shippingZone.findMany() as Promise<ZoneRow[]>).catch(
@@ -101,4 +101,6 @@ async function getShippingConfigServer(): Promise<ShippingConfig> {
         ? 0
         : parsedThreshold,
   };
-});
+}
+const getShippingConfigCached = unstable_cache(getShippingConfigServerUncached, ["shipping-config"], { revalidate: 60, tags: [STORE_SETTINGS_CACHE_TAG] });
+export const getShippingConfigServer = cache(async (): Promise<ShippingConfig> => getShippingConfigCached());

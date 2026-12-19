@@ -9,9 +9,10 @@ import { buildMetadata } from "@/lib/seo";
 import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../shop/_components/facet-chips";
+import { toCardProducts, SHOP_PAGE_LIMIT } from "@/lib/card-product";
 
 // SEO + speed phase: direct Prisma read, always fresh.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata = buildMetadata({
   title: "المميزة",
@@ -74,7 +75,7 @@ const FeaturedPage = async (props: {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-            {products.map((product: Product) => (
+            {toCardProducts(products, SHOP_PAGE_LIMIT).map((product: Product) => (
               <ProductCard key={product.id} data={product} />
             ))}
           </div>

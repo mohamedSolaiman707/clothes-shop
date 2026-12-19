@@ -59,6 +59,7 @@ import {
   TOP_RATED_SECTION_MIN_PRODUCTS,
 } from "@/lib/reviews";
 import { resolveImageUrl } from "@/lib/images";
+import { toCardProducts, HOME_RAIL_LIMIT } from "@/lib/card-product";
 import { Billboard as BillboardSlide, Category, Product } from "@/types";
 
 // Design-fix: one shared section rhythm for the whole homepage —
@@ -67,7 +68,7 @@ import { Billboard as BillboardSlide, Category, Product } from "@/types";
 // SEO + speed phase: catalog reads go straight to Prisma
 // (lib/server-data) instead of HTTP-calling our own API, and the
 // page is force-dynamic so admin edits show on the next request.
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata() {
   const theme = await getStoreThemeServer();
@@ -107,15 +108,16 @@ export async function generateMetadata() {
 const sectionClass = "mx-auto max-w-7xl px-4";
 const sectionPadClass = `${sectionClass} py-6 lg:py-14`;
 
-const ProductGrid = ({ products }: { products: Product[] }) => (
+const ProductGrid = ({ products }: { products: Product[] }) => { const cards = toCardProducts(products, HOME_RAIL_LIMIT); return (
   <div className="mt-4 grid grid-cols-2 items-start gap-2.5 lg:mt-8 lg:gap-6 sm:gap-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
-    {products.map((product, i) => (
+    {cards.map((product, i) => (
       <Reveal key={product.id} delay={(i % 4) * 80} className="min-w-0">
         <ProductCard data={product} />
       </Reveal>
     ))}
   </div>
-);
+  );
+};
 
 // Homepage-wow phase: the homepage is now a full fashion-store front
 // page — hero, categories, new arrivals, editorial campaign, brand
@@ -343,11 +345,11 @@ const HomePage = async () => {
         </section>
       )}
 
-      {isKidsTheme && <KidsNewbornBundle products={newbornProducts} />}
+      {isKidsTheme && <KidsNewbornBundle products={toCardProducts(newbornProducts, HOME_RAIL_LIMIT)} />}
 
       {/* Smart package 2: «على ذوقك» — renders only with real
           on-device taste signal; cold start leaves homepage as-is. */}
-      <ForYouSection products={visibleProducts} excludeProductIds={Array.from(newArrivalIds)} />
+      <ForYouSection products={toCardProducts(visibleProducts, 24)} excludeProductIds={Array.from(newArrivalIds)} />
 
       {newArrivals.length > 0 && (
         <section className={sectionPadClass}>

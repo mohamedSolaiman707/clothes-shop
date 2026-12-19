@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
+import { toCardProducts } from "@/lib/card-product";
 import { unstable_cache } from "next/cache";
 
 import { CATALOG_CACHE_TAG } from "@/lib/revalidate-catalog";
@@ -145,11 +146,16 @@ async function attachListExtras(products: Product[]): Promise<Product[]> {
   });
 }
 
-const productListInclude = {
-  // Same includes as GET /api/product: variant size names + legacy
-  // productSizes for card badges and the shop size filter.
-  variants: { include: { size: { select: { name: true } } } },
-  productSizes: true,
+// Perf phase 2: narrow list select. Description stays server-side for
+// smart-search ranking; toCardProduct strips it before HTML/RSC.
+// Heavy creative/fit/SEO fields never leave the DB for list pages.
+const productListSelect = {
+  id: true, title: true, description: true, imageURLs: true,
+  category: true, categoryId: true, price: true, finalPrice: true,
+  discount: true, featured: true, colors: true, createdAt: true,
+  ageMinMonths: true, ageMaxMonths: true, gender: true,
+  variants: { select: { color: true, sizeId: true, price: true, stock: true, size: { select: { name: true } } } },
+  productSizes: { select: { name: true } },
 } as const;
 
 /** All products, same shape/order as GET /api/product. */
@@ -157,7 +163,7 @@ async function getAllProductsServerUncached(): Promise<Product[]> {
   const products = await db.product.findMany({
     // Hardening: archived products never reach the storefront.
     where: NOT_ARCHIVED_WHERE as never,
-    include: productListInclude,
+    select: productListSelect,
   });
   return attachListExtras(serialize<Product[]>(products));
 }
@@ -186,7 +192,7 @@ async function getCategoryProductsServerUncached(
   }
   const products = await db.product.findMany({
     where: { category: name, AND: [NOT_ARCHIVED_WHERE] } as never,
-    include: productListInclude,
+    select: productListSelect,
   });
   return attachListExtras(serialize<Product[]>(products));
 }
@@ -238,7 +244,7 @@ export async function getProductDisplayExtrasServer(product: {
     pickedIds.length > 0
       ? db.product.findMany({
           where: { id: { in: pickedIds }, AND: [NOT_ARCHIVED_WHERE] } as never,
-          include: productListInclude,
+          select: productListSelect,
         })
       : Promise.resolve([]),
     product.categoryId
@@ -287,7 +293,7 @@ export async function getProductDisplayExtrasServer(product: {
     // complements do we fall back to same-category «منتجات مشابهة».
     const candidates = await db.product.findMany({
       where: { id: { not: product.id }, AND: [NOT_ARCHIVED_WHERE] } as never,
-      include: productListInclude,
+      select: productListSelect,
       // Bounded pool for ranking; the section shows at most
       // AUTO_LOOK_MAX (3) items, so 40 candidates is still >13x the
       // slots while halving the rows (and variant includes) read on
@@ -360,7 +366,7 @@ export async function getProductDisplayExtrasServer(product: {
     fitCalibrationPromise,
     fitBiasPromise,
   ]);
-  return { completeLook, sizeGuide, fitCalibration, fitBias };
+  return { completeLook: { ...completeLook, products: toCardProducts(completeLook.products, 4) }, sizeGuide, fitCalibration, fitBias };
 }
 
 /**
@@ -378,7 +384,7 @@ export async function getProductDisplayExtrasServer(product: {
 // across requests (force-dynamic page): price/stock are re-read
 // from the DB on every view, and checkout recomputes totals from
 // the DB again — display data is never trusted for money.
-export const getProductCoreServer = cache(async function getProductCoreServer(
+async function getProductCoreServerUncached(
   productId: string
 ): Promise<Product | null> {
   const product = await db.product.findUnique({
@@ -392,7 +398,11 @@ export const getProductCoreServer = cache(async function getProductCoreServer(
   // Hardening: archived product page is gone (404), like a deleted one.
   if ((product as { archivedAt?: Date | null }).archivedAt) return null;
   return serialize<Product>(product);
-});
+}
+// Perf phase 2: product shell is ISR (60s) + catalog-tag invalidation
+// on every admin/stock mutation; checkout still recomputes from DB.
+const getProductCoreCached = unstable_cache(getProductCoreServerUncached, ["catalog-product-core"], { revalidate: 60, tags: [CATALOG_CACHE_TAG] });
+export const getProductCoreServer = cache(async (productId: string): Promise<Product | null> => getProductCoreCached(productId));
 
 // Review-fixes: React cache() dedupes metadata + page in one request.
 export const getProductServer = cache(async function getProductServer(
@@ -418,7 +428,7 @@ export async function getRelatedProductsServer(
       id: { not: product.id },
       AND: [NOT_ARCHIVED_WHERE],
     } as never,
-    include: productListInclude,
+    select: productListSelect,
     take: 4,
   });
   return attachRatingSummaries(serialize<Product[]>(products));
@@ -449,7 +459,7 @@ export async function getCategorySizesServer(
  */
 async function getCategoriesServerUncached(): Promise<Category[]> {
   const [categories, firstImages, billboards] = await Promise.all([
-    db.category.findMany(),
+    db.category.findMany({ select: { id: true, category: true, billboardId: true } }),
     db.product.findMany({
       where: NOT_ARCHIVED_WHERE as never,
       orderBy: { createdAt: "asc" },
@@ -522,6 +532,7 @@ export const getCategoryByNameServer = cache(getCategoryByNameServerUncached);
 async function getBillboardsServerUncached(): Promise<BillboardRecord[]> {
   const rows = await db.billboard.findMany({
     orderBy: { createdAt: "asc" },
+    select: { id: true, billboard: true, imageURL: true, createdAt: true, updatedAt: true },
   });
   return serialize<BillboardRecord[]>(rows);
 }
@@ -594,7 +605,7 @@ export async function getCartLookSuggestionServer(
       }),
       db.product.findMany({
         where: { id: { notIn: ids }, AND: [NOT_ARCHIVED_WHERE] } as never,
-        include: productListInclude,
+        select: productListSelect,
         take: 80,
       }),
       getFreeShippingThresholdServer(),

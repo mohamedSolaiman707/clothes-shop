@@ -15,7 +15,7 @@ const meta=r.safeErrorMeta(Object.assign(new Error("pii"),{code:"P1",digest:"d"}
 check("meta no message",meta.name==="Error"&&meta.code==="P1"&&meta.digest==="d"&&!("message" in meta));
 const footer=src("components/footer.tsx");
 check("footer client sync context",footer.startsWith('"use client"')&&footer.includes("useStoreTheme()")&&!footer.includes("getStoreThemeServer")&&!footer.includes("const Footer = async"));
-check("navbar clerk safe",src("components/navbar.tsx").includes('safeServerValue("NAVBAR_CURRENT_USER"'));
+check("navbar clerk safe",!src("components/navbar.tsx").includes("currentUser")&&src("components/navbar-auth.tsx").includes("useUser"));
 check("layout all safe",src("app/(routes)/layout.tsx").match(/safeServerValue\(/g).length>=4);
 check("cart section boundaries",src("app/(routes)/cart/page.tsx").match(/SectionBoundary/g).length>=5);
 check("favorites card/footer boundaries",src("app/(routes)/favorites/page.tsx").match(/SectionBoundary/g).length>=3);
