@@ -12,6 +12,7 @@
 type HttpConfig = {
   params?: Record<string, string | number | boolean | undefined | null>;
   headers?: Record<string, string>;
+  timeoutMs?: number;
 };
 
 export type HttpResponse<T = any> = { data: T; status: number };
@@ -44,6 +45,7 @@ async function request<T>(
   }
 
   const response = await fetch(fullUrl, {
+    signal: config?.timeoutMs ? AbortSignal.timeout(config.timeoutMs) : undefined,
     method,
     headers: {
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),

@@ -431,6 +431,9 @@ model Order {
   // gift_wrap_fee setting at purchase time (browser fee never trusted);
   // giftMessage is the card text (capped server-side). Legacy orders
   // read as no wrap / 0 / null.
+  riskScore           Int     @default(0)
+  riskFlags           String[] @default([])
+  needsWhatsAppConfirmation Boolean @default(false)
   giftWrap            Boolean @default(false)
   giftWrapFee         Float   @default(0)
   giftMessage         String?
@@ -445,6 +448,8 @@ model Order {
   updatedAt  DateTime    @updatedAt
 
   @@index([userId, createdAt])
+  @@index([customerPhone, createdAt])
+  @@index([needsWhatsAppConfirmation, createdAt])
   @@index([status, createdAt])
   @@index([createdAt])
 }

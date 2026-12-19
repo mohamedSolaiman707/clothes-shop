@@ -33,6 +33,8 @@ import { formatPrice } from "@/lib/format";
 import { GOVERNORATES } from "@/lib/governorates";
 import FreeShippingProgress from "@/components/free-shipping-progress";
 import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
+import { CHECKOUT_DRAFT_KEY, CHECKOUT_TIMEOUT_MS, UNCERTAIN_ORDER_MESSAGE, cartChangeMessages, isUncertainCheckoutError } from "@/lib/resilience";
+import SafeImage from "@/components/safe-image";
 import {
   isPricedShippingRate,
   UNPRICED_GOVERNORATE_MESSAGE,
@@ -46,12 +48,6 @@ type ShippingRateItem = {
   deliveryEstimate?: string;
 };
 
-function newIdempotencyKey(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `checkout-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
-}
 
 const inputClass = (hasError?: string) =>
   `flex h-12 w-full rounded-2xl border bg-white px-4 py-2 text-base font-semibold outline-none transition focus:ring-2 focus:ring-[#2FA37C]/40 ${
@@ -64,6 +60,9 @@ const CheckoutPage = () => {
   const governorate = useCart((state) => state.governorate);
   const setGovernorate = useCart((state) => state.setGovernorate);
   const removeAllCart = useCart((state) => state.removeAllCart);
+  const checkoutAttempt = useCart((state)=>state.checkoutAttempt);
+  const ensureCheckoutAttempt = useCart((state)=>state.ensureCheckoutAttempt);
+  const markCheckoutUncertain = useCart((state)=>state.markCheckoutUncertain);
   const sanitizedNotice = useCart((state) => state.sanitizedNotice);
   const clearSanitizedNotice = useCart(
     (state) => state.clearSanitizedNotice
@@ -102,6 +101,11 @@ const CheckoutPage = () => {
   const [giftMessage, setGiftMessage] = useState("");
   const [giftWrapFee, setGiftWrapFee] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [cartChanges, setCartChanges] = useState<string[]>([]);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const [couponOpen, setCouponOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   // Saved-address phase: saved delivery details (account mirror or
@@ -113,12 +117,12 @@ const CheckoutPage = () => {
   const touchedFieldsRef = useRef<Set<string>>(new Set());
   // One key per checkout attempt: kept across retries of this page so a
   // lost response / double submit can never create a duplicate order.
-  const idempotencyKeyRef = useRef<string>("");
-  if (!idempotencyKeyRef.current) {
-    idempotencyKeyRef.current = newIdempotencyKey();
-  }
 
-  useEffect(() => setIsMounted(true), []);
+  useEffect(() => { setIsMounted(true); try{const draft=JSON.parse(localStorage.getItem(CHECKOUT_DRAFT_KEY)??"null"); if(draft&&typeof draft==="object"){setForm(f=>({...f,customerName:String(draft.customerName??f.customerName),customerPhone:String(draft.customerPhone??f.customerPhone),address:String(draft.address??f.address),notes:String(draft.notes??f.notes)})); if(draft.governorate)setGovernorate(String(draft.governorate)); setGiftWrap(Boolean(draft.giftWrap)); setGiftMessage(String(draft.giftMessage??"")); Object.keys(draft).forEach(k=>touchedFieldsRef.current.add(k));}}catch{} }, []);
+  useEffect(()=>{if(!isMounted)return;try{localStorage.setItem(CHECKOUT_DRAFT_KEY,JSON.stringify({...form,governorate,giftWrap,giftMessage}));}catch{}},[isMounted,form,governorate,giftWrap,giftMessage]);
+  useEffect(()=>{if(checkoutAttempt?.uncertain)setUncertain(true);},[checkoutAttempt?.uncertain]);
+  useEffect(()=>{if(!items.length)return;axios.post("/api/cart/validate",{items:items.map(i=>({productId:i.id,title:i.title,color:i.color,size:i.size,quantity:i.quantity}))},{timeoutMs:8000}).then(({data})=>{const byId=new Map(items.map(i=>[i.id,i]));setCartChanges(cartChangeMessages((data.changes??[]).map((c:any)=>({...c,oldPrice:Number(byId.get(c.productId)?.finalPrice||byId.get(c.productId)?.price||0)}))));}).catch(()=>{});},[items]);
+  useEffect(()=>{if(!captchaSiteKey||document.querySelector('script[src*="turnstile"]'))return;const sc=document.createElement("script");sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js";sc.async=true;document.head.appendChild(sc);(window as any).__zomaCaptcha=(t:string)=>setCaptchaToken(t);},[captchaSiteKey]);
 
   // Prefill from saved details whenever they become available (local
   // guest copy instantly, account copy after profile-sync fetches).
@@ -291,6 +295,8 @@ const CheckoutPage = () => {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   };
 
+  const finishOrder=(order:any)=>{try{sessionStorage.setItem(LAST_ORDER_STORAGE_KEY,JSON.stringify(order));}catch{} try{localStorage.removeItem(CHECKOUT_DRAFT_KEY);}catch{} removeAllCart();router.push("/checkout/confirmation");};
+  const checkOrderStatus=async()=>{const key=checkoutAttempt?.key;if(!key)return false;setCheckingStatus(true);try{const {data}=await axios.get("/api/checkout/status",{params:{key},timeoutMs:8000});if(data.found&&data.order){markCheckoutUncertain(false);setUncertain(false);finishOrder(data.order);return true;}return false;}catch{return false;}finally{setCheckingStatus(false);}};
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting || items.length === 0) return;
@@ -316,6 +322,7 @@ const CheckoutPage = () => {
       return;
     }
 
+    if(uncertain){const found=await checkOrderStatus();if(found)return;setUncertain(false);markCheckoutUncertain(false);}
     setSubmitting(true);
     try {
       // Identifiers only — the server recomputes every price and total.
@@ -329,7 +336,7 @@ const CheckoutPage = () => {
         couponCode: appliedCoupon?.code ?? null,
         giftWrap,
         giftMessage: giftWrap ? giftMessage.trim() : "",
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: ensureCheckoutAttempt(), captchaToken,
         items: items.map((item) => ({
           productId: item.id,
           color: item.color ?? null,
@@ -359,14 +366,7 @@ const CheckoutPage = () => {
         }
       }
 
-      try {
-        sessionStorage.setItem(
-          LAST_ORDER_STORAGE_KEY,
-          JSON.stringify(data.order)
-        );
-      } catch {
-        // Confirmation page falls back to a neutral state without it.
-      }
+
       // Smart package 2: a placed order is the strongest taste
       // signal (size/category/color), stored on-device only.
       for (const item of items) {
@@ -374,8 +374,7 @@ const CheckoutPage = () => {
           .getState()
           .record(item, "purchase", { size: item.size, color: item.color });
       }
-      removeAllCart();
-      router.push("/checkout/confirmation");
+      finishOrder(data.order);
     } catch (error: any) {
       const serverFieldErrors = error?.response?.data?.fieldErrors;
       if (serverFieldErrors && typeof serverFieldErrors === "object") {
@@ -387,15 +386,12 @@ const CheckoutPage = () => {
         setAppliedCoupon(null);
         setCouponError(error.response.data.error);
       }
-      toast.error(
-        error?.response?.data?.error ??
-          "حدث خطأ أثناء تأكيد الطلب. حاولي مرة أخرى."
-      );
+      if(isUncertainCheckoutError(error)){markCheckoutUncertain(true);setUncertain(true);toast.error(UNCERTAIN_ORDER_MESSAGE);}else toast.error(error?.response?.data?.error ?? "حدث خطأ أثناء تأكيد الطلب. حاولي مرة أخرى.");
       setSubmitting(false);
     }
   };
 
-  if (!isMounted) return null;
+  if (!isMounted) return <div className="mx-auto max-w-3xl px-4 py-10" aria-busy="true"><div className="h-8 w-44 animate-pulse rounded-full bg-[#DDEEE5]"/><div className="mt-6 space-y-4">{[1,2,3,4].map(i=><div key={i} className="h-14 animate-pulse rounded-2xl bg-[#EEF6F1]"/>)}</div></div>;
 
   return (
     <div>
@@ -424,6 +420,8 @@ const CheckoutPage = () => {
           </div>
         ) : null}
 
+        {uncertain ? <div role="alert" className="mt-4 rounded-3xl bg-[#FFF3D6] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>{UNCERTAIN_ORDER_MESSAGE}</p><button type="button" disabled={checkingStatus} onClick={checkOrderStatus} className="mt-3 h-11 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white disabled:opacity-50">{checkingStatus?"بنتحقق…":"اتحقق من طلبي"}</button></div>:null}
+        {cartChanges.length?<div role="status" className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>حصل تحديث في سلتك قبل التأكيد:</p><ul className="mt-2 list-disc ps-5">{cartChanges.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-sm">الإجمالي النهائي بيتحسب من الأسعار الحالية قبل تأكيد الطلب.</p></div>:null}
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
             <ShoppingBag className="h-16 w-16" />
@@ -578,6 +576,7 @@ const CheckoutPage = () => {
                   <p className="text-sm font-semibold text-neutral-600">هتدفعي كاش لما طلبك يوصلك، وهنتصل بيكي للتأكيد قبل الشحن.</p>
                 </div>
               </div>
+              {captchaSiteKey?<div className="cf-turnstile mt-5" data-sitekey={captchaSiteKey} data-callback="__zomaCaptcha" />:null}
               <label className="mt-5 flex cursor-pointer items-start gap-2 text-sm font-semibold text-neutral-600">
                 <input type="checkbox" checked={recoveryConsent} onChange={(e) => setRecoveryConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#2FA37C]" />
                 لو ما كمّلتش الطلب، ابعتولي تذكير واتساب واحد بلينك السلة عشان أكمّلها.
@@ -600,7 +599,7 @@ const CheckoutPage = () => {
                       {resolveImageUrl(
                         imageUrlForColor(item, item.color)
                       ) ? (
-                        <Image
+                        <SafeImage
                           fill
                           src={
                             resolveImageUrl(

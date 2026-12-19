@@ -30,6 +30,7 @@ import {
   type FulfillmentStatus,
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
+import { RISK_FLAG_LABELS } from "@/lib/resilience";
 import {
   EXCHANGE_STATUS_BADGE_CLASSES,
   EXCHANGE_STATUS_LABELS,
@@ -105,6 +106,7 @@ type Order = {
   orderNumber?: string;
   userId?: string | null;
   exchangeRequests?: ExchangeRequest[];
+  riskScore?: number; riskFlags?: string[]; needsWhatsAppConfirmation?: boolean;
 };
 
 const itemUnitPrice = (item: OrderItem) =>
@@ -504,6 +506,7 @@ const TableOrders = () => {
                         {customerPhoneOf(order)}
                       </a>
                     ) : null}
+                    {order.needsWhatsAppConfirmation ? <span className="mt-1 block w-fit rounded-full border border-red-300 bg-red-100 px-2 py-0.5 text-xs font-bold text-red-900">⚠️ يحتاج تأكيد واتساب قبل الشحن{(order.riskFlags??[]).length?` — ${(order.riskFlags??[]).map(f=>RISK_FLAG_LABELS[f]??f).join("، ")}`:""}</span>:null}
                     {(order.exchangeRequests ?? []).some(
                       (r) => r.status === "pending"
                     ) ? (

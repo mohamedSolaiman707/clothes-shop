@@ -34,7 +34,7 @@ function isAdultCategoryName(name: string): boolean {
   return ADULT_CATEGORY_SET.has(normalized);
 }
 
-export const CART_STORAGE_VERSION = 3;
+export const CART_STORAGE_VERSION = 4;
 
 export const CART_SANITIZE_NOTICE =
   "شيلنا من سلتك منتجات مبقتش متاحة في متجر ZOMA، عشان تكمّلي تسوّقك من غير مشاكل.";
@@ -42,6 +42,7 @@ export const CART_SANITIZE_NOTICE =
 export interface StoredCartState {
   items: unknown[];
   governorate: string;
+  checkoutAttempt: { key: string; fingerprint: string; uncertain: boolean } | null;
   /** Arabic notice when sanitize dropped at least one line. */
   sanitizedNotice: string | null;
 }
@@ -220,9 +221,7 @@ export function migrateCartState(
   version: number
 ): StoredCartState {
   const empty: StoredCartState = {
-    items: [],
-    governorate: "",
-    sanitizedNotice: null,
+    items: [], governorate: "", checkoutAttempt: null, sanitizedNotice: null,
   };
   if (version > CART_STORAGE_VERSION) return empty;
   const rawItems = Array.isArray(persisted)
@@ -236,9 +235,8 @@ export function migrateCartState(
     persisted && typeof persisted === "object" && !Array.isArray(persisted)
       ? (persisted as { governorate?: unknown }).governorate
       : "";
-  return {
-    items,
-    governorate: typeof governorate === "string" ? governorate : "",
-    sanitizedNotice: droppedCount > 0 ? CART_SANITIZE_NOTICE : null,
-  };
+  const rawAttempt = persisted && typeof persisted === "object" && !Array.isArray(persisted) ? (persisted as {checkoutAttempt?:unknown}).checkoutAttempt : null;
+  const attempt = rawAttempt && typeof rawAttempt === "object" ? rawAttempt as Record<string,unknown> : null;
+  const checkoutAttempt = attempt && typeof attempt.key === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(attempt.key) && typeof attempt.fingerprint === "string" ? {key:attempt.key,fingerprint:attempt.fingerprint,uncertain:attempt.uncertain===true} : null;
+  return { items, governorate: typeof governorate === "string" ? governorate : "", checkoutAttempt: items.length ? checkoutAttempt : null, sanitizedNotice: droppedCount > 0 ? CART_SANITIZE_NOTICE : null };
 }

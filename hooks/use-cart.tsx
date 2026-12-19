@@ -4,6 +4,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 import { Product } from "@/types";
 import useTasteProfile from "@/hooks/use-taste-profile";
+import { cartFingerprint, shouldRotateCheckoutKey } from "@/lib/resilience";
 import {
   CART_STORAGE_VERSION,
   migrateCartState,
@@ -20,6 +21,9 @@ interface CartStore {
   // Checkout COD phase: chosen shipping governorate, persisted with the
   // cart so it survives navigation and is carried into /checkout.
   governorate: string;
+  checkoutAttempt: { key: string; fingerprint: string; uncertain: boolean } | null;
+  ensureCheckoutAttempt: () => string;
+  markCheckoutUncertain: (uncertain: boolean) => void;
   setGovernorate: (governorate: string) => void;
   /** Arabic notice when persisted-cart sanitize dropped lines. */
   sanitizedNotice: string | null;
@@ -41,8 +45,9 @@ interface CartStore {
 const useCart = create(
   persist<CartStore>(
     (set, get) => ({
-      items: [],
-      governorate: "",
+      items: [], governorate: "", checkoutAttempt: null,
+      ensureCheckoutAttempt: () => { const fingerprint=cartFingerprint(get().items); const saved=get().checkoutAttempt; if(!shouldRotateCheckoutKey(saved,fingerprint)) return saved!.key; const key=typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`checkout-${Date.now()}-${Math.random().toString(36).slice(2,14)}`; set({checkoutAttempt:{key,fingerprint,uncertain:false}}); return key; },
+      markCheckoutUncertain: (uncertain:boolean)=>{const a=get().checkoutAttempt; if(a)set({checkoutAttempt:{...a,uncertain}});},
       sanitizedNotice: null,
       clearSanitizedNotice: () => set({ sanitizedNotice: null }),
       setGovernorate: (governorate: string) => set({ governorate }),
@@ -96,12 +101,12 @@ const useCart = create(
               ? cleanData.finalPrice
               : +cleanData.price);
 
-          set({ items: updatedItems });
+          set({ items: updatedItems, checkoutAttempt: null });
           if (options?.showToast !== false) {
             toast.success("تمت الإضافة إلى السلة.");
           }
         } else {
-          set({
+          set({ checkoutAttempt: null,
             items: [
               ...currentItems,
               {
@@ -150,7 +155,7 @@ const useCart = create(
           } else {
             updatedItems.splice(existingItemIndex, 1);
           }
-          set({ items: updatedItems });
+          set({ items: updatedItems, checkoutAttempt: null });
           if (options?.showToast !== false) {
             toast.success("تمت الإزالة من السلة.");
           }
@@ -167,11 +172,11 @@ const useCart = create(
               (item.color || "") === (data.color || "")
             )
         );
-        set({ items: remainingItems });
+        set({ items: remainingItems, checkoutAttempt: null });
         toast.success("تمت الإزالة من السلة.");
       },
       removeAllCart: () => {
-        set({ items: [] });
+        set({ items: [], checkoutAttempt: null });
       },
     }),
     {

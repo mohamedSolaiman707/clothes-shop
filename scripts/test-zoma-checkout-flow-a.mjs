@@ -28,7 +28,7 @@ check("gift collapsed", checkout.includes("دي هدية؟") && checkout.include
 check("sticky confirm COD", checkout.includes("الإجمالي عند الاستلام") && checkout.includes("تأكيد الطلب"));
 check("reminder consent present once", (checkout.match(/recoveryConsent/g) || []).length >= 3 && checkout.includes("تذكير واتساب واحد"));
 check("governorate once in checkout form", (checkout.match(/id="checkoutGovernorate"/g) || []).length === 1);
-check("server payload identifiers only", checkout.includes("idempotencyKey: idempotencyKeyRef.current") && checkout.includes('paymentMethod: "cod"'));
+check("server payload identifiers only", checkout.includes("idempotencyKey: ensureCheckoutAttempt()") && checkout.includes('paymentMethod: "cod"'));
 check("feminine confirmation", confirmation.includes("كمّلي تسوق") && confirmation.includes("تابعي حالة طلبك"));
 for (const [name, src] of [["cart", cart + summary], ["checkout", checkout], ["confirmation", confirmation], ["save", save]]) {
   check(`${name} no black border/hard shadow/orange`, !src.includes("border-ink") && !src.includes("shadow-hard") && !src.includes("FF4D00") && !src.includes("bg-ink"));

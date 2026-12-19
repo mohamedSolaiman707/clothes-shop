@@ -7,6 +7,7 @@ import { getStoreThemeServer } from "@/lib/store-settings-server";
 import { ToastProvider } from "@/providers/toast-provider";
 import { ClerkGate } from "@/providers/clerk-gate";
 import { WebVitals } from "@/components/web-vitals";
+import OfflineBanner from "@/components/offline-banner";
 
 // Perf phase 1: Cairo is a variable font — one file per subset
 // covers every weight (400-900) the UI uses, which is lighter than
@@ -145,7 +146,7 @@ export default function RootLayout({
             only for signed-in hints and auth/account/admin/
             checkout routes; guests browse without Clerk JS. */}
         <ClerkGate>
-          <ToastProvider />
+          <OfflineBanner /><ToastProvider />
           <WebVitals />
           {children}
         </ClerkGate>

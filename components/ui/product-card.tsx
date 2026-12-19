@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/image";
+import SafeImage from "@/components/safe-image";
 import { useRouter } from "next/navigation";
 import { Product } from "@/types";
 import { formatPrice } from "@/lib/format";
@@ -100,7 +100,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       {/* Image — unified 3:4, second image swaps in on hover */}
       <div className="aspect-[4/5] sm:aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
         {mainImage ? (
-          <Image
+          <SafeImage
             src={mainImage}
             alt={data.title}
             fill
@@ -119,7 +119,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
           </div>
         )}
         {secondImage && (
-          <Image
+          <SafeImage
             src={secondImage}
             alt={data.title}
             fill

@@ -1,0 +1,3 @@
+"use client";
+import Image,{type ImageProps} from "next/image"; import {useState} from "react";
+export default function SafeImage(props:ImageProps){const [failed,setFailed]=useState(false);if(failed)return <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-[#FDF3E7] px-3 text-center text-sm font-extrabold text-neutral-400">صورة المنتج قريبًا</span>;return <Image {...props} loading={props.priority?undefined:(props.loading??"lazy")} onError={(e)=>{setFailed(true);try{const src=typeof props.src==="string"?props.src:"";navigator.sendBeacon?.("/api/image-health",new Blob([JSON.stringify({src})],{type:"application/json"}));}catch{} props.onError?.(e);}}/>;}

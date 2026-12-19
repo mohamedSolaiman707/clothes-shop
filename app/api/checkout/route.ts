@@ -49,6 +49,8 @@ import {
 import { sweepStalePendingOrdersBestEffort } from "@/lib/order-release-server";
 import { cleanGiftMessage } from "@/lib/kids-theme";
 import { getGiftWrapFeeServer } from "@/lib/store-settings-server";
+import { assessOrderRisk, captchaRequired } from "@/lib/resilience";
+import { alertAdmin, maintenanceResponse } from "@/lib/admin-alert-server";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -269,6 +271,20 @@ export async function POST(req: Request) {
       giftWrapFee,
     });
 
+    const since24h=new Date(Date.now()-24*60*60*1000);
+    const [recentOrders,samePhonePending,cancelledOrReturned]=await Promise.all([
+      db.order.count({where:{customerPhone:customer.customerPhone,createdAt:{gte:since24h}}}),
+      db.order.count({where:{customerPhone:customer.customerPhone,status:"pending_confirmation"}}),
+      db.order.count({where:{customerPhone:customer.customerPhone,status:{in:["cancelled","returned"]}}}),
+    ]);
+    const risk=assessOrderRisk({total,quantity:items.reduce((n,i)=>n+i.quantity,0),recentOrders,cancelledOrReturned,samePhonePending});
+    // CAPTCHA-ready: enforced only when Turnstile secret configured and risk/repeat triggers.
+    if(captchaRequired({configured:Boolean(process.env.TURNSTILE_SECRET_KEY),riskScore:risk.score,recentOrders})){
+      const token=typeof body?.captchaToken==="string"?body.captchaToken:"";
+      let ok=false;
+      if(token){try{const verify=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({secret:process.env.TURNSTILE_SECRET_KEY!,response:token,remoteip:clientIpFromRequest(req)}),signal:AbortSignal.timeout(5000)});ok=Boolean((await verify.json())?.success);}catch{ok=false;}}
+      if(!ok)return NextResponse.json({error:"محتاجين تأكيد إضافي إنك مش روبوت قبل تأكيد الطلب.",captchaRequired:true},{status:403});
+    }
     // Hardening: DB-backed abuse limits (per phone/day, per IP/hour),
     // checked only for otherwise-valid orders so typos don't burn the
     // budget, and before any stock/coupon is reserved.
@@ -329,6 +345,9 @@ export async function POST(req: Request) {
             subtotal,
             shippingCost,
             total,
+            riskScore: risk.score,
+            riskFlags: risk.flags,
+            needsWhatsAppConfirmation: risk.needsWhatsAppConfirmation,
             giftWrap,
             giftWrapFee,
             giftMessage,
@@ -373,6 +392,7 @@ export async function POST(req: Request) {
           resolved.lines.map((line) => line.productId)
         );
         for (const line of resolved.lines) revalidateProduct(line.productId);
+        if(risk.needsWhatsAppConfirmation) alertAdmin("order_needs_whatsapp_confirmation",{orderNumber:order.orderNumber,total,riskScore:risk.score,riskFlags:risk.flags}).catch(()=>{});
         return NextResponse.json(
           {
             order: {
@@ -440,9 +460,7 @@ export async function POST(req: Request) {
         error: error instanceof Error ? error.message : String(error),
       })
     );
-    return NextResponse.json(
-      { error: "حدث خطأ أثناء تأكيد الطلب. حاول مرة أخرى." },
-      { status: 500 }
-    );
+    await alertAdmin("checkout_failed",{error:error instanceof Error?error.message:String(error)});
+    return NextResponse.json(maintenanceResponse(), { status: 503 });
   }
 }

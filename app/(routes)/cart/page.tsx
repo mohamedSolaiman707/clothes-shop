@@ -14,19 +14,18 @@ import { ShoppingCart } from "lucide-react";
 import Summary from "./_components/summary";
 import SectionBoundary from "@/components/section-boundary";
 import Link from "next/link";
+import {http as axios} from "@/lib/http";
+import {cartChangeMessages} from "@/lib/resilience";
 
 const CartPage = () => {
-  const [isMounted, setIsMounted] = useState(false);
+  const [isMounted, setIsMounted] = useState(false); const [changes,setChanges]=useState<string[]>([]);
   const cart = useCart();
   const items = Array.isArray(cart.items) ? cart.items.filter(Boolean) : [];
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  useEffect(() => { setIsMounted(true); }, []);
+  useEffect(()=>{if(!items.length)return;axios.post("/api/cart/validate",{items:items.map(i=>({productId:i.id,title:i.title,color:i.color,size:i.size,quantity:i.quantity}))},{timeoutMs:8000}).then(({data})=>{const byId=new Map(items.map(i=>[i.id,i]));setChanges(cartChangeMessages((data.changes??[]).map((c:any)=>({...c,oldPrice:Number(byId.get(c.productId)?.finalPrice||byId.get(c.productId)?.price||0)}))));}).catch(()=>{});},[items]);
 
-  if (!isMounted) {
-    return null;
-  }
+  if (!isMounted) return <div className="mx-auto max-w-4xl px-4 py-10" aria-busy="true"><div className="h-8 w-40 animate-pulse rounded-full bg-[#DDEEE5]"/><div className="mt-6 space-y-4">{[1,2,3].map(i=><div key={i} className="h-28 animate-pulse rounded-[28px] bg-[#EEF6F1]"/>)}</div></div>;
 
   return (
     <div>
@@ -52,6 +51,7 @@ const CartPage = () => {
               </button>
             </div>
           ) : null}
+          {changes.length?<div role="status" className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 font-bold ring-1 ring-[#F3DFB8]"><p>حصل تحديث في سلتك:</p><ul className="mt-2 list-disc ps-5">{changes.map((m,i)=><li key={i}>{m}</li>)}</ul></div>:null}
           {items.length === 0 && (
             <div className="mx-auto mt-8 flex max-w-md flex-col items-center justify-center rounded-[28px] bg-white px-6 py-14 text-center ring-1 ring-[#DDEEE5]">
               <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#E3F2E9] text-[#2FA37C]"><ShoppingCart className="h-[2.6rem] w-[2.6rem]" strokeWidth={1.8} /></span>

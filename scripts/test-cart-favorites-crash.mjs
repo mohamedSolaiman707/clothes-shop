@@ -39,7 +39,7 @@ const imageless = { ...good, id: "kids-2", imageURLs: [undefined], images: [{ ur
 const badPrice = { ...good, id: "kids-3", price: "abc" };
 const objectCategory = { ...good, id: "kids-4", category: { name: "بناتي" }, title: undefined, name: "فستان بناتي" };
 
-check("cart version bumped to 3", cart.CART_STORAGE_VERSION === 3);
+check("cart version bumped to 4 (persisted checkout attempt)", cart.CART_STORAGE_VERSION === 4);
 const migrated = cart.migrateCartState(
   { items: [good, staleAdult, imageless, badPrice, objectCategory, null, "x", 42], governorate: 7 },
   2
