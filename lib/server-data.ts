@@ -14,7 +14,15 @@ import {
   cleanSizeGuide,
   selectCompleteLookFallback,
 } from "@/lib/creative-display";
-import { selectAutoLook, selectCartSuggestion } from "@/lib/complete-look";
+import {
+  lookAgeGenderCompatible,
+  selectAutoLook,
+  selectCartSuggestion,
+} from "@/lib/complete-look";
+import {
+  isAdultCategoryName,
+  isAdultCategoryProduct,
+} from "@/lib/kids-theme";
 import {
   getBrandCalibrationServer,
   getProductFitBiasServer,
@@ -207,6 +215,9 @@ export async function getProductDisplayExtrasServer(product: {
   category: string;
   categoryId?: string | null;
   completeLookIds?: string[] | null;
+  ageMinMonths?: number | null;
+  ageMaxMonths?: number | null;
+  gender?: string | null;
 }): Promise<{
   completeLook: CompleteLook;
   sizeGuide: SizeGuide | null;
@@ -243,7 +254,17 @@ export async function getProductDisplayExtrasServer(product: {
   );
   const pickedProducts = pickedIds
     .map((id) => pickedById.get(id))
-    .filter((p): p is Product => Boolean(p));
+    .filter((p): p is Product => Boolean(p))
+    // ZOMA-ready: even manual picks must be age/gender compatible
+    // with the hero and never an adult-category piece.
+    .filter(
+      (p) =>
+        !isAdultCategoryProduct(p) &&
+        lookAgeGenderCompatible(
+          { ...product, title: product.title ?? "" },
+          p
+        )
+    );
 
   let completeLook: CompleteLook;
   // Fast-nav phase: auto/similar candidates already carry rating
@@ -281,15 +302,26 @@ export async function getProductDisplayExtrasServer(product: {
         id: product.id,
         title: product.title ?? "",
         category: product.category,
+        ageMinMonths: product.ageMinMonths ?? null,
+        ageMaxMonths: product.ageMaxMonths ?? null,
+        gender: product.gender ?? null,
       },
-      ranked
+      ranked.filter((p) => !isAdultCategoryProduct(p))
     );
     if (autoLook.length > 0) {
       completeLook = { products: autoLook, isFallback: false, source: "auto" };
     } else {
       completeLook = {
         products: selectCompleteLookFallback(
-          ranked.filter((p) => p.category === product.category),
+          ranked.filter(
+            (p) =>
+              p.category === product.category &&
+              !isAdultCategoryProduct(p) &&
+              lookAgeGenderCompatible(
+                { ...product, title: product.title ?? "" },
+                p
+              )
+          ),
           product.id
         ),
         isFallback: true,
@@ -555,7 +587,14 @@ export async function getCartLookSuggestionServer(
     const [cartRows, candidates, freeShippingThreshold] = await Promise.all([
       db.product.findMany({
         where: { id: { in: ids } },
-        select: { id: true, title: true, category: true },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          ageMinMonths: true,
+          ageMaxMonths: true,
+          gender: true,
+        },
       }),
       db.product.findMany({
         where: { id: { notIn: ids }, AND: [NOT_ARCHIVED_WHERE] } as never,
@@ -565,16 +604,21 @@ export async function getCartLookSuggestionServer(
       getFreeShippingThresholdServer(),
     ]);
     // Keep the shopper's add order (last added = strongest intent).
+    type CartRow = {
+      id: string;
+      title: string;
+      category: string;
+      ageMinMonths?: number | null;
+      ageMaxMonths?: number | null;
+      gender?: string | null;
+    };
     const rowById = new Map(
-      (cartRows as { id: string; title: string; category: string }[]).map(
-        (row) => [row.id, row]
-      )
+      (cartRows as CartRow[]).map((row) => [row.id, row])
     );
     const cartLines = ids
       .map((id) => rowById.get(id))
-      .filter((row): row is { id: string; title: string; category: string } =>
-        Boolean(row)
-      )
+      .filter((row): row is CartRow => Boolean(row))
+      .filter((row) => !isAdultCategoryProduct(row))
       .reverse();
     if (cartLines.length === 0) return null;
     const ranked = await attachListExtras(serialize<Product[]>(candidates));
@@ -600,7 +644,7 @@ export async function getSitemapDataServer(): Promise<{
   const [products, categories] = await Promise.all([
     db.product.findMany({
       where: NOT_ARCHIVED_WHERE as never,
-      select: { id: true, updatedAt: true },
+      select: { id: true, updatedAt: true, category: true },
       orderBy: { updatedAt: "desc" },
     }),
     db.category.findMany({
@@ -608,8 +652,12 @@ export async function getSitemapDataServer(): Promise<{
       orderBy: { updatedAt: "desc" },
     }),
   ]);
+  // ZOMA-only: adult categories/products never enter the sitemap.
   return {
-    products: products as { id: string; updatedAt: Date }[],
-    categories: categories as { category: string; updatedAt: Date }[],
+    products: (products as { id: string; updatedAt: Date; category?: string }[])
+      .filter((product) => !isAdultCategoryProduct(product)),
+    categories: (categories as { category: string; updatedAt: Date }[]).filter(
+      (category) => !isAdultCategoryName(category.category)
+    ),
   };
 }

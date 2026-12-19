@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { Baby, Gift, Shirt, Sparkles } from "lucide-react";
+import { Baby, Gift, Sparkles } from "lucide-react";
 
-// Kids theme «حضن الأم»: one simple identity switch + gift wrap fee.
-// Street is the default; switching to kids re-skins the whole
-// storefront (cream/mint/pastel, age-first homepage) without touching
-// products or orders. Gift fee 0 = free wrap with card.
-type Theme = "street" | "kids" | "zoma";
+// ZOMA-ready: ZOMA is the default and only storefront identity.
+// There is no street option anymore — a legacy stored "street"
+// value resolves to ZOMA on the storefront. The generic kids
+// identity stays only as an advanced fallback behind a disclosure.
+type Theme = "kids" | "zoma";
 
 const parseTheme = (value: unknown): Theme =>
-  value === "kids" || value === "zoma" ? value : "street";
+  value === "kids" ? "kids" : "zoma";
 
 const StoreThemePanel = () => {
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -26,7 +26,7 @@ const StoreThemePanel = () => {
         setTheme(parseTheme(res.data?.theme));
         setGiftFee(String(res.data?.giftWrapFee ?? 0));
       })
-      .catch(() => setTheme("street"));
+      .catch(() => setTheme("zoma"));
   }, []);
 
   const save = async (nextTheme: Theme) => {
@@ -42,10 +42,8 @@ const StoreThemePanel = () => {
       setGiftFee(String(res.data?.giftWrapFee ?? 0));
       toast.success(
         nextTheme === "zoma"
-          ? "اتفعّل وضع عرض ZOMA — الطلبات متوقفة في نسخة العرض"
-          : nextTheme === "kids"
-            ? "اتفعّلت هوية أطفال «حضن الأم» في المتجر"
-            : "رجعت هوية المتجر الشبابية"
+          ? "هوية ZOMA شغالة — نسخة عرض والطلبات متوقفة لحد الاتفاق"
+          : "اتفعّلت هوية أطفال «حضن الأم» كخيار متقدم"
       );
     } catch {
       toast.error("تعذر حفظ الهوية — حاول مرة أخرى");
@@ -65,37 +63,15 @@ const StoreThemePanel = () => {
     <section className="w-full max-w-3xl border-2 border-ink bg-white p-5 shadow-hard">
       <h2 className="flex items-center gap-2 text-lg font-black">
         <Baby size={20} className="text-brand-dark" aria-hidden />
-        هوية المتجر
+        هوية المتجر — ZOMA
       </h2>
       <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600">
-        اختر شكل المتجر اللي العميلة تشوفه. «شبابي» هو الشكل الحالي،
-        و«أطفال حضن الأم» بيحوّل المتجر كله لهوية أطفال هادية: ألوان
-        كريمي ونعناعي، تصفح بالعمر، وحزمة مولود وهدية جاهزة. و«ZOMA —
-        عرض براند» نسخة عرض بهوية ZOMA وبيانات فرع طنطا، فيها شريط
-        «تصور مقترح» والطلبات متوقفة تمامًا. بعد العرض ارجع لـ«شبابي»
-        على طول. المنتجات والطلبات ما بتتغيرش.
+        المتجر بهوية ZOMA افتراضيًا: «تصور مقترح لمتجر ZOMA — نسخة
+        عرض» ظاهرة دايمًا، والطلبات متوقفة لحد الاتفاق. مفيش هوية
+        تانية للواجهة؛ أي قيمة قديمة محفوظة بتتحول لـZOMA تلقائيًا.
+        المنتجات والطلبات ما بتتغيرش.
       </p>
       <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="هوية المتجر">
-        <button
-          type="button"
-          disabled={theme === null || saving}
-          aria-pressed={theme === "street"}
-          onClick={() => save("street")}
-          className={optionClass(theme === "street")}
-        >
-          <Shirt size={18} aria-hidden />
-          شبابي
-        </button>
-        <button
-          type="button"
-          disabled={theme === null || saving}
-          aria-pressed={theme === "kids"}
-          onClick={() => save("kids")}
-          className={optionClass(theme === "kids")}
-        >
-          <Baby size={18} aria-hidden />
-          أطفال حضن الأم
-        </button>
         <button
           type="button"
           disabled={theme === null || saving}
@@ -104,16 +80,35 @@ const StoreThemePanel = () => {
           className={optionClass(theme === "zoma")}
         >
           <Sparkles size={18} aria-hidden />
-          ZOMA — عرض براند
+          ZOMA — الهوية الافتراضية
         </button>
       </div>
       {theme === "zoma" && (
         <p className="mt-3 border-2 border-dashed border-brand bg-[#E3F2E9] px-3 py-2 text-sm font-bold leading-relaxed">
-          وضع عرض ZOMA شغال دلوقتي: اللينك بيوري متجر أطفال بهوية ZOMA
-          والطلبات متوقفة. ما تبعتش اللينك لبراندات كبار وهو كده، وبعد
-          العرض ارجع لـ«شبابي» من هنا.
+          وضع ZOMA شغال دلوقتي: اللينك بيوري متجر أطفال بهوية ZOMA
+          وبيانات فرع طنطا، والطلبات متوقفة لحد الاتفاق.
         </p>
       )}
+      <details className="mt-4 border-t-2 border-dashed border-neutral-200 pt-3">
+        <summary className="cursor-pointer text-sm font-extrabold text-neutral-500">
+          خيارات متقدمة
+        </summary>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={theme === null || saving}
+            aria-pressed={theme === "kids"}
+            onClick={() => save("kids")}
+            className={optionClass(theme === "kids")}
+          >
+            <Baby size={18} aria-hidden />
+            أطفال حضن الأم (احتياطي متقدم)
+          </button>
+        </div>
+        <p className="mt-2 text-sm font-semibold text-neutral-500">
+          خيار احتياطي بس — الواجهة الأساسية للعميلة هي ZOMA.
+        </p>
+      </details>
       <div className="mt-5 border-t-2 border-dashed border-neutral-200 pt-4">
         <label
           htmlFor="gift-wrap-fee"
@@ -141,7 +136,7 @@ const StoreThemePanel = () => {
           <button
             type="button"
             disabled={theme === null || saving}
-            onClick={() => save(theme ?? "street")}
+            onClick={() => save(theme ?? "zoma")}
             className="min-h-11 border-2 border-ink bg-brand px-4 py-2 font-extrabold text-white shadow-hard transition disabled:opacity-50"
           >
             حفظ الرسوم

@@ -71,9 +71,12 @@ export default function FitFinderCard({
 
   useEffect(() => setMounted(true), []);
 
-  const profile =
+  const rawProfile =
     sessionProfile ??
     (mounted && isValidFitProfile(storedProfile) ? storedProfile : null);
+  // ZOMA kids-only: an old adult profile never drives a recommendation.
+  const profile =
+    isKidsTheme && rawProfile?.mode !== "kids" ? null : rawProfile;
 
   const sizesKey = garment.sizes.join("|");
   const measurementsKey = JSON.stringify(garment.measurements ?? null);
@@ -183,7 +186,7 @@ export default function FitFinderCard({
             {recommendation
               ? `${isKidsTheme ? "مقاس طفلك المرشّح" : "مقاسك المرشّح"}: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
               : isKidsTheme
-                ? "قوليلنا عمر طفلك وطوله ونرشح لك مقاسه في القطعة دي"
+                ? "قوليلنا عمر طفلك وطوله ووزنه ونرشح لك مقاسه في القطعة دي"
                 : "سؤالين بس لترشيح المقاس الأنسب في القطعة دي"}
           </span>
         </span>
@@ -306,6 +309,7 @@ export default function FitFinderCard({
             submitLabel="حساب المقاس"
             showSaveToggle
             showKidsTab={showKidsTab}
+            kidsOnly={isKidsTheme}
             defaultMode={showKidsTab ? "kids" : undefined}
             onFormChange={markStale}
             onSubmit={handleSubmit}

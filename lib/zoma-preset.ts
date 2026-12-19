@@ -17,7 +17,7 @@ export const ZOMA_HERO_HEADLINE = "كل احتياجاتك انتي والبيب
 export const ZOMA_HERO_SUB =
   "من حديثي الولادة لحد 3 سنين — لبس ومستلزمات وعربيات وكراسي وهدايا، والأسعار واضحة على كل قطعة من غير ما تسألي في الرسايل.";
 export const ZOMA_ADDRESS =
-  "طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله ماركت";
+  "طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله";
 export const ZOMA_PHONE_DISPLAY = "01014724372";
 export const ZOMA_WHATSAPP_NUMBER = "201014724372";
 export const ZOMA_HOURS = "يوميًا 9 صباحًا–11 مساءً";
@@ -70,14 +70,18 @@ export const ZOMA_CATEGORY_ENTRIES: ZomaCategoryEntry[] = [
 ];
 
 export function isZomaTheme(theme: unknown): boolean {
-  return theme === "zoma";
+  // ZOMA-only: absent/garbage/legacy "street" all resolve to ZOMA;
+  // only the explicit kids fallback is not ZOMA.
+  return theme !== "kids";
 }
 
 /**
- * Server checkout guard: in ZOMA demo mode every order is rejected
- * with the Arabic demo message. Any other theme returns null (orders
- * flow normally). Pure so the guard is unit-tested directly.
+ * Server checkout guard: in the ZOMA demo every order is rejected
+ * with the Arabic demo message — orders stay blocked until an
+ * agreement. Absent/garbage/legacy "street" resolve to ZOMA and are
+ * blocked too; only the explicit kids fallback lets orders flow.
+ * Pure so the guard is unit-tested directly.
  */
 export function checkoutDemoBlock(theme: unknown): string | null {
-  return theme === "zoma" ? ZOMA_DEMO_ORDER_MESSAGE : null;
+  return theme === "kids" ? null : ZOMA_DEMO_ORDER_MESSAGE;
 }

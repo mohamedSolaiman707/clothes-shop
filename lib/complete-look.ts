@@ -25,8 +25,15 @@ export type GarmentKind =
 
 export type Audience = "men" | "women" | "kids" | "unknown";
 
+/** Age/gender facet a look piece may carry (kids/ZOMA). */
+export interface LookAgeGender {
+  ageMinMonths?: number | null;
+  ageMaxMonths?: number | null;
+  gender?: string | null;
+}
+
 /** Minimal product shape the suggestion logic needs. */
-export interface LookCandidate {
+export interface LookCandidate extends LookAgeGender {
   id: string;
   title: string;
   category: string;
@@ -376,6 +383,84 @@ export function candidateHasStock(candidate: {
   return variants.some((v) => (v.stock ?? 0) > 0);
 }
 
+
+/**
+ * ZOMA-ready age/gender compatibility for a complete-look/bundle
+ * piece against its hero:
+ * - age ranges must OVERLAP (a 4-8y piece never joins a newborn
+ *   bundle); when the hero carries an age range, a candidate with
+ *   NO age data is excluded — we never guess a child's age;
+ * - a newborn hero (max ≤ 6 months) only takes newborn pieces
+ *   (starts ≤ 3 months, ends ≤ 12 months);
+ * - gender must match or be unisex: a girls' dress never gets boys'
+ *   items and vice versa. Gender comes from the facet, falling back
+ *   to بناتي/فستان vs ولادي wording; an unset candidate (e.g. a
+ *   neutral accessory) is allowed.
+ */
+export function lookGenderOf(product: {
+  gender?: string | null;
+  title?: string | null;
+  category?: string | null;
+}): "girls" | "boys" | "unisex" | null {
+  if (
+    product.gender === "girls" ||
+    product.gender === "boys" ||
+    product.gender === "unisex"
+  ) {
+    return product.gender;
+  }
+  const text = haystack(product.category, product.title);
+  if (/بناتي|للبنات|فستان|girls/.test(text)) return "girls";
+  if (/ولادي|أولادي|اولادي|للولاد|boys/.test(text)) return "boys";
+  return null;
+}
+
+export function ageRangesOverlap(
+  a: LookAgeGender,
+  b: LookAgeGender
+): boolean {
+  if (
+    a.ageMinMonths == null ||
+    a.ageMaxMonths == null ||
+    b.ageMinMonths == null ||
+    b.ageMaxMonths == null
+  ) {
+    return false;
+  }
+  return a.ageMinMonths < b.ageMaxMonths && b.ageMinMonths < a.ageMaxMonths;
+}
+
+export function lookAgeGenderCompatible(
+  hero: LookAgeGender & { title?: string | null; category?: string | null },
+  candidate: LookAgeGender & {
+    title?: string | null;
+    category?: string | null;
+  }
+): boolean {
+  const heroGender = lookGenderOf(hero);
+  const candidateGender = lookGenderOf(candidate);
+  if (
+    (heroGender === "girls" || heroGender === "boys") &&
+    candidateGender !== null &&
+    candidateGender !== "unisex" &&
+    candidateGender !== heroGender
+  ) {
+    return false;
+  }
+  const heroHasAge = hero.ageMinMonths != null && hero.ageMaxMonths != null;
+  if (!heroHasAge) return true;
+  if (!ageRangesOverlap(hero, candidate)) return false;
+  // Newborn bundle: only newborn pieces, never a wide toddler range
+  // that merely overlaps the first months.
+  if ((hero.ageMaxMonths as number) <= 6) {
+    return (
+      (candidate.ageMinMonths as number) <= 3 &&
+      (candidate.ageMaxMonths as number) <= 12
+    );
+  }
+  return true;
+}
+
 /**
  * Ranking: real units sold first, then real Bayesian rating score,
  * then newest. Zero/unknown sales sink; ties keep input order
@@ -409,7 +494,7 @@ export const AUTO_LOOK_MAX = 3;
  * «منتجات مشابهة» instead.
  */
 export function selectAutoLook<T extends LookCandidate>(
-  hero: { id: string; title: string; category: string },
+  hero: { id: string; title: string; category: string } & LookAgeGender,
   candidates: T[],
   limit = AUTO_LOOK_MAX
 ): T[] {
@@ -425,6 +510,7 @@ export function selectAutoLook<T extends LookCandidate>(
     if (!candidateHasStock(candidate)) return false;
     const kind = classifyGarment(candidate.category, candidate.title);
     if (!complements.includes(kind)) return false;
+    if (!lookAgeGenderCompatible(hero, candidate)) return false;
     return audiencesCompatible(
       heroAudience,
       classifyAudience(candidate.category, candidate.title)
@@ -481,7 +567,7 @@ export function selectAutoLook<T extends LookCandidate>(
  * nothing honestly complements — no suggestion beats a random one.
  */
 export function selectCartSuggestion<T extends LookCandidate>(
-  cartLines: { id: string; title: string; category: string }[],
+  cartLines: ({ id: string; title: string; category: string } & LookAgeGender)[],
   candidates: T[]
 ): T | null {
   const inCart = new Set(cartLines.map((line) => line.id));

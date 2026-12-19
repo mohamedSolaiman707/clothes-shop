@@ -1,50 +1,51 @@
 // Single source of truth for the store's brand identity.
-// The store is branded «زيّ» (ZAYY); the header, footer, hero and page
-// titles all read from here, so a future rename stays a one-line edit.
-export const STORE_NAME = "زيّ";
+// ZOMA-ready phase: the storefront is ZOMA only (New Baby..New Life,
+// Tanta branch) — header, footer, hero, titles and contact surfaces
+// all read from here so the identity can never drift back.
+export const STORE_NAME = "ZOMA";
 
 // Latin rendering of the brand, for titles / places that need Latin text.
-export const STORE_NAME_LATIN = "ZAYY";
+export const STORE_NAME_LATIN = "ZOMA";
 
-// Short streetwear-style tagline shown in the hero and footer.
-export const STORE_TAGLINE = "ستايل الشارع… لحد باب بيتك";
+// Brand slogan shown in the hero and footer.
+export const STORE_TAGLINE = "New Baby..New Life";
 
 // One-line description used for metadata / footer notes.
 export const STORE_DESCRIPTION =
-  "زيّ — متجر ملابس شبابي أونلاين، أحدث صيحات الستريت وير مع شحن داخل مصر ودفع عند الاستلام.";
+  "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.";
 
-// Homepage-wow phase: editorial campaign banner copy (homepage split
-// section). Edit the words here — the section reads them from this file,
-// so a campaign change never needs a component edit.
+// Homepage editorial banner copy (kept for the shared component; the
+// ZOMA homepage renders its own sections). Baby/kids wording only.
 export const EDITORIAL_BADGE = "تشكيلة الموسم";
-export const EDITORIAL_HEADLINE = "لبس الشارع… معمول يعيش";
+export const EDITORIAL_HEADLINE = "كل احتياجات البيبي… في مكان واحد";
 export const EDITORIAL_TEXT =
-  "قطع أساسية بتفاصيل مظبوطة، من أول هودي لآخر بنطلون. اختار اللوك اللي يشبهك وخليه يعبّر عنك كل يوم.";
-export const EDITORIAL_CTA_LABEL = "تسوّق التشكيلة";
+  "من حديثي الولادة لحد 3 سنين — لبس ومستلزمات وهدايا، والأسعار واضحة على كل قطعة من غير ما تسألي في الرسايل.";
+export const EDITORIAL_CTA_LABEL = "تسوّقي التشكيلة";
 
-// Homepage-wow phase: "new drops" updates strip copy.
-// Hardening: no weekly-drop promise — new pieces land when they land.
+// Updates strip copy. No weekly-drop promise — new pieces land when
+// they land.
 export const UPDATES_BADGE = "قطع جديدة";
-export const UPDATES_HEADLINE = "خليك أول من يعرف بالدروبات الجديدة";
+export const UPDATES_HEADLINE = "خليكي أول من يعرف بالجديد";
 export const UPDATES_TEXT =
-  "قطع جديدة بتنزل أول بأول — تابعنا وخليك جاهز قبل ما اللي يعجبك يخلص.";
+  "قطع جديدة بتنزل أول بأول — تابعينا وخليكي جاهزة قبل ما اللي يعجبك يخلص.";
 
-// Real customer-service contact details. Every customer-facing surface
-// (contact page, homepage WhatsApp CTA) reads from these constants, so a
-// future change stays a one-line edit here.
+// Real ZOMA branch contact details (طنطا، شارع الأشرف، مول إعمار
+// الدلتا، الدور التاني فوق فتح الله). Every customer-facing surface
+// reads from these constants / lib/zoma-preset.ts.
 // WhatsApp number in international format without "+" or spaces, used
 // for https://wa.me/<WHATSAPP_NUMBER> links.
-export const WHATSAPP_NUMBER = "201014250577";
+export const WHATSAPP_NUMBER = "201014724372";
 
 // The same number as customers dial/read it locally, for display text.
-export const CONTACT_PHONE_DISPLAY = "01014250577";
+export const CONTACT_PHONE_DISPLAY = "01014724372";
 
-// Customer-service email, used for mailto: links and display text.
-export const CONTACT_EMAIL = "zayy@gmail.com";
+// No confirmed customer-service email for ZOMA — empty means every
+// surface hides the email row instead of showing a wrong address.
+export const CONTACT_EMAIL = "";
 
-// Instagram handle shown on the lookbook strip (e.g. "@zayy.eg").
-// Leave empty until the client confirms the real handle — while empty,
-// no handle text is shown anywhere.
+// Instagram handle shown on the lookbook strip. Leave empty until
+// the client confirms the real handle — while empty, no handle text
+// is shown anywhere.
 export const INSTAGRAM_HANDLE: string = "";
 
 // AI model-photo phase: show a small «صورة مولّدة بالذكاء الاصطناعي»

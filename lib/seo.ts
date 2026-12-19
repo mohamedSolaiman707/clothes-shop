@@ -51,7 +51,7 @@ export function truncateText(text: string, maxLength = 160): string {
 }
 
 type BuildMetadataInput = {
-  /** Plain page title — the root template appends «| زيّ ZAYY». */
+  /** Plain page title — the root template appends «| ZOMA». */
   title: string;
   description: string;
   /** Canonical path, e.g. "/shop". */
@@ -82,17 +82,17 @@ export function buildMetadata({
     description: cleanDescription,
     alternates: { canonical: url },
     openGraph: {
-      title: `${title} | ${STORE_NAME} ${STORE_NAME_LATIN}`,
+      title: `${title} | ZOMA`,
       description: cleanDescription,
       url,
-      siteName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+      siteName: "ZOMA",
       locale: "ar_EG",
       type,
       images: [{ url: imageUrl, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${STORE_NAME} ${STORE_NAME_LATIN}`,
+      title: `${title} | ZOMA`,
       description: cleanDescription,
       images: [imageUrl],
     },
@@ -264,12 +264,13 @@ export function organizationJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: `${STORE_NAME} ${STORE_NAME_LATIN}`,
-    alternateName: STORE_NAME_LATIN,
+    name: "ZOMA",
+    alternateName: "ZOMA — New Baby..New Life",
     url: getSiteUrl(),
     logo: absoluteUrl("/logo.png"),
     description: STORE_DESCRIPTION,
-    email: CONTACT_EMAIL,
+    // No confirmed ZOMA email: omit instead of publishing a wrong one.
+    ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
     contactPoint: {
       "@type": "ContactPoint",
       telephone: `+${WHATSAPP_NUMBER}`,
@@ -287,9 +288,9 @@ export function websiteJsonLd(): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: `${STORE_NAME} ${STORE_NAME_LATIN}`,
+    name: "ZOMA",
     url: getSiteUrl(),
     inLanguage: "ar-EG",
-    publisher: { "@type": "Organization", name: STORE_NAME_LATIN },
+    publisher: { "@type": "Organization", name: "ZOMA" },
   };
 }

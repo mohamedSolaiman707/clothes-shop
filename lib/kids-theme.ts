@@ -1,13 +1,12 @@
-// Kids theme «حضن الأم» phase: pure helpers for the switchable store
-// theme, product age ranges, and gift wrap. No DB/React imports so the
-// unit tests can load this file directly (scripts/test-kids-theme.mjs).
+// ZOMA-ready phase: pure helpers for the store theme, product age
+// ranges, and gift wrap. No DB/React imports so the unit tests can
+// load this file directly (scripts/test-kids-theme.mjs).
 //
-// The theme lives in StoreSetting key "store_theme" ("street" default |
-// "kids" | "zoma"). Default street means the live ZAYY storefront is
-// unchanged until the admin deliberately switches identity in settings.
-// "zoma" is a brand-demo preset (lib/zoma-preset.ts): it inherits every
-// kids feature (age/gender facets, مقاس طفلي, gift wrap) and adds the
-// ZOMA identity + a demo banner + blocked checkout.
+// ZOMA is the default AND only storefront identity: the theme lives
+// in StoreSetting key "store_theme", an absent/garbage/legacy
+// "street" value all resolve to "zoma", and only an explicit "kids"
+// (advanced fallback in admin settings) keeps the generic kids
+// identity. There is no street storefront anymore.
 
 export const STORE_THEME_KEY = "store_theme";
 export const GIFT_WRAP_FEE_KEY = "gift_wrap_fee";
@@ -15,13 +14,17 @@ export const GIFT_WRAP_FEE_KEY = "gift_wrap_fee";
 export type StoreTheme = "street" | "kids" | "zoma";
 
 export function parseStoreTheme(value: unknown): StoreTheme {
-  return value === "kids" || value === "zoma" ? value : "street";
+  // ZOMA-only: absent, garbage, and the legacy stored "street" value
+  // all map to ZOMA. Only an explicit "kids" survives (advanced
+  // fallback), so the storefront can never flip back by accident.
+  return value === "kids" ? "kids" : "zoma";
 }
 
-/** Kids features (age/gender, مقاس طفلي, feminine copy) run in both
- *  the generic kids theme and the ZOMA brand-demo preset. */
+/** Kids features (age/gender, مقاس طفلي, feminine copy) run in the
+ *  ZOMA storefront and the generic kids fallback. A stale "street"
+ *  value is legacy for ZOMA, so it is kids-like too. */
 export function isKidsLikeTheme(theme: StoreTheme): boolean {
-  return theme === "kids" || theme === "zoma";
+  return theme === "kids" || theme === "zoma" || theme === "street";
 }
 
 /** Gift wrap fee in EGP. Missing/garbage/negative = 0 (free wrap). */
@@ -367,7 +370,7 @@ export function kidsSizeForAge(
 
 export interface ThemeCopy {
   isKids: boolean;
-  /** Wordmark/copyright name for the theme (زيّ / حضن الأم / ZOMA). */
+  /** Wordmark/copyright name for the theme (ZOMA / حضن الأم fallback). */
   storeName: string;
   storeTitle: string;
   tagline: string;
@@ -381,51 +384,101 @@ export interface ThemeCopy {
 }
 
 export function themeCopy(theme: StoreTheme): ThemeCopy {
-  if (isKidsLikeTheme(theme)) {
-    const isZoma = theme === "zoma";
-    return {
-      isKids: true,
-      storeName: isZoma ? "ZOMA" : "حضن الأم",
-      storeTitle: isZoma
-        ? "ZOMA | New Baby..New Life"
-        : "حضن الأم | ملابس أطفال وبيبي",
-      tagline: isZoma
-        ? "New Baby..New Life"
-        : "ملابس أطفال وبيبي بحب… لحد باب بيتك",
-      searchPlaceholder: "بحث بالعامية… طقم بيبي قطن",
-      emptyFilters: "لا توجد منتجات مطابقة — جرّبي تعديل الفلاتر",
-      chooseSizeFirst: "اختاري المقاس أولًا",
-      completeLook: "كمّلي الطقم",
-      askQuestion: "ابعتي سؤالك",
-      firstReview: "كوني أول من يقيّم",
-      forYouTitle: "على ذوق طفلك",
-    };
-  }
+  const isKidsFallback = theme === "kids";
   return {
-    isKids: false,
-    storeName: "زيّ",
-    storeTitle: "",
-    tagline: "",
-    searchPlaceholder: "بحث بالعامية… تيشيرت اسود واسع",
-    emptyFilters: "لا توجد منتجات مطابقة — جرّب تعديل الفلاتر",
-    chooseSizeFirst: "اختر المقاس أولًا",
-    completeLook: "كمّل اللوك",
-    askQuestion: "ابعت السؤال",
-    firstReview: "كن أول من يقيّم",
-    forYouTitle: "على ذوقك",
+    isKids: true,
+    storeName: isKidsFallback ? "حضن الأم" : "ZOMA",
+    storeTitle: isKidsFallback
+      ? "حضن الأم | ملابس أطفال وبيبي"
+      : "ZOMA | New Baby..New Life",
+    tagline: isKidsFallback
+      ? "ملابس أطفال وبيبي بحب… لحد باب بيتك"
+      : "New Baby..New Life",
+    searchPlaceholder: "بحث بالعامية… طقم بيبي قطن",
+    emptyFilters: "لا توجد منتجات مطابقة — جرّبي تعديل الفلاتر",
+    chooseSizeFirst: "اختاري المقاس أولًا",
+    completeLook: "كمّلي الطقم",
+    askQuestion: "ابعتي سؤالك",
+    firstReview: "كوني أول من يقيّم",
+    forYouTitle: "على ذوق طفلك",
   };
 }
 
 /**
- * Kids-demo repair: visible-category rule for kids/ZOMA themes — a
- * category shows only when it has at least one visible (non-archived)
- * product, so adult categories emptied by archiving (تيشيرتات/قمصان/…)
- * never leak into a kids demo. Street theme shows every category
- * (unchanged behaviour). Pure — unit-checked.
+ * Adult (streetwear) category names that must NEVER surface in the
+ * ZOMA/kids storefront — nav, homepage, shop filters, sidebar,
+ * drawer — even while their DB rows (and products) still exist.
+ * Exact-name match after normalization, so a kids category like
+ * «بناطيل أطفال» is NOT hidden; only the bare adult names are.
+ */
+export const ADULT_CATEGORY_NAMES = [
+  "تيشيرتات",
+  "تيشرتات",
+  "قمصان",
+  "بناطيل",
+  "بنطلونات",
+  "بكسرات",
+  "بوكسرات",
+  "سويت شيرتات",
+  "سويتشرتات",
+  "هوديز",
+  "ملابس رجالي",
+  "ملابس شبابي",
+  "ملابس حريمي",
+  "رجالي",
+  "شبابي",
+  "حريمي",
+  "t-shirts",
+  "tshirts",
+  "shirts",
+  "pants",
+  "boxers",
+  "sweatshirts",
+  "hoodies",
+  "men",
+  "women",
+] as const;
+
+function normalizeCategoryName(name: unknown): string {
+  return String(name ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[ً-ٰٟ]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[إأآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ");
+}
+
+const ADULT_CATEGORY_SET = new Set(
+  ADULT_CATEGORY_NAMES.map((name) => normalizeCategoryName(name))
+);
+
+/** True for a bare adult category name (تيشيرتات/قمصان/بناطيل/…). */
+export function isAdultCategoryName(name: unknown): boolean {
+  return ADULT_CATEGORY_SET.has(normalizeCategoryName(name));
+}
+
+/** True when a product belongs to a bare adult category. */
+export function isAdultCategoryProduct(product: {
+  category?: string | null;
+}): boolean {
+  return isAdultCategoryName(product?.category);
+}
+
+/**
+ * Visible-category rule for the ZOMA/kids storefront: a category
+ * shows only when it is not an adult category AND has at least one
+ * visible (non-archived) product, so adult categories never leak
+ * into the demo even if their rows/products remain in the DB.
+ * Pure — unit-checked.
  */
 export function visibleCategoriesForTheme<
-  T extends { productCount?: number | null },
+  T extends { productCount?: number | null; category?: string | null },
 >(categories: T[], theme: StoreTheme): T[] {
-  if (!isKidsLikeTheme(theme)) return categories;
-  return categories.filter((c) => (c.productCount ?? 0) > 0);
+  void theme; // ZOMA-only: every theme value follows the same rule.
+  return (categories ?? []).filter(
+    (c) => !isAdultCategoryName(c.category) && (c.productCount ?? 0) > 0
+  );
 }

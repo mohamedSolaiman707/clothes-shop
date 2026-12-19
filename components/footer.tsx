@@ -59,9 +59,8 @@ const columnTitle = (text: string) => (
 // Quick-fixes phase: organized link columns + a real contact block
 // (brand.ts constants) instead of the empty black area.
 const Footer = async () => {
-  // Kids-fixes: slogan + giant wordmark follow the identity — kids
-  // mode drops «ستايل الشارع» and the shouty ZAYY outline for a
-  // smaller pastel «حضن الأم». Street footer is unchanged.
+  // ZOMA-ready: slogan + giant wordmark follow the identity — ZOMA
+  // by default, the generic kids fallback only when explicitly set.
   const theme = await getStoreThemeServer();
   const isKids = isKidsLikeTheme(theme);
   const isZoma = theme === "zoma";
@@ -128,7 +127,7 @@ const Footer = async () => {
               <MessageCircle size={18} className="text-brand" />
               <bdi>واتساب:{" "}<span dir="ltr" className="ms-1">{phoneDisplay}</span></bdi>
             </a>
-            {!isZoma && (
+            {!isZoma && CONTACT_EMAIL && (
             <a
               href={`mailto:${CONTACT_EMAIL}`}
               className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
@@ -176,16 +175,16 @@ const Footer = async () => {
       {isZoma ? (
         <div
           aria-hidden="true"
-          className="select-none overflow-hidden px-4 pb-4 text-center"
+          className="select-none overflow-visible px-4 pb-6 pt-2 text-center leading-none"
         >
-          <ZomaLetters className="text-[18vw] opacity-80 md:text-[12vw] lg:text-[10rem]" />
+          <ZomaLetters className="text-[16vw] leading-[1.05] opacity-80 md:text-[11vw] lg:text-[9rem]" />
         </div>
       ) : isKids ? (
         <div
           aria-hidden="true"
-          className="select-none overflow-hidden px-4 pb-4 text-center"
+          className="select-none overflow-visible px-4 pb-6 pt-2 text-center"
         >
-          <span className="block text-[10vw] font-extrabold leading-[1.1] tracking-tight text-[#F8C8D8] opacity-70 md:text-[7vw] lg:text-[6rem]">
+          <span className="block text-[10vw] font-extrabold leading-[1.15] tracking-tight text-[#F8C8D8] opacity-70 md:text-[7vw] lg:text-[6rem]">
             حضن الأم
           </span>
         </div>
@@ -193,9 +192,9 @@ const Footer = async () => {
         <div
           dir="ltr"
           aria-hidden="true"
-          className="select-none overflow-hidden px-4 pb-2 text-center"
+          className="select-none overflow-visible px-4 pb-6 pt-2 text-center"
         >
-          <span className="text-outline-paper block text-[13vw] font-black leading-[0.85] md:text-[20vw] tracking-tight opacity-40 lg:text-[15rem]">
+          <span className="text-outline-paper block text-[13vw] font-black leading-[1.05] md:text-[20vw] tracking-tight opacity-40 lg:text-[15rem]">
             {STORE_NAME_LATIN}
           </span>
         </div>

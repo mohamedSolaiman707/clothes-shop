@@ -107,11 +107,11 @@ export interface PublicQuestion {
   answeredAt: string | null;
 }
 
-/** First name only, for public display. Falls back to «عميل زيّ». */
+/** First name only, for public display. Falls back to «عميلة ZOMA». */
 export function firstNameOnly(fullName: unknown): string {
-  if (typeof fullName !== "string") return "عميل زيّ";
+  if (typeof fullName !== "string") return "عميلة ZOMA";
   const first = fullName.trim().split(/\s+/)[0];
-  return first ? first.slice(0, 30) : "عميل زيّ";
+  return first ? first.slice(0, 30) : "عميلة ZOMA";
 }
 
 /**

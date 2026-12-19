@@ -67,7 +67,7 @@ const Marquee = ({
 
   const messages =
     threshold > 0
-      ? [`شحن مجاني فوق ${formatPrice(threshold)}`, ...staticMessages]
+      ? [`شحن مجاني للطلبات من ${formatPrice(threshold)}`, ...staticMessages]
       : staticMessages;
 
   useEffect(() => {

@@ -59,6 +59,9 @@ const Gallery: React.FC<GalleryProps> = ({
 }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
 
   const slides = buildGallerySlides(images, videoUrl);
   const count = slides.length;
@@ -70,6 +73,19 @@ const Gallery: React.FC<GalleryProps> = ({
 
   const goTo = (i: number) =>
     setSelectedIndex(count > 0 ? ((i % count) + count) % count : 0);
+
+  // Selected-image sync: when the slide set changes (color switch,
+  // repaired images), keep the selection inside the new set instead
+  // of pointing past its end at a blank stage.
+  const slidesKey = slides
+    .map((slide) => `${slide.kind}:${slide.url}`)
+    .join("|");
+  useEffect(() => {
+    setSelectedIndex((current) =>
+      count === 0 ? 0 : Math.min(current, count - 1)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slidesKey]);
 
   // Thumb-hover phase (Amazon behavior): hovering a thumbnail switches
   // the main image immediately — no click needed. Guarded to devices
@@ -283,16 +299,23 @@ const Gallery: React.FC<GalleryProps> = ({
                           priority={i === 0}
                           sizes="(max-width: 1024px) 100vw, 50vw"
                           draggable={false}
-                          className="object-cover object-center opacity-0 duration-500 transition-opacity motion-reduce:transition-none"
-                          onLoad={(
-                            event: React.SyntheticEvent<
-                              HTMLImageElement,
-                              Event
-                            >
-                          ) =>
-                            event.currentTarget.classList.remove("opacity-0")
+                          className="object-cover object-center"
+                          onError={() =>
+                            setFailedUrls((prev) => {
+                              const next = new Set(prev);
+                              next.add(slide.url);
+                              return next;
+                            })
                           }
                         />
+                        {failedUrls.has(slide.url) ? (
+                          <div
+                            aria-hidden
+                            className="absolute inset-0 flex items-center justify-center bg-[#E3F2E9] px-3 text-center text-sm font-extrabold text-neutral-400"
+                          >
+                            صورة المنتج قريبًا
+                          </div>
+                        ) : null}
                       </div>
                     ) : (
                       <ProductVideo
@@ -306,9 +329,19 @@ const Gallery: React.FC<GalleryProps> = ({
                 );
               })}
 
+              {count === 0 ? (
+                <div
+                  aria-hidden
+                  className="absolute inset-0 flex items-center justify-center bg-[#E3F2E9] px-3 text-center text-sm font-extrabold text-neutral-400"
+                >
+                  صورة المنتج قريبًا
+                </div>
+              ) : null}
+
               {/* Expand to fullscreen */}
               <button
                 type="button"
+                hidden={count === 0}
                 onClick={(e) => {
                   e.stopPropagation();
                   setLightboxOpen(true);
@@ -373,7 +406,9 @@ const Gallery: React.FC<GalleryProps> = ({
                   image={
                     slide.kind === "image"
                       ? slide.url
-                      : slide.poster ?? images[0] ?? ""
+                      : slide.poster ??
+                        slides.find((s) => s.kind === "image")?.url ??
+                        ""
                   }
                   alt={alt}
                   selected={i === index}

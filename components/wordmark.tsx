@@ -3,13 +3,13 @@ import { themeCopy, type StoreTheme } from "@/lib/kids-theme";
 import { ZomaWordmark } from "@/components/zoma-brand";
 import { cn } from "@/lib/utils";
 
-// Bold text wordmark for the storefront (replaces the old image logo in
-// the header and footer); the name comes from lib/brand.ts («زيّ» / ZAYY).
-// The admin keeps using the original Logo component untouched.
+// Bold text wordmark for the storefront (header and footer). ZOMA
+// (multicolor letters + mascot) is the default/only identity; the
+// generic kids fallback renders its plain wordmark.
 const Wordmark = ({
   light = false,
   className,
-  theme = "street",
+  theme = "zoma",
 }: {
   /** Render in paper/white for dark (ink) backgrounds, e.g. the footer. */
   light?: boolean;

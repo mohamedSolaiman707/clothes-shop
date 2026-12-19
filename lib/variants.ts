@@ -66,6 +66,24 @@ export function effectivePrice(
   return Number(product.price);
 }
 
+/**
+ * THE discount-percent rule, shared by card, product page and any
+ * «خصم لحد X%» claim: floored whole percent of the real saving, and
+ * null when there is no genuine saving of at least 1% — the same
+ * product can never read 25% on the card and 30% on its page.
+ */
+export function discountPercentFor(
+  compareAt: number | null | undefined,
+  price: number | null | undefined
+): number | null {
+  const base = Number(compareAt);
+  const paid = Number(price);
+  if (!Number.isFinite(base) || !Number.isFinite(paid)) return null;
+  if (base <= 0 || paid < 0 || paid >= base) return null;
+  const percent = Math.floor(((base - paid) / base) * 100);
+  return percent >= 1 ? percent : null;
+}
+
 export interface PriceDisplay {
   /** Price to show big: min in-stock variant price (card + product
    *  page before a size is picked always agree). */
@@ -111,9 +129,7 @@ export function priceDisplay(product: {
   return {
     price,
     compareAt,
-    discountPercent: compareAt
-      ? Math.floor(((compareAt - price) / compareAt) * 100)
-      : null,
+    discountPercent: discountPercentFor(compareAt, price),
     isFromPrice,
   };
 }

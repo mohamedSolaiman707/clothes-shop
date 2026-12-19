@@ -120,7 +120,7 @@ const streetCopy = k.themeCopy("street");
 check("kids title", kidsCopy.storeTitle === "حضن الأم | ملابس أطفال وبيبي");
 check("kids placeholder", kidsCopy.searchPlaceholder.includes("طقم بيبي قطن"));
 check("kids feminine copy", kidsCopy.emptyFilters.includes("جرّبي") && kidsCopy.chooseSizeFirst === "اختاري المقاس أولًا" && kidsCopy.completeLook === "كمّلي الطقم" && kidsCopy.askQuestion === "ابعتي سؤالك" && kidsCopy.firstReview === "كوني أول من يقيّم" && kidsCopy.forYouTitle === "على ذوق طفلك");
-check("street copy unchanged", streetCopy.chooseSizeFirst === "اختر المقاس أولًا" && streetCopy.completeLook === "كمّل اللوك" && streetCopy.searchPlaceholder.includes("تيشيرت اسود واسع"));
+check("legacy street copy is ZOMA kids copy", streetCopy.chooseSizeFirst === "اختاري المقاس أولًا" && streetCopy.completeLook === "كمّلي الطقم" && streetCopy.storeName === "ZOMA");
 
 // --- Source guards: wiring that unit logic cannot see ---
 const read = (rel) => readFileSync(join(root, rel), "utf8");

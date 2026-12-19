@@ -383,7 +383,7 @@ check("no coupon = no coupon restore",
   !h.planCancelRestore({ status: "pending_confirmation", stockRestored: false, couponId: null }).restoreCoupon);
 
 // --- Group C: cart versioning guard ---
-const line = { id: "p1", title: "هودي", price: 500, quantity: 2 };
+const line = { id: "p1", title: "طقم بيبي", category: "حديثي ولادة", price: 500, quantity: 2, imageURLs: ["/products/p1/1.jpg"] };
 check("current cart kept",
   cartStorage.migrateCartState({ items: [line], governorate: "القاهرة" }, 1).items.length === 1);
 check("legacy v0 cart migrated",

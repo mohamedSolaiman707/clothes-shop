@@ -3,7 +3,7 @@ import { STORE_NAME } from "@/lib/brand";
 import { exchangeDaysLabel } from "@/lib/hardening";
 import Reveal from "@/components/reveal";
 
-// Homepage-wow phase: «ليه زيّ؟» trust/values cards. This replaces the
+// Homepage-wow phase: «ليه ZOMA؟» trust/values cards. This replaces the
 // old three-card features strip that sat under the hero (same truthful
 // promises, extended with a quality card and moved into the new homepage
 // flow — no duplication).

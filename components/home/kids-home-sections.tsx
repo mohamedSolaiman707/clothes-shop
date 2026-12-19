@@ -7,10 +7,10 @@ import { AGE_PRESETS } from "@/lib/kids-theme";
 import KidsHeroAgeForm from "./kids-hero-age-form";
 import type { Product } from "@/types";
 
-// Kids theme «حضن الأم» homepage: age-first navigation, the fit
-// promise up front, newborn bundle + gift sections, and a mother
-// trust strip. Rendered ONLY when store_theme=kids; street homepage
-// is untouched. All copy is honest/generic — no invented claims.
+// Kids homepage sections: age-first navigation, the fit promise up
+// front, newborn bundle + gift sections, and a mother trust strip.
+// The bundle/gift sections also render in the ZOMA storefront; the
+// hero promise is the generic kids fallback only.
 
 const AGE_CHIP_STYLES = [
   "bg-[#FDE8EF] text-[#8A3B57]",
@@ -102,9 +102,11 @@ export function KidsNewbornBundle({ products }: { products: Product[] }) {
       <p className="mt-2 font-semibold text-neutral-600">
         أساسيات أول شهور في مكان واحد — اختاري القطع وكمّلي الحزمة على ذوقك.
       </p>
-      <div className="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 items-stretch gap-x-3 gap-y-4 sm:gap-x-6 sm:gap-y-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
         {products.map((product) => (
-          <ProductCard key={product.id} data={product} />
+          <div key={product.id} className="min-w-0 [&>*]:h-full">
+            <ProductCard data={product} />
+          </div>
         ))}
       </div>
     </section>

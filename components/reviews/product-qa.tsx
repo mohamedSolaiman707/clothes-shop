@@ -77,7 +77,7 @@ export default function ProductQa({
                 }).format(new Date(item.createdAt))}
               </p>
               <div className="mt-3 border-s-4 border-brand bg-paper p-3">
-                <p className="text-xs font-black text-brand-dark">رد زيّ</p>
+                <p className="text-xs font-black text-brand-dark">رد ZOMA</p>
                 <p className="mt-1 font-semibold leading-relaxed">
                   {item.answer}
                 </p>

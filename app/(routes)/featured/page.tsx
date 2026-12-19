@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "المميزة",
   description:
-    "منتجات مميزة مختارة من زيّ — قطع الستريت وير الأقوى في التشكيلة، شحن داخل مصر ودفع عند الاستلام.",
+    "منتجات مميزة مختارة من ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، والأسعار واضحة على كل قطعة.",
   path: "/featured",
 });
 

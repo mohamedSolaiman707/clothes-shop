@@ -114,10 +114,11 @@ export function isTerminalTrackingStatus(status: FulfillmentStatus): boolean {
 }
 
 /**
- * Normalize what a customer types as their order number: trims, removes
- * spaces, upper-cases, and accepts it with or without the ZAYY- prefix
- * (e.g. "7k4p9q", "zayy-7k4p9q" and "ZAYY-7K4P9Q" all match the stored
- * "ZAYY-7K4P9Q"). Returns null when it cannot be an order number.
+ * Normalize what a customer types as their order number: trims,
+ * removes spaces, upper-cases, and accepts it with or without a
+ * prefix. New orders are ZOMA-…; legacy ZAYY-… numbers stay readable
+ * exactly as stored. A bare suffix resolves to the new ZOMA- form.
+ * Returns null when it cannot be an order number.
  */
 export function normalizeOrderNumberInput(
   value: unknown
@@ -125,13 +126,37 @@ export function normalizeOrderNumberInput(
   if (typeof value !== "string") return null;
   let normalized = value.trim().toUpperCase().replace(/\s+/g, "");
   if (!normalized) return null;
-  if (!normalized.startsWith("ZAYY-")) {
-    normalized = `ZAYY-${normalized.replace(/^ZAYY/, "").replace(/^-/, "")}`;
+  if (normalized.startsWith("ZAYY-") || normalized.startsWith("ZOMA-")) {
+    // Keep the stored prefix as typed (legacy stays legacy).
+  } else if (normalized.startsWith("ZAYY")) {
+    normalized = `ZAYY-${normalized.slice(4).replace(/^-/, "")}`;
+  } else if (normalized.startsWith("ZOMA")) {
+    normalized = `ZOMA-${normalized.slice(4).replace(/^-/, "")}`;
+  } else {
+    normalized = `ZOMA-${normalized.replace(/^-/, "")}`;
   }
-  // ZAYY- + 6-char suffix for real orders; a little slack for legacy
+  // Prefix + 6-char suffix for real orders; a little slack for legacy
   // backfilled numbers (ZAYY-LEGACY-…), still strictly bounded.
-  if (!/^ZAYY-[A-Z0-9][A-Z0-9-]{2,30}$/.test(normalized)) return null;
+  if (!/^(ZOMA|ZAYY)-[A-Z0-9][A-Z0-9-]{2,30}$/.test(normalized)) return null;
   return normalized;
+}
+
+/**
+ * Lookup candidates for a typed order number: the normalized form
+ * first, plus the alternate prefix when the customer typed a bare
+ * suffix (new ZOMA- orders and legacy ZAYY- orders both resolve).
+ * An explicitly prefixed number stays exactly as typed.
+ */
+export function orderNumberCandidates(value: unknown): string[] {
+  const normalized = normalizeOrderNumberInput(value);
+  if (!normalized) return [];
+  const raw =
+    typeof value === "string"
+      ? value.trim().toUpperCase().replace(/\s+/g, "")
+      : "";
+  if (raw.startsWith("ZOMA") || raw.startsWith("ZAYY")) return [normalized];
+  const suffix = normalized.replace(/^ZOMA-/, "");
+  return [normalized, `ZAYY-${suffix}`];
 }
 
 /**

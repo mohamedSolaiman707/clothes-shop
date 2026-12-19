@@ -6,7 +6,6 @@ import { buildMetadata } from "@/lib/seo";
 import { getExchangeDaysServer } from "@/lib/store-settings-server";
 import { exchangeDaysLabel } from "@/lib/hardening";
 import {
-  CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
   STORE_NAME,
   WHATSAPP_NUMBER,
@@ -15,7 +14,7 @@ import {
 export const metadata = buildMetadata({
   title: "الشروط والأحكام",
   description:
-    "شروط الشراء من زيّ — الطلب والتأكيد، الدفع عند الاستلام، الشحن، الاستبدال والاسترجاع.",
+    "شروط الشراء من ZOMA — الطلب والتأكيد، الدفع عند الاستلام، الشحن، الاستبدال والاسترجاع.",
   path: "/terms",
 });
 
@@ -43,7 +42,7 @@ const TermsPage = async () => {
             الطلب والتأكيد
           </h2>
           <p className="text-gray-700 leading-8">
-            الطلب بيتم من المتجر أونلاين فقط (مفيش فروع ولا استلام من مقر).
+            الطلب بيتم من المتجر أونلاين، وفرع ZOMA في طنطا (شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله) متاح للزيارة يوميًا 9 صباحًا–11 مساءً.
             بعد تأكيد الطلب بنتصل بيك على رقم الموبايل اللي سجلته لتأكيد
             الطلب قبل الشحن، والطلب اللي مش بيتم تأكيده هاتفيًا ممكن يتلغي
             وترجع القطع للمخزون. الأسعار ورسوم الشحن اللي بتظهر في ملخص
@@ -120,14 +119,6 @@ const TermsPage = async () => {
             >
               {CONTACT_PHONE_DISPLAY}
             </a>{" "}
-            أو بالبريد على{" "}
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              dir="ltr"
-              className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
-            >
-              {CONTACT_EMAIL}
-            </a>
             .
           </p>
         </div>

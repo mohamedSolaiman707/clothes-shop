@@ -32,28 +32,28 @@ const src = (rel) => readFileSync(join(root, rel), "utf8");
 // --- Theme parsing + kids inheritance ---
 check("theme zoma parses", k.parseStoreTheme("zoma") === "zoma");
 check("theme kids still parses", k.parseStoreTheme("kids") === "kids");
-check("theme street/garbage safe", k.parseStoreTheme("street") === "street" && k.parseStoreTheme("x") === "street" && k.parseStoreTheme(undefined) === "street");
+check("theme street/garbage -> zoma", k.parseStoreTheme("street") === "zoma" && k.parseStoreTheme("x") === "zoma" && k.parseStoreTheme(undefined) === "zoma");
 check("zoma is kids-like", k.isKidsLikeTheme("zoma") === true);
 check("kids is kids-like", k.isKidsLikeTheme("kids") === true);
-check("street not kids-like", k.isKidsLikeTheme("street") === false);
+check("legacy street is kids-like (ZOMA)", k.isKidsLikeTheme("street") === true);
 const zomaCopy = k.themeCopy("zoma");
 check("zoma copy title", zomaCopy.storeTitle === "ZOMA | New Baby..New Life");
 check("zoma copy feminine kids", zomaCopy.isKids && zomaCopy.chooseSizeFirst === "اختاري المقاس أولًا" && zomaCopy.completeLook === "كمّلي الطقم");
 check("kids copy unchanged", k.themeCopy("kids").storeTitle === "حضن الأم | ملابس أطفال وبيبي");
-check("street copy unchanged", k.themeCopy("street").isKids === false && k.themeCopy("street").searchPlaceholder.includes("تيشيرت"));
+check("legacy street copy is ZOMA", k.themeCopy("street").isKids === true && k.themeCopy("street").storeName === "ZOMA");
 
 // --- Demo checkout guard (pure) ---
 check("zoma blocks orders", typeof z.checkoutDemoBlock("zoma") === "string" && z.checkoutDemoBlock("zoma").includes("نسخة عرض"));
 check("kids orders flow", z.checkoutDemoBlock("kids") === null);
-check("street orders flow", z.checkoutDemoBlock("street") === null);
-check("garbage orders flow", z.checkoutDemoBlock(undefined) === null && z.checkoutDemoBlock("x") === null);
-check("isZomaTheme", z.isZomaTheme("zoma") && !z.isZomaTheme("kids") && !z.isZomaTheme(null));
+check("legacy street orders blocked (ZOMA demo)", typeof z.checkoutDemoBlock("street") === "string");
+check("garbage orders blocked (ZOMA demo)", typeof z.checkoutDemoBlock(undefined) === "string" && typeof z.checkoutDemoBlock("x") === "string");
+check("isZomaTheme", z.isZomaTheme("zoma") && !z.isZomaTheme("kids") && z.isZomaTheme(null) && z.isZomaTheme("street"));
 
 // --- Branch facts (public Facebook research) ---
 check("slogan", z.ZOMA_SLOGAN === "New Baby..New Life" && z.ZOMA_TITLE === "ZOMA | New Baby..New Life");
 check("hero headline", z.ZOMA_HERO_HEADLINE === "كل احتياجاتك انتي والبيبي في مكان واحد");
 check("hero newborn to 3y + prices visible", z.ZOMA_HERO_SUB.includes("حديثي الولادة") && z.ZOMA_HERO_SUB.includes("3 سنين") && z.ZOMA_HERO_SUB.includes("الأسعار واضحة"));
-check("address Tanta branch", z.ZOMA_ADDRESS.includes("طنطا") && z.ZOMA_ADDRESS.includes("شارع الأشرف") && z.ZOMA_ADDRESS.includes("مول إعمار الدلتا") && z.ZOMA_ADDRESS.includes("فتح الله"));
+check("address Tanta branch", z.ZOMA_ADDRESS === "طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله");
 check("phone display/intl match", z.ZOMA_PHONE_DISPLAY === "01014724372" && z.ZOMA_WHATSAPP_NUMBER === "201014724372");
 check("hours", z.ZOMA_HOURS.includes("9 صباحًا") && z.ZOMA_HOURS.includes("11 مساءً"));
 check("demo banner exact", z.ZOMA_DEMO_BANNER === "تصور مقترح لمتجر ZOMA — نسخة عرض");
@@ -71,10 +71,10 @@ check("newborn/gift age facet", z.ZOMA_CATEGORY_ENTRIES.find((e) => e.label === 
 
 // --- Source guards: wiring ---
 const panel = src("app/(admin)/admin/settings/_components/store-theme-panel.tsx");
-check("admin third option", panel.includes("ZOMA — عرض براند") && panel.includes('save("zoma")'));
-check("admin switch-back warning", panel.includes("بعد") && panel.includes("ارجع لـ«شبابي»"));
+check("admin ZOMA default option, no street", panel.includes("ZOMA — الهوية الافتراضية") && panel.includes('save("zoma")') && !panel.includes('save("street")'));
+check("admin kids advanced fallback only", panel.includes("خيارات متقدمة") && panel.includes("احتياطي متقدم") && !panel.includes("ارجع لـ«شبابي»"));
 const api = src("app/api/admin/store-theme/route.ts");
-check("admin API accepts zoma", api.includes('body.theme !== "zoma"'));
+check("admin API accepts zoma, rejects street", api.includes('body.theme !== "zoma"') && !api.includes('body.theme !== "street"'));
 const layout = src("app/(routes)/layout.tsx");
 check("demo banner in layout zoma only", layout.includes('storeTheme === "zoma" && <ZomaDemoBanner />'));
 const checkoutApi = src("app/api/checkout/route.ts");

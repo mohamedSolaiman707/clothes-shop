@@ -36,7 +36,7 @@ const soldOrderItemsWhere: {
  * best first. Cancelled/returned orders do not count as sales; legacy
  * orders without a status still count. Returns [] when there are no
  * orders yet or the database is unreachable — the homepage then falls
- * back to featured products under an honest «مختارات زيّ» label instead
+ * back to featured products under an honest «مختارات ZOMA» label instead
  * of faking a best-sellers list.
  */
 export async function getBestSellerProductIds(

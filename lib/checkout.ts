@@ -119,7 +119,8 @@ export function computeOrderTotals(input: {
 // Unambiguous alphabet (no 0/O, 1/I) for human-readable order numbers.
 const ORDER_NUMBER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-/** e.g. ZAYY-7K4P9Q — generated on the server only. */
+/** e.g. ZOMA-7K4P9Q — generated on the server only. Legacy orders
+ *  keep their old prefix and stay readable in tracking/admin. */
 export function generateOrderNumber(): string {
   let suffix = "";
   const bytes = new Uint8Array(6);
@@ -127,7 +128,7 @@ export function generateOrderNumber(): string {
   for (let i = 0; i < bytes.length; i++) {
     suffix += ORDER_NUMBER_ALPHABET[bytes[i] % ORDER_NUMBER_ALPHABET.length];
   }
-  return `ZAYY-${suffix}`;
+  return `ZOMA-${suffix}`;
 }
 
 export interface PlacedOrderSummary {
@@ -189,4 +190,4 @@ export function toPlacedOrderSummary(order: any): PlacedOrderSummary {
 }
 
 /** sessionStorage key holding the just-placed order for /checkout/confirmation. */
-export const LAST_ORDER_STORAGE_KEY = "zayy-last-order";
+export const LAST_ORDER_STORAGE_KEY = "zoma-last-order";

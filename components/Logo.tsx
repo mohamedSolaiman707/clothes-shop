@@ -1,25 +1,12 @@
-import Image from "next/image";
-import Link from "next/link";
-import React from "react";
+import { ZomaWordmark } from "@/components/zoma-brand";
 
+// ZOMA-ready: admin logo is the ZOMA wordmark + mascot (original
+// SVG recreation), same identity as the storefront header/footer.
 const Logo = () => {
   return (
-    <Link href="/">
-      <div className="hover:opacity-75 transition flex items-center">
-        <Image
-          src="/logo.png"
-          alt="Logo"
-          height={50}
-          width={50}
-          sizes="50px"
-          style={{
-            width: "50px",
-            height: "50px",
-          }}
-          priority
-        />
-      </div>
-    </Link>
+    <span className="flex items-center rounded-md bg-white px-2 py-1">
+      <ZomaWordmark mascotClassName="h-8 w-8" lettersClassName="text-xl" />
+    </span>
   );
 };
 

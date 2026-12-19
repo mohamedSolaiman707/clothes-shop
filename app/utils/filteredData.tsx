@@ -4,8 +4,10 @@ import { compareByBestSelling } from "@/lib/best-selling";
 import { smartSearch } from "@/lib/smart-search";
 import { partitionSoldOutLast } from "@/lib/hardening";
 import { priceDisplay } from "@/lib/variants";
+import { roundPriceDisplay } from "@/lib/format";
 import {
   agePresetById,
+  isAdultCategoryProduct,
   detectGenderSearchTerm,
   isKidsLikeTheme,
   parseProductGender,
@@ -41,7 +43,11 @@ const filteredData = (
 
   // Quick-fixes phase: filters compose — sort, price, size, and search
   // all apply together instead of the first one winning.
-  let result = [...(data ?? [])];
+  // ZOMA-only storefront: adult-category products never list in
+  // shop/featured/category results, even if their DB rows remain.
+  let result = [...(data ?? [])].filter(
+    (product) => !isAdultCategoryProduct(product)
+  );
 
   if (params.sort === "price-low-to-high") {
     result.sort(
@@ -120,8 +126,11 @@ const filteredData = (
   }
 
   if (params.price) {
+    // Compare the DISPLAYED (ceil) price, so «لحد 552» includes the
+    // 551.65 product whose card reads 552 — slider max = ceil(max).
     result = result.filter(
-      (product: Product) => getPriceForSorting(product) <= +params.price
+      (product: Product) =>
+        roundPriceDisplay(getPriceForSorting(product)) <= +params.price
     );
   }
 

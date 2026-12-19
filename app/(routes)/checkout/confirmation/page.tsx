@@ -164,7 +164,7 @@ const ConfirmationPage = () => {
                     >
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `رابط تتبع طلبي من زيّ (${order.orderNumber}): ${trackingUrl}`
+                          `رابط تتبع طلبي من ZOMA (${order.orderNumber}): ${trackingUrl}`
                         )}`}
                         target="_blank"
                         rel="noreferrer"
@@ -274,7 +274,7 @@ const ConfirmationPage = () => {
               >
                 <a
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                    `أهلًا زيّ، أنا لسه عامل طلب رقم ${order.orderNumber} وعايز أستفسر عنه.`
+                    `أهلًا ZOMA، أنا لسه عاملة طلب رقم ${order.orderNumber} وعايزة أستفسر عنه.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"

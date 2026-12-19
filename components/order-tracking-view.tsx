@@ -269,7 +269,7 @@ const OrderTrackingView = ({
         >
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-              `أهلًا زيّ، عايز أستفسر عن طلبي رقم ${order.orderNumber}.`
+              `أهلًا ZOMA، عايزة أستفسر عن طلبي رقم ${order.orderNumber}.`
             )}`}
             target="_blank"
             rel="noreferrer"

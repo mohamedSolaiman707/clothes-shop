@@ -77,7 +77,7 @@ const TrackForm = () => {
                 dir="ltr"
                 value={orderNumber}
                 onChange={(event) => setOrderNumber(event.target.value)}
-                placeholder="ZAYY-XXXXXX"
+                placeholder="ZOMA-XXXXXX"
                 autoComplete="off"
                 className="h-12 border-2 border-ink text-left font-bold shadow-hard"
               />

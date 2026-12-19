@@ -30,6 +30,7 @@ import useCart from "@/hooks/use-cart";
 import useFitProfile from "@/hooks/use-fit-profile";
 import {
   heroAlreadyInCart,
+  lookAgeGenderCompatible,
   initialLookIncluded,
   lookIncludedAfterHeroSizeChosen,
   lookTotal,
@@ -126,8 +127,12 @@ const CompleteLook = ({
   const source = completeLook?.source ?? (completeLook?.isFallback ? "similar" : "manual");
   const suggested = useMemo(
     () =>
-      (completeLook?.products ?? []).slice(0, source === "manual" ? 4 : 3),
-    [completeLook, source]
+      // Defense in depth: age/gender-incompatible pieces never show,
+      // even if a stale manual pick slipped through.
+      (completeLook?.products ?? [])
+        .filter((product) => lookAgeGenderCompatible(hero, product))
+        .slice(0, source === "manual" ? 4 : 3),
+    [completeLook, source, hero]
   );
   const items = useMemo(() => [hero, ...suggested], [hero, suggested]);
 
@@ -261,7 +266,7 @@ const CompleteLook = ({
     if (added > 0) {
       toast.success(
         skippedHero
-          ? "اتضاف باقي اللوك — القطعة الأساسية موجودة في سلتك أصلًا."
+          ? "اتضاف باقي الطقم — القطعة الأساسية موجودة في سلتك أصلًا."
           : added === 1
             ? "تمت الإضافة إلى السلة."
             : "اتضاف اللوك كله إلى السلة."
@@ -292,10 +297,8 @@ const CompleteLook = ({
         </h2>
         <p className="mt-2 text-sm font-bold text-neutral-600">
           {heroSizeChosen
-            ? "القطع المعلّم عليها هي اللي هتتضاف — إلغاء أي قطعة غير مطلوبة متاح"
-            : copy.isKids
-              ? "اختاري مقاس القطعة الأساسية الأول، وبعدها هنعلّم على الطقم كله — وتقدري تلغي أي قطعة"
-              : "اختار مقاس القطعة الأساسية الأول، وبعدها هنعلّم على اللوك كله — وتقدر تلغي أي قطعة"}
+            ? "اختاري القطع اللي عايزاها في الطقم — القطع المعلّم عليها بس هي اللي هتتضاف للسلة"
+            : "اختاري مقاس القطعة الأساسية الأول، وبعدها اختاري القطع اللي عايزاها في الطقم"}
         </p>
       </div>
 

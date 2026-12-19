@@ -195,6 +195,24 @@ export type FreeShippingProgress = {
  * goods total — the same figure the server judges the threshold on.
  * Returns null when no threshold is configured (nothing to show).
  */
+/**
+ * The one free-shipping claim rule: a claim may show ONLY when a
+ * positive threshold is configured, and "free" is true exactly when
+ * the (after-discount) subtotal reaches it — never before.
+ */
+export function freeShippingClaim(
+  threshold: number,
+  subtotal: number
+): { threshold: number; isFree: boolean; remaining: number } | null {
+  if (!Number.isFinite(threshold) || threshold <= 0) return null;
+  const total = Number.isFinite(subtotal) ? Math.max(0, subtotal) : 0;
+  return {
+    threshold,
+    isFree: total >= threshold,
+    remaining: Math.max(0, threshold - total),
+  };
+}
+
 export function freeShippingProgress(
   threshold: number,
   subtotal: number

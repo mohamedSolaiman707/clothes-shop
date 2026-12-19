@@ -30,6 +30,22 @@ const CartPage = () => {
             سلة التسوق
             <span className="mt-2 block h-1.5 w-16 bg-brand" />
           </h1>
+          {cart.sanitizedNotice ? (
+            <div
+              role="status"
+              className="mt-4 flex items-start justify-between gap-3 rounded-3xl border-2 border-dashed border-brand bg-[#E3F2E9] px-4 py-3 font-bold leading-relaxed"
+            >
+              <p>{cart.sanitizedNotice}</p>
+              <button
+                type="button"
+                onClick={cart.clearSanitizedNotice}
+                aria-label="إغلاق التنبيه"
+                className="shrink-0 font-black text-brand-dark"
+              >
+                ✕
+              </button>
+            </div>
+          ) : null}
           {cart.items.length === 0 && (
             <div className="flex flex-col items-center justify-center py-40">
               <ShoppingCartIcon style={{ fontSize: "10rem" }} />

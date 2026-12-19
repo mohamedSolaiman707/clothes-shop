@@ -43,3 +43,22 @@ export function formatProductCount(count: number): string {
   if (count <= 10) return `${count} منتجات`;
   return `${count} منتج`;
 }
+
+/**
+ * Price-filter slider bounds from card prices: min floors, max CEILS
+ * so the slider max always includes the most expensive product's
+ * displayed price (551.65 → card 552 → slider max 552, never 551).
+ * Null when there is nothing priced to filter.
+ */
+export function priceFilterBounds(
+  prices: number[]
+): { min: number; max: number } | null {
+  const valid = (prices ?? []).filter(
+    (price) => Number.isFinite(price) && price > 0
+  );
+  if (valid.length === 0) return null;
+  return {
+    min: Math.floor(Math.min(...valid)),
+    max: roundPriceDisplay(Math.max(...valid)),
+  };
+}

@@ -14,7 +14,12 @@ import {
   getCategoryProductsServer,
 } from "@/lib/server-data";
 import { Product } from "@/types";
-import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
+import {
+  isAdultCategoryName,
+  isKidsLikeTheme,
+  themeCopy,
+} from "@/lib/kids-theme";
+import { redirect } from "next/navigation";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import FacetChips from "../_components/facet-chips";
 import { type Metadata } from "next";
@@ -37,7 +42,7 @@ export async function generateMetadata({
   const label = categoryLabel(record?.category ?? categoryName);
   return buildMetadata({
     title: label,
-    description: `تسوّق ${label} من زيّ — أحدث قطع الستريت وير بمقاسات وأسعار واضحة، شحن داخل مصر ودفع عند الاستلام.`,
+    description: `تسوّقي ${label} من ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، والأسعار واضحة على كل قطعة.`,
     path: categoryCanonicalPath(record?.category ?? categoryName),
     image: record?.imageURL ?? products[0]?.imageURLs?.[0] ?? null,
   });
@@ -49,6 +54,10 @@ const SearchPage = async (props: {
 }) => {
   const params = await props.params;
   const searchParams = await props.searchParams;
+  // ZOMA-only: adult categories never render, even by direct URL.
+  if (isAdultCategoryName(decodeURIComponent(params.category))) {
+    redirect("/shop");
+  }
   const [data, storeTheme] = await Promise.all([
     getCategoryProductsServer(params.category),
     getStoreThemeServer(),

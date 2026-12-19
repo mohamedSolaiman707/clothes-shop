@@ -80,8 +80,8 @@ export const AllProductsTile = ({ kidsMode = false }: { kidsMode?: boolean }) =>
   >
     <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-2 overflow-hidden px-3 text-center sm:gap-3">
       {kidsMode ? (
-        <span className="text-paper font-black text-2xl leading-tight">
-          حضن الأم
+        <span dir="ltr" className="text-paper font-black text-2xl leading-tight">
+          ZOMA
         </span>
       ) : (
       <Image

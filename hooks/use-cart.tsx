@@ -7,6 +7,7 @@ import useTasteProfile from "@/hooks/use-taste-profile";
 import {
   CART_STORAGE_VERSION,
   migrateCartState,
+  sanitizeCartLine,
 } from "@/lib/cart-storage";
 
 export interface CartItem extends Product {
@@ -20,6 +21,9 @@ interface CartStore {
   // cart so it survives navigation and is carried into /checkout.
   governorate: string;
   setGovernorate: (governorate: string) => void;
+  /** Arabic notice when persisted-cart sanitize dropped lines. */
+  sanitizedNotice: string | null;
+  clearSanitizedNotice: () => void;
   // Design phase: optional quantity (defaults to 1 = the original
   // behavior for every existing caller, e.g. the cart page +/- buttons).
   // Checkout COD phase: showToast=false for in-cart quantity changes —
@@ -39,12 +43,20 @@ const useCart = create(
     (set, get) => ({
       items: [],
       governorate: "",
+      sanitizedNotice: null,
+      clearSanitizedNotice: () => set({ sanitizedNotice: null }),
       setGovernorate: (governorate: string) => set({ governorate }),
       addItem: (
         data: Product,
         quantity: number = 1,
         options?: { showToast?: boolean }
       ) => {
+        // ZOMA-ready guard: a missing/adult/imageless product can
+        // never enter the cart (it would only be dropped on reload).
+        if (!data || !sanitizeCartLine({ ...data, quantity: 1 })) {
+          toast.error("المنتج ده مش متاح في متجر ZOMA دلوقتي.");
+          return;
+        }
         const currentItems = get().items;
         const wanted = Math.max(1, Math.floor(quantity) || 1);
 

@@ -123,7 +123,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
     "القياسات",
     "measurements",
   ],
-  // Kids theme «حضن الأم» optional age columns (months).
+  // Kids theme optional age columns (months).
   ageMinMonths: ["العمر من (شهر)", "العمر من", "age_min_months", "age_min"],
   ageMaxMonths: ["العمر إلى (شهر)", "العمر إلى", "العمر لحد", "age_max_months", "age_max"],
   // Kids-fixes optional gender column (بناتي/ولادي/للجميع).

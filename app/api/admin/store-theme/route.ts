@@ -13,10 +13,10 @@ import {
   getStoreThemeServer,
 } from "@/lib/store-settings-server";
 
-// Kids theme «حضن الأم»: admin identity switch + gift wrap fee.
-// GET reports both settings; PUT saves either/both (admin only).
-// Default theme is "street" — the live storefront only changes when
-// the admin deliberately picks «أطفال حضن الأم» here.
+// Store identity + gift wrap fee. GET reports both settings; PUT
+// saves either/both (admin only). ZOMA is the default/only
+// storefront identity; "kids" is an advanced fallback and a legacy
+// "street" value maps to "zoma" (never stored back as street).
 export async function GET() {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -39,13 +39,9 @@ export async function PUT(req: Request) {
 
   const writes: Array<Promise<unknown>> = [];
   if (body.theme !== undefined) {
-    if (
-      body.theme !== "street" &&
-      body.theme !== "kids" &&
-      body.theme !== "zoma"
-    ) {
+    if (body.theme !== "kids" && body.theme !== "zoma") {
       return NextResponse.json(
-        { error: "الهوية لازم تكون شبابي أو أطفال أو ZOMA" },
+        { error: "الهوية لازم تكون ZOMA أو أطفال (خيار متقدم)" },
         { status: 400 }
       );
     }

@@ -38,11 +38,18 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
           <Image
             fill
             src={image}
-            alt={data.title}
+            alt={data.title || "منتج ZOMA"}
             sizes="(max-width: 640px) 96px, 192px"
             className="object-cover object-center"
           />
-        ) : null}
+        ) : (
+          <div
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center bg-[#E3F2E9] px-2 text-center text-xs font-extrabold text-neutral-400"
+          >
+            صورة المنتج قريبًا
+          </div>
+        )}
       </div>
       <div className="ms-4 flex min-w-0 flex-1 flex-col justify-between sm:ms-6">
         {/* Quick-fixes phase: the remove button used to be absolutely
@@ -51,10 +58,14 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             overlap at any width. */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-lg font-extrabold break-words">{data.title}</p>
+            <p className="text-lg font-extrabold break-words">
+              {data.title || "منتج ZOMA"}
+            </p>
             <p className="mt-1 text-sm text-gray-500">
-              {data.category[0].toUpperCase() + data.category.slice(1)} /{" "}
-              {data.size}
+              {data.category
+                ? data.category[0].toUpperCase() + data.category.slice(1)
+                : "ZOMA"}{" "}
+              / {data.size || "—"}
               {data.color && data.color !== "Default"
                 ? ` / ${data.color}`
                 : ""}
@@ -72,7 +83,9 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
           <div className="flex flex-col mt-2 gap-y-3 max-md:flex-row max-md:justify-between max-md:items-center">
             <p className="text-lg font-extrabold">
               {formatPrice(
-                data.totalPrice ?? data.finalPrice ?? Number(data?.price)
+                Number.isFinite(Number(data.totalPrice))
+                  ? Number(data.totalPrice)
+                  : Number(data.finalPrice ?? data.price ?? 0)
               )}
             </p>
             <div className="flex max-md:justify-end w-full">
@@ -80,7 +93,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
                 <button type="button" onClick={onRemove} aria-label="تقليل الكمية">
                   <RemoveIcon />
                 </button>
-                <p>{data.quantity}</p>
+                <p>{Math.max(1, Math.floor(Number(data.quantity)) || 1)}</p>
                 <button type="button" onClick={onAdd} aria-label="زيادة الكمية">
                   <AddIcon />
                 </button>

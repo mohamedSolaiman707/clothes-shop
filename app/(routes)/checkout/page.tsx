@@ -8,7 +8,10 @@ import toast from "react-hot-toast";
 import { useUser } from "@clerk/nextjs";
 import { Banknote, CreditCard, ShoppingBag } from "lucide-react";
 
+import Image from "next/image";
+
 import Footer from "@/components/footer";
+import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
 import { Button } from "@/components/ui/button";
 import useCart from "@/hooks/use-cart";
 import useDeliveryDetails from "@/hooks/use-delivery-details";
@@ -68,6 +71,10 @@ const CheckoutPage = () => {
   const governorate = useCart((state) => state.governorate);
   const setGovernorate = useCart((state) => state.setGovernorate);
   const removeAllCart = useCart((state) => state.removeAllCart);
+  const sanitizedNotice = useCart((state) => state.sanitizedNotice);
+  const clearSanitizedNotice = useCart(
+    (state) => state.clearSanitizedNotice
+  );
 
   const [isMounted, setIsMounted] = useState(false);
   const [rates, setRates] = useState<ShippingRateItem[]>([]);
@@ -410,6 +417,22 @@ const CheckoutPage = () => {
             ? "جرّبي تجربة الشراء كاملة في نسخة العرض — تأكيد الطلب متوقف هنا."
             : "املأ بياناتك وهنتصل بيك لتأكيد الطلب — الدفع عند الاستلام، ومن غير ما تحتاج تعمل حساب."}
         </p>
+        {sanitizedNotice ? (
+          <div
+            role="status"
+            className="mt-4 flex items-start justify-between gap-3 rounded-3xl border-2 border-dashed border-brand bg-[#FFF3D6] px-4 py-3 font-bold leading-relaxed"
+          >
+            <p>{sanitizedNotice}</p>
+            <button
+              type="button"
+              onClick={clearSanitizedNotice}
+              aria-label="إغلاق التنبيه"
+              className="shrink-0 font-black text-brand-dark"
+            >
+              ✕
+            </button>
+          </div>
+        ) : null}
         {isZomaDemo && (
           <div className="mt-4 rounded-3xl border-2 border-dashed border-brand bg-[#E3F2E9] px-4 py-3 font-bold leading-relaxed">
             <p>{ZOMA_DEMO_BANNER}</p>
@@ -627,22 +650,52 @@ const CheckoutPage = () => {
                     key={`${item.id}-${item.color ?? ""}-${item.size ?? ""}-${index}`}
                     className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3"
                   >
-                    <div>
-                      <p className="font-extrabold">{item.title}</p>
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden border-2 border-ink bg-[#E3F2E9]">
+                      {resolveImageUrl(
+                        imageUrlForColor(item, item.color)
+                      ) ? (
+                        <Image
+                          fill
+                          src={
+                            resolveImageUrl(
+                              imageUrlForColor(item, item.color)
+                            ) as string
+                          }
+                          alt={item.title || "منتج ZOMA"}
+                          sizes="64px"
+                          className="object-cover object-center"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden
+                          className="absolute inset-0 flex items-center justify-center px-1 text-center text-[10px] font-extrabold text-neutral-400"
+                        >
+                          صورة المنتج قريبًا
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-extrabold">
+                        {item.title || "منتج ZOMA"}
+                      </p>
                       <p className="mt-1 text-sm font-semibold text-neutral-500">
                         {[
                           item.color && item.color !== "Default"
                             ? item.color
                             : null,
                           item.size ? `مقاس ${item.size}` : null,
-                          `الكمية ${item.quantity}`,
+                          `الكمية ${Math.max(1, Math.floor(Number(item.quantity)) || 1)}`,
                         ]
                           .filter(Boolean)
                           .join(" / ")}
                       </p>
                     </div>
                     <p className="shrink-0 font-extrabold">
-                      {formatPrice(item.totalPrice ?? 0)}
+                      {formatPrice(
+                        Number.isFinite(Number(item.totalPrice))
+                          ? Number(item.totalPrice)
+                          : 0
+                      )}
                     </p>
                   </li>
                 ))}

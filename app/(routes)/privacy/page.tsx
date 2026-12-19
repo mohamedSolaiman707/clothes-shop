@@ -4,7 +4,6 @@ import Container from "@/components/ui/container";
 import Footer from "@/components/footer";
 import { buildMetadata } from "@/lib/seo";
 import {
-  CONTACT_EMAIL,
   CONTACT_PHONE_DISPLAY,
   STORE_NAME,
   WHATSAPP_NUMBER,
@@ -13,7 +12,7 @@ import {
 export const metadata = buildMetadata({
   title: "سياسة الخصوصية",
   description:
-    "سياسة الخصوصية في زيّ — البيانات اللي بنجمعها وليه، موافقة واتساب، بيانات المقاس، ومدة الاحتفاظ وحقوقك.",
+    "سياسة الخصوصية في ZOMA — البيانات اللي بنجمعها وليه، موافقة واتساب، بيانات مقاس طفلك، ومدة الاحتفاظ وحقوقك.",
   path: "/privacy",
 });
 
@@ -103,14 +102,6 @@ const PrivacyPage = () => {
             >
               {CONTACT_PHONE_DISPLAY}
             </a>{" "}
-            أو بالبريد على{" "}
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              dir="ltr"
-              className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
-            >
-              {CONTACT_EMAIL}
-            </a>
             . وشوف كمان{" "}
             <Link
               href="/terms"

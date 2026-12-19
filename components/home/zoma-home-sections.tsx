@@ -24,8 +24,8 @@ import {
 } from "@/lib/zoma-preset";
 
 // ZOMA brand-demo homepage sections. Rendered ONLY when
-// store_theme=zoma; the generic kids («حضن الأم») and street homepages
-// are untouched. Facts (branch, phone, hours, age range) come from the
+// store_theme=zoma (the default/only storefront); the generic
+// kids fallback homepage is separate. Facts (branch, phone, hours, age range) come from the
 // brand's public Facebook page; the demo banner above the header keeps
 // the concept honest.
 

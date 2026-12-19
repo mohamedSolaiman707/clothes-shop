@@ -5,6 +5,7 @@
 // gallery, the lightbox and the complete-the-look cards.
 
 import type { Product, ProductVariant } from "@/types";
+import { isValidStoredImagePath } from "@/lib/images";
 
 // ---------------------------------------------------------------------
 // Gallery slides: images plus the optional product video
@@ -25,16 +26,20 @@ export function buildGallerySlides(
   images: string[],
   videoUrl?: string | null
 ): GallerySlide[] {
-  const slides: GallerySlide[] = images.map((url) => ({
+  // ZOMA-ready: undefined/blank/"undefined"-segment entries never
+  // become slides — the main stage falls back to the first VALID
+  // thumbnail instead of rendering blank.
+  const validImages = (images ?? []).filter(isValidStoredImagePath);
+  const slides: GallerySlide[] = validImages.map((url) => ({
     kind: "image",
     url,
   }));
   const video = videoUrl?.trim();
-  if (!video) return slides;
+  if (!video || !isValidStoredImagePath(video)) return slides;
   const videoSlide: GallerySlide = {
     kind: "video",
     url: video,
-    poster: images[0] ?? null,
+    poster: validImages[0] ?? null,
   };
   if (slides.length === 0) return [videoSlide];
   return [slides[0], videoSlide, ...slides.slice(1)];

@@ -6,8 +6,8 @@ import { getAdminUser } from "@/lib/admin";
 // SEO phase: the admin is never indexed (also disallowed in
 // robots.ts). Title uses the root template.
 export const metadata = {
-  title: "لوحة التحكم",
-  description: "لوحة تحكم إدارة المتجر",
+  title: "لوحة تحكم ZOMA",
+  description: "لوحة تحكم إدارة متجر ZOMA",
   robots: { index: false, follow: false },
 };
 

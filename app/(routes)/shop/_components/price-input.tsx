@@ -4,7 +4,7 @@ import { Product } from "@/types";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Skeleton from "@/components/ui/skeleton";
-import { formatPrice, roundPriceDisplay } from "@/lib/format";
+import { formatPrice, priceFilterBounds } from "@/lib/format";
 import { priceDisplay } from "@/lib/variants";
 
 type PriceInputProps = {
@@ -40,17 +40,10 @@ const PriceInputInner = ({ data }: PriceInputProps) => {
     const scoped = categoryName
       ? data.filter((product) => product.category === categoryName)
       : data;
-    const prices = scoped
-      .map((product) => priceDisplay(product).price)
-      .filter((price) => Number.isFinite(price) && price > 0);
-    if (prices.length === 0) return null;
-    // Kids-demo repair: whole-pound bounds matching card display
-    // (551.65 shows as 552 on the card — the slider max must too,
-    // not snap down to 551).
-    return {
-      min: Math.floor(Math.min(...prices)),
-      max: roundPriceDisplay(Math.max(...prices)),
-    };
+    const prices = scoped.map((product) => priceDisplay(product).price);
+    // Whole-pound bounds matching card display; max ceils so the
+    // most expensive product is always inside the slider range.
+    return priceFilterBounds(prices);
   }, [pathName, data]);
 
   const priceParam = searchParams.get("price");

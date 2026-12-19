@@ -5,6 +5,7 @@
 // (preserve variant IDs on product edit) and CSV formula escaping.
 // No DB, no env, no React here.
 
+
 /** StoreSetting key for the size-exchange window (days). */
 export const EXCHANGE_DAYS_KEY = "exchange_days";
 export const DEFAULT_EXCHANGE_DAYS = 14;
@@ -98,10 +99,20 @@ export function maxCatalogDiscountPercent(
     const price = Number(product.price);
     const finalPrice = Number(product.finalPrice);
     let percent = 0;
-    if (Number.isFinite(price) && price > 0 && Number.isFinite(finalPrice) && finalPrice > 0 && finalPrice < price) {
-      percent = ((price - finalPrice) / price) * 100;
+    // Same floored rule as lib/variants discountPercentFor (inlined
+    // so this module stays dependency-free for its test loader).
+    if (
+      Number.isFinite(price) &&
+      price > 0 &&
+      Number.isFinite(finalPrice) &&
+      finalPrice > 0 &&
+      finalPrice < price
+    ) {
+      percent = Math.floor(((price - finalPrice) / price) * 100);
     } else if (Number.isFinite(Number(product.discount))) {
-      percent = Number(product.discount);
+      // Stored percent only when no real price pair exists; floored
+      // the same way so a claim never rounds UP past reality.
+      percent = Math.floor(Number(product.discount));
     }
     if (percent > max && percent <= 100) max = percent;
   }

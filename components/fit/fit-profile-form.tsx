@@ -76,6 +76,8 @@ export interface FitProfileFormProps {
    *  profile page passes true so a parent can still save/edit a
    *  kids profile there. */
   showKidsTab?: boolean;
+  /** ZOMA storefront: «مقاس طفلي» only — no adult tabs/body-shape. */
+  kidsOnly?: boolean;
   /** Kids theme: open on this tab for a NEW profile (saved profile
    *  mode still wins). Kids products pass "kids". */
   defaultMode?: FitProfileMode;
@@ -93,6 +95,7 @@ export interface FitProfileFormProps {
 export default function FitProfileForm({
   initial,
   showKidsTab = false,
+  kidsOnly = false,
   defaultMode,
   onFormChange,
   sizeOptions = [],
@@ -101,16 +104,18 @@ export default function FitProfileForm({
   onSubmit,
 }: FitProfileFormProps) {
   const [mode, setMode] = useState<FitProfileMode>(
-    initial?.mode === "kids" && !showKidsTab
-      ? "height_weight"
-      : initial?.mode ??
-          (defaultMode === "kids" && !showKidsTab
-            ? "height_weight"
-            : defaultMode ?? "height_weight")
+    kidsOnly
+      ? "kids"
+      : initial?.mode === "kids" && !showKidsTab
+        ? "height_weight"
+        : initial?.mode ??
+            (defaultMode === "kids" && !showKidsTab
+              ? "height_weight"
+              : defaultMode ?? "height_weight")
   );
-  const visibleModes = MODES.filter(
-    (item) => item.key !== "kids" || showKidsTab
-  );
+  const visibleModes = kidsOnly
+    ? MODES.filter((item) => item.key === "kids")
+    : MODES.filter((item) => item.key !== "kids" || showKidsTab);
   const [heightCm, setHeightCm] = useState(
     initial?.heightCm ? String(initial.heightCm) : ""
   );
@@ -142,6 +147,9 @@ export default function FitProfileForm({
   const [kidHeightCm, setKidHeightCm] = useState(
     initial?.kidHeightCm ? String(initial.kidHeightCm) : ""
   );
+  const [kidWeightKg, setKidWeightKg] = useState(
+    initial?.kidWeightKg ? String(initial.kidWeightKg) : ""
+  );
   const [chestCircCm, setChestCircCm] = useState(
     initial?.chestCircCm ? String(initial.chestCircCm) : ""
   );
@@ -167,9 +175,11 @@ export default function FitProfileForm({
   useEffect(() => {
     if (!initial || dirtyRef.current) return;
     setMode(
-      initial.mode === "kids" && !showKidsTab
-        ? "height_weight"
-        : initial.mode
+      kidsOnly
+        ? "kids"
+        : initial.mode === "kids" && !showKidsTab
+          ? "height_weight"
+          : initial.mode
     );
     setHeightCm(initial.heightCm ? String(initial.heightCm) : "");
     setWeightKg(initial.weightKg ? String(initial.weightKg) : "");
@@ -188,6 +198,7 @@ export default function FitProfileForm({
       setKidAgeValue(String(initial.ageYears));
     }
     setKidHeightCm(initial.kidHeightCm ? String(initial.kidHeightCm) : "");
+    setKidWeightKg(initial.kidWeightKg ? String(initial.kidWeightKg) : "");
     setChestCircCm(initial.chestCircCm ? String(initial.chestCircCm) : "");
     setWaistCircCm(initial.waistCircCm ? String(initial.waistCircCm) : "");
     setMoreAccuracyOpen(Boolean(initial.chestCircCm || initial.waistCircCm));
@@ -220,6 +231,7 @@ export default function FitProfileForm({
           )
         : undefined;
       candidate.kidHeightCm = kidHeightCm ? Number(kidHeightCm) : undefined;
+      candidate.kidWeightKg = kidWeightKg ? Number(kidWeightKg) : undefined;
     }
     const checked = validateFitProfile(candidate);
     if (!checked.ok) {
@@ -248,7 +260,8 @@ export default function FitProfileForm({
         dirtyRef.current = true;
       }}
     >
-      {/* Path tabs */}
+      {/* Path tabs — hidden in ZOMA kids-only mode (one path). */}
+      {!kidsOnly && (
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="طريقة حساب المقاس">
         {visibleModes.map((item) => (
           <button
@@ -263,8 +276,9 @@ export default function FitProfileForm({
           </button>
         ))}
       </div>
+      )}
 
-      <div className="mt-4">
+      <div className={kidsOnly ? "" : "mt-4"}>
         {mode === "height_weight" ? (
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -482,6 +496,26 @@ export default function FitProfileForm({
                   من 40 لـ185 سم
                 </p>
                 {errorLine(errors.kidHeightCm)}
+              </div>
+              <div>
+                <label htmlFor="fitKidWeight" className="mb-1 block text-sm font-extrabold">
+                  وزن طفلك (كيلو) — اختياري
+                </label>
+                <input
+                  id="fitKidWeight"
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder="مثال: 9"
+                  className={`${inputClass(errors.kidWeightKg)} text-left`}
+                  value={kidWeightKg}
+                  onChange={(e) =>
+                    setKidWeightKg(e.target.value.replace(/[^\d.]/g, ""))
+                  }
+                />
+                <p className="mt-1 text-xs font-semibold text-neutral-500">
+                  بيساعدنا نرشح مقاس يكفيه وهو بيكبر
+                </p>
+                {errorLine(errors.kidWeightKg)}
               </div>
             </div>
             {(() => {

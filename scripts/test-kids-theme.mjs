@@ -32,11 +32,11 @@ function check(name, cond) {
   else { failed++; console.error("FAIL:", name); }
 }
 
-// Theme parsing: street is the safe default.
+// Theme parsing: ZOMA is the default/only storefront.
 check("theme kids", k.parseStoreTheme("kids") === "kids");
-check("theme street", k.parseStoreTheme("street") === "street");
-check("theme garbage -> street", k.parseStoreTheme("x") === "street");
-check("theme missing -> street", k.parseStoreTheme(undefined) === "street");
+check("theme street maps to zoma", k.parseStoreTheme("street") === "zoma");
+check("theme garbage -> zoma", k.parseStoreTheme("x") === "zoma");
+check("theme missing -> zoma", k.parseStoreTheme(undefined) === "zoma");
 
 // Gift fee parsing/validation.
 check("gift fee 50", k.parseGiftWrapFee("50") === 50);

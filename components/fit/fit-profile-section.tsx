@@ -7,6 +7,8 @@ import { Pencil, Ruler, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import FitProfileForm from "./fit-profile-form";
+import { useStoreTheme } from "@/components/store-theme-context";
+import { isKidsLikeTheme } from "@/lib/kids-theme";
 import useFitProfile from "@/hooks/use-fit-profile";
 import {
   fitProfileSummary,
@@ -20,6 +22,7 @@ import {
 // is optional; deleting removes it entirely.
 
 export default function FitProfileSection() {
+  const kidsOnly = isKidsLikeTheme(useStoreTheme());
   const { isLoaded, isSignedIn, user } = useUser();
   const storedProfile = useFitProfile((state) => state.profile);
   const [mounted, setMounted] = useState(false);
@@ -98,7 +101,7 @@ export default function FitProfileSection() {
     >
       <h2 className="flex items-center gap-2 text-xl font-extrabold">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
-        بيانات مقاسي — «مساعد المقاس»
+        بيانات مقاس طفلي — «مقاس طفلي»
       </h2>
       <p className="mt-2 font-semibold text-neutral-600">
         {profile
@@ -142,6 +145,8 @@ export default function FitProfileSection() {
             initial={editing ? profile : null}
             submitLabel={busy ? "جاري الحفظ…" : "حفظ بيانات المقاس"}
             showKidsTab
+            kidsOnly={kidsOnly}
+            defaultMode={kidsOnly ? "kids" : undefined}
             onSubmit={(next) => void save(next)}
           />
           {editing ? (

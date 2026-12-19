@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   normalizeOrderNumberInput,
+  orderNumberCandidates,
   normalizePhoneForTracking,
   toTrackingPayload,
 } from "@/lib/tracking";
@@ -50,8 +51,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const order = await db.order.findUnique({
-      where: { orderNumber },
+    const candidates = orderNumberCandidates(body?.orderNumber);
+    const order = await db.order.findFirst({
+      where: { orderNumber: { in: candidates } },
       include: {
         orderItems: true,
         // Fit Engine: exchange-request statuses on the tracking view.

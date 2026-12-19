@@ -108,7 +108,7 @@ const cats = [
 ];
 check("kids hides zero-product categories", k.visibleCategoriesForTheme(cats, "kids").map((c) => c.category).join(",") === "حديثي ولادة,بناتي");
 check("zoma hides zero-product categories", k.visibleCategoriesForTheme(cats, "zoma").length === 2);
-check("street shows all categories", k.visibleCategoriesForTheme(cats, "street").length === 4);
+check("legacy street hides adult categories (ZOMA)", k.visibleCategoriesForTheme(cats, "street").length === 2);
 check("kids hides unknown-count categories", k.visibleCategoriesForTheme([{ category: "بكسرات" }], "kids").length === 0);
 const tile = src("components/category-tile.tsx");
 check("kids tile uses product image only", tile.includes("kidsMode ? category.productImageURL : category.imageURL"));
@@ -121,7 +121,7 @@ check("server-data counts visible products", src("lib/server-data.ts").includes(
 // --- (3) Wordmark/copyright follow theme ---
 check("kids storeName حضن الأم", k.themeCopy("kids").storeName === "حضن الأم");
 check("zoma storeName ZOMA", k.themeCopy("zoma").storeName === "ZOMA");
-check("street storeName زيّ", k.themeCopy("street").storeName === "زيّ");
+check("legacy street storeName ZOMA", k.themeCopy("street").storeName === "ZOMA");
 check("wordmark follows theme", src("components/wordmark.tsx").includes("themeCopy(theme).storeName"));
 check("navbar mobile follows theme", src("components/navbar.tsx").includes("themeCopy(storeTheme).storeName"));
 check("footer copyright follows theme", src("components/footer.tsx").includes("themeCopy(theme).storeName"));
@@ -129,7 +129,7 @@ check("drawer follows theme", src("components/mobile-drawer.tsx").includes("them
 
 // --- (4) Price slider bounds match card rounding ---
 check("551.65 displays 552", fmt.formatPrice(551.65) === "552 ج.م" && fmt.roundPriceDisplay(551.65) === 552);
-check("slider max ceils via roundPriceDisplay", src("app/(routes)/shop/_components/price-input.tsx").includes("max: roundPriceDisplay(Math.max(...prices))"));
+check("slider max ceils via priceFilterBounds", src("app/(routes)/shop/_components/price-input.tsx").includes("priceFilterBounds(prices)"));
 
 console.log(`kids-demo-repair: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

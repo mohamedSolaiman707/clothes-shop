@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
-import { STORE_DESCRIPTION, STORE_NAME, STORE_NAME_LATIN } from "@/lib/brand";
+import { STORE_DESCRIPTION } from "@/lib/brand";
 import { getSiteUrl } from "@/lib/seo";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
@@ -17,8 +17,8 @@ const cairo = Cairo({ subsets: ["arabic", "latin"] });
 // current origin today and the custom domain after launch — one
 // env change, no code edit. Page titles use the template; private
 // pages override robots with noindex (see lib/seo noIndexMetadata).
-// Kids-fixes: title/slogan follow the store identity — kids mode is
-// «حضن الأم | ملابس أطفال وبيبي», street keeps the ZAYY street title.
+// ZOMA-ready: ZOMA is the default/only identity («ZOMA | New
+// Baby..New Life»); only the explicit kids fallback differs.
 export async function generateMetadata(): Promise<Metadata> {
   const theme = await getStoreThemeServer();
   if (theme === "zoma") {
@@ -86,40 +86,32 @@ export async function generateMetadata(): Promise<Metadata> {
       icons: [{ url: "/logo.png", href: "/logo.png" }],
     };
   }
+  // ZOMA-only: any non-kids value (absent/legacy street) is ZOMA.
   return {
-  metadataBase: new URL(getSiteUrl()),
-  title: {
-    default: `${STORE_NAME} ${STORE_NAME_LATIN} — ستايل الشارع… لحد باب بيتك`,
-    template: `%s | ${STORE_NAME} ${STORE_NAME_LATIN}`,
-  },
-  description: STORE_DESCRIPTION,
-  applicationName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
-  openGraph: {
-    title: `${STORE_NAME} ${STORE_NAME_LATIN}`,
-    description: STORE_DESCRIPTION,
-    url: "/",
-    siteName: `${STORE_NAME} ${STORE_NAME_LATIN}`,
-    locale: "ar_EG",
-    type: "website",
-    images: [{ url: "/logo.png", alt: `${STORE_NAME} ${STORE_NAME_LATIN}` }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${STORE_NAME} ${STORE_NAME_LATIN}`,
-    description: STORE_DESCRIPTION,
-    images: ["/logo.png"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true },
-  },
-  icons: [
-    {
-      url: "/logo.png",
-      href: "/logo.png",
+    metadataBase: new URL(getSiteUrl()),
+    title: {
+      default: "ZOMA | New Baby..New Life",
+      template: "%s | ZOMA",
     },
-  ],
+    description: STORE_DESCRIPTION,
+    applicationName: "ZOMA",
+    openGraph: {
+      title: "ZOMA | New Baby..New Life",
+      description: STORE_DESCRIPTION,
+      url: "/",
+      siteName: "ZOMA",
+      locale: "ar_EG",
+      type: "website",
+      images: [{ url: "/logo.png", alt: "ZOMA" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "ZOMA | New Baby..New Life",
+      description: STORE_DESCRIPTION,
+      images: ["/logo.png"],
+    },
+    robots: { index: false, follow: false },
+    icons: [{ url: "/logo.png", href: "/logo.png" }],
   };
 }
 

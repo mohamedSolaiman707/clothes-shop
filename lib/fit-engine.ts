@@ -152,6 +152,8 @@ export interface FitProfile {
   ageYears?: number;
   ageMonths?: number;
   kidHeightCm?: number;
+  /** Optional child weight (kg) — ZOMA «مقاس طفلي» age/height/weight. */
+  kidWeightKg?: number;
   preference: FitPreference;
 }
 
@@ -233,6 +235,7 @@ export type FitProfileFieldErrors = Partial<
     | "ageYears"
     | "ageMonths"
     | "kidHeightCm"
+    | "kidWeightKg"
     | "chestCircCm"
     | "waistCircCm"
     | "preference",
@@ -334,6 +337,19 @@ export function validateFitProfile(input: unknown):
     if (kidHeightCm === undefined)
       fieldErrors.kidHeightCm = "طول الطفل بالسم مطلوب (من 40 لـ185).";
     else profile.kidHeightCm = kidHeightCm;
+    // Weight is optional (age+height already recommend); when given
+    // it must be a sane child weight and rides along in the summary.
+    if (
+      raw.kidWeightKg !== undefined &&
+      raw.kidWeightKg !== null &&
+      raw.kidWeightKg !== ""
+    ) {
+      const kidWeightKg = numInRange(raw.kidWeightKg, 2, 80);
+      if (kidWeightKg === undefined)
+        fieldErrors.kidWeightKg =
+          "وزن الطفل لازم يكون رقم من 2 لـ80 كيلو، أو يفضل فاضي.";
+      else profile.kidWeightKg = kidWeightKg;
+    }
   }
 
   // Optional real circumferences («دقة أعلى (اختياري)») — validated when
@@ -380,7 +396,9 @@ export function fitProfileSummary(profile: FitProfile): string {
         months < 24
           ? `${Math.round(months)} شهر`
           : `${Math.round((months / 12) * 10) / 10} سنة`;
-      return `الطفل عمره ${ageText} وطوله ${profile.kidHeightCm} سم ${pref}`;
+      return `الطفل عمره ${ageText} وطوله ${profile.kidHeightCm} سم${
+        profile.kidWeightKg ? ` ووزنه ${profile.kidWeightKg} كيلو` : ""
+      } ${pref}`;
     }
     default:
       return "";
@@ -1327,6 +1345,15 @@ function recommendForKids(
   const heightDelta = height - expectedKidHeightCm(age);
   const tallForAge = heightDelta >= 8;
   const shortForAge = heightDelta <= -8;
+  // Optional weight: a child well above the typical weight for the
+  // age band sizes up too (same one-band rule as tall-for-age).
+  const expectedWeightKg =
+    ageMonths < 12
+      ? 3.5 + ageMonths * 0.55
+      : 9.5 + (age - 1) * 2.2;
+  const heavyForAge =
+    profile.kidWeightKg !== undefined &&
+    profile.kidWeightKg > expectedWeightKg * 1.35;
   const ageText =
     ageMonths < 24
       ? `${ageMonths} شهر`
@@ -1406,8 +1433,10 @@ function recommendForKids(
         ageMonths < (sorted[0].minMonths ?? 0) ? 0 : sorted.length - 1;
     }
     let shift = 0;
-    if (tallForAge || profile.preference === "loose") shift = 1;
-    if (shortForAge && profile.preference !== "loose") shift = -1;
+    if (tallForAge || heavyForAge || profile.preference === "loose")
+      shift = 1;
+    if (shortForAge && !heavyForAge && profile.preference !== "loose")
+      shift = -1;
     const target = Math.min(sorted.length - 1, Math.max(0, index + shift));
     const pick = sorted[target];
     const clamped = target !== index + shift;
@@ -1419,6 +1448,8 @@ function recommendForKids(
       reason: `مقاس ${pick.label} — الطفل عمره ${ageText} وطوله ${height} سم${
         tallForAge
           ? "، وهو أطول من المعتاد لعمره فطلعنا مقاس"
+          : heavyForAge
+            ? "، ووزنه أكبر من المعتاد لعمره فطلعنا مقاس"
           : shortForAge && shift < 0
             ? "، وهو أقصر من المعتاد لعمره فنزلنا مقاس"
             : profile.preference === "loose" && shift > 0

@@ -40,6 +40,7 @@ import {
   KidsTrustStrip,
 } from "@/components/home/kids-home-sections";
 import {
+  isAdultCategoryProduct,
   productMatchesAgePreset,
   agePresetById,
   isKidsLikeTheme,
@@ -92,11 +93,15 @@ export async function generateMetadata() {
       title: { absolute: "حضن الأم | ملابس أطفال وبيبي" },
     };
   }
-  return buildMetadata({
-    title: STORE_TAGLINE,
-    description: STORE_DESCRIPTION,
-    path: "/",
-  });
+  // ZOMA-only: absent/legacy values resolve to ZOMA above.
+  return {
+    ...buildMetadata({
+      title: "ZOMA | New Baby..New Life",
+      description: STORE_DESCRIPTION,
+      path: "/",
+    }),
+    title: { absolute: "ZOMA | New Baby..New Life" },
+  };
 }
 
 const sectionClass = "mx-auto max-w-7xl px-4";
@@ -141,13 +146,18 @@ const HomePage = async () => {
     getStoreThemeServer(),
   ]);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
+  // ZOMA-only: adult-category products never surface on the homepage,
+  // even while their DB rows remain.
+  const visibleProducts = products.filter(
+    (product) => !isAdultCategoryProduct(product)
+  );
   // Kids-demo repair: kids/ZOMA hide zero-product (adult) categories.
   const category = visibleCategoriesForTheme(allCategories, storeTheme);
   const isZomaTheme = storeTheme === "zoma";
   const newbornPreset = agePresetById("newborn");
   const newbornProducts = newbornPreset
     ? partitionSoldOutLast(
-        products.filter((p) => productMatchesAgePreset(p, newbornPreset))
+        visibleProducts.filter((p) => productMatchesAgePreset(p, newbornPreset))
       ).slice(0, 8)
     : [];
   const slides: BillboardSlide[] = billboardRows.map((row) => ({
@@ -159,7 +169,7 @@ const HomePage = async () => {
   // «وصل حديثًا»: newest first, sold-out partitioned last in every
   // homepage rail (buyable pieces lead; sold-out never headlines).
   const newArrivals = partitionSoldOutLast(
-    [...products].sort(
+    [...visibleProducts].sort(
       (a, b) =>
         new Date(b.createdAt ?? 0).getTime() -
         new Date(a.createdAt ?? 0).getTime()
@@ -167,13 +177,13 @@ const HomePage = async () => {
   ).slice(0, 8);
 
   const featuredProducts = partitionSoldOutLast(
-    products.filter((product) => product.featured)
+    visibleProducts.filter((product) => product.featured)
   ).slice(0, 8);
 
   // «الأكثر مبيعًا»: ranked by real order-item quantities. With fewer
   // than 4 distinct sold products the section is honestly labelled
-  // «مختارات زيّ» and shows featured products instead — never faked.
-  const productById = new Map(products.map((p) => [p.id, p]));
+  // «مختارات ZOMA» and shows featured products instead — never faked.
+  const productById = new Map(visibleProducts.map((p) => [p.id, p]));
   const bestSellers = partitionSoldOutLast(
     bestSellerIds
       .map((id) => productById.get(id))
@@ -199,7 +209,7 @@ const HomePage = async () => {
   // APPROVED reviews only (lib/reviews.ts; eligibility minimum and
   // section cap are constants there). The section hides entirely
   // below TOP_RATED_SECTION_MIN_PRODUCTS eligible products — no empty
-  // or fabricated section, same honesty as «مختارات زيّ» — and shows
+  // or fabricated section, same honesty as «مختارات ZOMA» — and shows
   // at most TOP_RATED_SECTION_MAX_PRODUCTS (10) however large the
   // catalog grows; the rest live behind «شوف الكل».
   // Rating summaries ride along on the catalog read above (one grouped
@@ -230,7 +240,7 @@ const HomePage = async () => {
     billboardRows[1]?.imageURL ??
       billboardRows[0]?.imageURL ??
       featuredProducts[0]?.imageURLs?.[0] ??
-      products[0]?.imageURLs?.[0]
+      visibleProducts[0]?.imageURLs?.[0]
   );
 
   // Lookbook («من الشارع»): ONE photo per product — the strip used to
@@ -245,7 +255,7 @@ const HomePage = async () => {
     seenSrc.add(src);
     lookbookItems.push({ src, href, alt });
   };
-  for (const product of partitionSoldOutLast(products)) {
+  for (const product of partitionSoldOutLast(visibleProducts)) {
     if (seenProductIds.has(product.id)) continue;
     seenProductIds.add(product.id);
     pushLookbook(product.imageURLs?.[0], `/product/${product.id}`, product.title);
@@ -337,7 +347,7 @@ const HomePage = async () => {
 
       {/* Smart package 2: «على ذوقك» — renders only with real
           on-device taste signal; cold start leaves homepage as-is. */}
-      <ForYouSection products={products} excludeProductIds={Array.from(newArrivalIds)} />
+      <ForYouSection products={visibleProducts} excludeProductIds={Array.from(newArrivalIds)} />
 
       {newArrivals.length > 0 && (
         <section className={sectionPadClass}>
@@ -361,7 +371,7 @@ const HomePage = async () => {
         <section className={sectionPadClass}>
           <Reveal>
             <TitleHeader
-              title={hasRealBestSellers ? "الأكثر مبيعًا" : isZomaTheme ? "مختارات ZOMA" : isKidsTheme ? "مختارات حضن الأم" : "مختارات زيّ"}
+              title={hasRealBestSellers ? "الأكثر مبيعًا" : isZomaTheme ? "مختارات ZOMA" : "مختارات حضن الأم"}
               url={
                 hasRealBestSellers ? "/shop?sort=best-selling" : "/featured"
               }
@@ -395,7 +405,7 @@ const HomePage = async () => {
           <WhyZayy
             exchangeDays={exchangeDays}
             shippingCoverageLabel={shippingCoverage.label}
-            maxDiscountPercent={maxCatalogDiscountPercent(products)}
+            maxDiscountPercent={maxCatalogDiscountPercent(visibleProducts)}
           />
           <LookbookStrip items={lookbookItems} />
           <UpdatesCta />

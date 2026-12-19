@@ -37,6 +37,7 @@ import {
   getShippingCoverageServer,
 } from "@/lib/store-settings-server";
 import type { Product } from "@/types";
+import { isAdultCategoryProduct } from "@/lib/kids-theme";
 
 // SEO + speed phase: the product page is server-rendered from
 // Prisma directly instead of mounting an empty client shell that
@@ -58,7 +59,7 @@ export async function generateMetadata({
   // full display-extras chain (complete-look pool, fit, ratings).
   const product = await getProductCoreServer(productId).catch(() => null);
 
-  if (!product) {
+  if (!product || isAdultCategoryProduct(product)) {
     return {
       title: "المنتج غير موجود",
       robots: { index: false, follow: false },
@@ -165,6 +166,9 @@ const ProductPage = async ({
   const core = await getProductCoreServer(productId);
 
   if (!core) notFound();
+  // ZOMA-only: an adult-category product is gone from the storefront,
+  // even by direct link, while its DB row remains for admin/history.
+  if (isAdultCategoryProduct(core)) notFound();
 
   // Fast-nav phase: only what the first paint needs, all in ONE
   // parallel round — display extras (complete look / size guide /

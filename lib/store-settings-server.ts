@@ -72,9 +72,10 @@ import {
 } from "@/lib/kids-theme";
 
 /**
- * Kids theme «حضن الأم»: store identity (StoreSetting "store_theme",
- * default "street"). Any read failure = street, so the live ZAYY
- * storefront never flips identity by accident.
+ * Store identity (StoreSetting "store_theme"). ZOMA is the default
+ * and only storefront: an absent setting, a legacy "street" value,
+ * or any read failure all resolve to "zoma"; only an explicit
+ * "kids" (advanced fallback) changes it.
  */
 export const getStoreThemeServer = cache(
   async function getStoreThemeServer(): Promise<StoreTheme> {
@@ -84,7 +85,7 @@ export const getStoreThemeServer = cache(
       });
       return parseStoreTheme(setting?.value);
     } catch {
-      return "street";
+      return "zoma";
     }
   }
 );

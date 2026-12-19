@@ -7,7 +7,7 @@ import { getExchangeDaysServer } from "@/lib/store-settings-server";
 export const metadata = buildMetadata({
   title: "الاسترجاع والاستبدال",
   description:
-    "سياسة الاسترجاع والاستبدال في زيّ — شروط استبدال المقاس والاسترجاع ورد المبلغ.",
+    "سياسة الاسترجاع والاستبدال في ZOMA — شروط استبدال المقاس والاسترجاع ورد المبلغ.",
   path: "/returns",
 });
 

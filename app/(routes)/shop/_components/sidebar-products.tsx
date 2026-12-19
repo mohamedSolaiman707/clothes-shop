@@ -8,7 +8,11 @@ import SizeFilter from "./size-filter";
 import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
-import { isKidsLikeTheme, visibleCategoriesForTheme } from "@/lib/kids-theme";
+import {
+  isAdultCategoryProduct,
+  isKidsLikeTheme,
+  visibleCategoriesForTheme,
+} from "@/lib/kids-theme";
 
 // Sizes actually buyable somewhere in the catalog, in logical
 // wearing order (lib/sizes: letter, then numeric ascending).
@@ -37,6 +41,11 @@ const SidebarProducts = async () => {
     getStoreThemeServer(),
   ]);
 
+  // ZOMA-only: adult products feed neither size nor price filters.
+  const visibleData = (data ?? []).filter(
+    (product) => !isAdultCategoryProduct(product)
+  );
+
   return (
     <div className="w-1/5 max-sm:w-full p-5 flex flex-col gap-y-2 bg-white border-2 border-ink h-fit lg:sticky lg:top-24">
       <p className="font-extrabold text-xl mt-1">
@@ -44,8 +53,8 @@ const SidebarProducts = async () => {
         <span className="mt-1.5 block h-1 w-10 bg-brand" />
       </p>
       <SidebarItems category={visibleCategoriesForTheme(category, storeTheme)} />
-      <SizeFilter sizes={availableSizes(data)} kidsMode={isKidsLikeTheme(storeTheme)} />
-      <PriceInput data={data} />
+      <SizeFilter sizes={availableSizes(visibleData)} kidsMode={isKidsLikeTheme(storeTheme)} />
+      <PriceInput data={visibleData} />
     </div>
   );
 };
