@@ -6,8 +6,7 @@ import { STORE_NAME } from "@/lib/brand";
 import NavbarActions from "./navbar-actions";
 import NavbarAuth from "./navbar-auth";
 import NavbarSearch from "./navbar-search";
-import MobileSidebar from "@/app/(admin)/_components/mobile-sidebar";
-import MobileDrawer from "./mobile-drawer";
+import StorefrontDrawer from "./storefront-drawer";
 import { MobileSearchButton } from "./bottom-nav";
 import NavItem from "./nav-item";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
@@ -21,9 +20,7 @@ const NavBar = async () => {
     <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
       <Container>
         <div className="px-4 sm:px-6 lg:px-8 flex h-[60px] items-center md:h-[76px] justify-between">
-          <MobileSidebar contentClassName="bg-[#FFF8EE] text-[#23404D] p-0 pt-0 [&>button]:hidden">
-            <MobileDrawer />
-          </MobileSidebar>
+          <StorefrontDrawer />
           {/* Mobile brand: compact Z mark + wordmark (desktop uses the
               Wordmark + nav block below, unchanged). */}
           {storeTheme === "zoma" ? (

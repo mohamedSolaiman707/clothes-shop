@@ -24,11 +24,13 @@ for (const f of ["app/api/shipping/route.ts","app/api/admin/store-theme/route.ts
 
 const layout = read("app/layout.tsx");
 check("no static arSA in root layout", !layout.includes('from "@clerk/localizations"'));
-check("deferred clerk provider", layout.includes("DeferredClerkProvider"));
+// Perf phase 3: root mounts ClerkGate; the provider itself is
+// behind its dynamic import (guests never download Clerk).
+check("deferred clerk provider", layout.includes("<ClerkGate") && read("providers/clerk-gate.tsx").includes('import("./clerk-provider")'));
 check("cairo variable swap", layout.includes('display: "swap"'));
 const provider = read("providers/clerk-provider.tsx");
 check("localization lazy import", provider.includes('import("@clerk/localizations")'));
-check("auth routes load immediately", provider.includes("/sign-in") && provider.includes("__client_uat"));
+check("auth routes load immediately", read("lib/clerk-gate.ts").includes("/sign-in") && read("lib/clerk-gate.ts").includes("__client_uat"));
 check("clerk provider still mounted", provider.includes("<ClerkProvider"));
 
 const compress = read("lib/compress-image.ts");

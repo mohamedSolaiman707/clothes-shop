@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import Sidebar from "./Sidebar";
+// Perf phase 3: no static Sidebar import — both callers pass
+// their panel as children, so the admin sidebar code no longer
+// ships in the storefront shell.
 
 // Suspense-fix phase (Next 15): useSearchParams() must sit inside a
 // <Suspense> boundary or the production build fails while prerendering

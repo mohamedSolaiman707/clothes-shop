@@ -4,9 +4,8 @@ import "./globals.css";
 import { STORE_DESCRIPTION } from "@/lib/brand";
 import { getSiteUrl } from "@/lib/seo";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
-import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
 import { ToastProvider } from "@/providers/toast-provider";
-import { DeferredClerkProvider } from "@/providers/clerk-provider";
+import { ClerkGate } from "@/providers/clerk-gate";
 
 // Perf phase 1: Cairo is a variable font — one file per subset
 // covers every weight (400-900) the UI uses, which is lighter than
@@ -134,20 +133,20 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body className={cairo.className}>
-        {/* Next 15 + Clerk Core 3 phase: ClerkProvider now lives inside
-            <body> (Core 3 requirement) instead of wrapping it, and
-            afterSignOutUrl moved here from the individual UserButtons
-            (removed from UserButton props in @clerk/nextjs v7) — same
-            behavior: signing out lands on the homepage. Arabic
-            localization for Clerk's prebuilt sign-in/sign-up UI
-            (@clerk/localizations v4, the line that matches
-            @clerk/nextjs v7 / Core 3; Arabic ships as arSA). */}
-        <DeferredClerkProvider>
-          <ReactQueryProvider>
-            <ToastProvider />
-            {children}
-          </ReactQueryProvider>
-        </DeferredClerkProvider>
+        {/* Clerk Core 3: ClerkProvider lives inside <body> (see
+            providers/clerk-provider.tsx, reached through the
+            gate's dynamic import) with afterSignOutUrl="/" —
+            signing out lands on the homepage. Arabic localization
+            (@clerk/localizations v4, arSA) loads with it. */}
+        {/* Perf phase 3: ReactQueryProvider moved to the admin
+            layout — only admin tables use React Query, guests were
+            downloading it on every page. ClerkGate mounts Clerk
+            only for signed-in hints and auth/account/admin/
+            checkout routes; guests browse without Clerk JS. */}
+        <ClerkGate>
+          <ToastProvider />
+          {children}
+        </ClerkGate>
       </body>
     </html>
   );

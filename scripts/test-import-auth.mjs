@@ -76,8 +76,10 @@ ok("middleware covers api routes", mw.includes('"/(api|trpc)(.*)"'));
 const layout = read("app/layout.tsx");
 // Perf phase 1: provider lives in providers/clerk-provider.tsx
 // (lazy localization); default env naming still applies there.
+// Perf phase 3: root layout mounts ClerkGate, which dynamic-
+// imports that provider only when Clerk is needed.
 const clerkProvider = read("providers/clerk-provider.tsx");
-ok("ClerkProvider default env naming", layout.includes("<DeferredClerkProvider") && clerkProvider.includes("<ClerkProvider") && !clerkProvider.includes("publishableKey="));
+ok("ClerkProvider default env naming", layout.includes("<ClerkGate") && clerkProvider.includes("<ClerkProvider") && !clerkProvider.includes("publishableKey="));
 
 const page = read("app/(admin)/admin/products/import/page.tsx");
 ok("fresh token skipCache", page.includes("getToken({ skipCache: true })"));

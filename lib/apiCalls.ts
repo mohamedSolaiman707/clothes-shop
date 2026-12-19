@@ -1,5 +1,5 @@
 import { Category, Product } from "@/types";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 
 // SEO + speed phase: CLIENT-side catalog reads only, with relative
 // URLs (same origin — no NEXT_PUBLIC_API_URL round-trip to an

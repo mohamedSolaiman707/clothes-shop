@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import { toast } from "react-hot-toast";
+import { toast } from "@/lib/toast";
 import { persist, createJSONStorage } from "zustand/middleware";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 
 import {
   FAVORITES_STORAGE_VERSION,

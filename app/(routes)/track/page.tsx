@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 import { PackageSearch } from "lucide-react";
 
 import Footer from "@/components/footer";

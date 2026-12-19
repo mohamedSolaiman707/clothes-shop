@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
-import { useUser } from "@clerk/nextjs";
+import { http as axios } from "@/lib/http";
+import { useAuthState } from "@/providers/clerk-gate";
 import { Check, ChevronDown, Pencil, Ruler, Trash2 } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "@/lib/toast";
 
 import FitProfileForm from "./fit-profile-form";
 import useFitProfile from "@/hooks/use-fit-profile";
@@ -47,7 +47,7 @@ export default function FitFinderCard({
   isKids = false,
   onClearRecommendation,
 }: FitFinderCardProps) {
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn, userId } = useAuthState();
   // Kids-fixes: in kids theme «مقاس طفلي» is ALWAYS available and the
   // default tab — even when this product has no age data yet.
   const isKidsTheme = isKidsLikeTheme(useStoreTheme());
@@ -130,9 +130,9 @@ export default function FitFinderCard({
     setExpanded(false);
     if (!save) return;
     try {
-      if (isLoaded && isSignedIn && user?.id) {
+      if (isLoaded && isSignedIn && userId) {
         await axios.put("/api/fit-profile", next);
-        useFitProfile.getState().setAccountProfile(user.id, next);
+        useFitProfile.getState().setAccountProfile(userId, next);
       } else {
         useFitProfile.getState().setGuestProfile(next);
       }
@@ -150,9 +150,9 @@ export default function FitFinderCard({
     setSessionProfile(null);
     setEditing(false);
     try {
-      if (isLoaded && isSignedIn && user?.id) {
+      if (isLoaded && isSignedIn && userId) {
         await axios.delete("/api/fit-profile");
-        useFitProfile.getState().setAccountProfile(user.id, null);
+        useFitProfile.getState().setAccountProfile(userId, null);
       } else {
         useFitProfile.getState().setGuestProfile(null);
       }

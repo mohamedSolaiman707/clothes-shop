@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { http as axios } from "@/lib/http";
+import { toast } from "@/lib/toast";
 
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";

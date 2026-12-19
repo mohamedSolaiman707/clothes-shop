@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
-import { useUser } from "@clerk/nextjs";
+import { http as axios } from "@/lib/http";
+import { toast } from "@/lib/toast";
+import { useAuthState } from "@/providers/clerk-gate";
 
 import { Button } from "@/components/ui/button";
 import useDeliveryDetails from "@/hooks/use-delivery-details";
@@ -34,7 +34,7 @@ const emptyForm: DeliveryDetails = {
 };
 
 const ProfileForm = () => {
-  const { user } = useUser();
+  const { userId } = useAuthState();
   const [form, setForm] = useState<DeliveryDetails>(emptyForm);
   const [fieldErrors, setFieldErrors] = useState<DeliveryFieldErrors>({});
   const [loading, setLoading] = useState(true);
@@ -79,8 +79,8 @@ const ProfileForm = () => {
           const profile = normalizeDeliveryDetails(data.profile);
           setForm(profile);
           setHasSaved(true);
-          if (user?.id) {
-            useDeliveryDetails.getState().setAccountDetails(user.id, profile);
+          if (userId) {
+            useDeliveryDetails.getState().setAccountDetails(userId, profile);
           }
         }
       })
@@ -122,8 +122,8 @@ const ProfileForm = () => {
       const saved = normalizeDeliveryDetails(data?.profile ?? details);
       setForm(saved);
       setHasSaved(true);
-      if (user?.id) {
-        useDeliveryDetails.getState().setAccountDetails(user.id, saved);
+      if (userId) {
+        useDeliveryDetails.getState().setAccountDetails(userId, saved);
       }
       toast.success("اتحفظت بياناتك");
     } catch (error: any) {

@@ -6,9 +6,9 @@ export const dynamic = "force-dynamic";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import axios from "axios";
-import toast from "react-hot-toast";
-import { useUser } from "@clerk/nextjs";
+import { http as axios } from "@/lib/http";
+import { toast } from "@/lib/toast";
+import { useAuthState } from "@/providers/clerk-gate";
 import { Banknote, ChevronDown, Gift, ShoppingBag, TicketPercent } from "lucide-react";
 
 import Image from "next/image";
@@ -108,7 +108,7 @@ const CheckoutPage = () => {
   // guest localStorage) prefill the form. Fields the customer has
   // already touched in this session are never overwritten, even if
   // the account copy arrives after they started typing.
-  const { isSignedIn, user } = useUser();
+  const { isSignedIn, userId } = useAuthState();
   const savedDetails = useDeliveryDetails((state) => state.details);
   const touchedFieldsRef = useRef<Set<string>>(new Set());
   // One key per checkout attempt: kept across retries of this page so a
@@ -349,10 +349,10 @@ const CheckoutPage = () => {
         address: form.address,
       });
       if (isValidDeliveryDetails(submittedDetails)) {
-        if (isSignedIn && user?.id) {
+        if (isSignedIn && userId) {
           useDeliveryDetails
             .getState()
-            .setAccountDetails(user.id, submittedDetails);
+            .setAccountDetails(userId, submittedDetails);
           axios.put("/api/profile", submittedDetails).catch(() => {});
         } else {
           useDeliveryDetails.getState().setGuestDetails(submittedDetails);

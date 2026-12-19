@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 import { RefreshCcw } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "@/lib/toast";
 
 import {
   EXCHANGE_STATUS_BADGE_CLASSES,

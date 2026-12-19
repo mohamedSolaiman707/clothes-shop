@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { http as axios } from "@/lib/http";
+import { toast } from "@/lib/toast";
 import { BellRing } from "lucide-react";
 
 import { Button } from "@/components/ui/button";

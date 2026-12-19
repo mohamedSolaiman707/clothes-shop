@@ -6,7 +6,7 @@ import {
   EASY_IMPORT_TEMPLATE,
   EASY_IMPORT_TEMPLATE_FILENAME,
 } from "@/lib/easy-import-template";
-import { useAuth } from "@clerk/nextjs";
+import { useAuthState } from "@/providers/clerk-gate";
 import axios from "axios";
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -146,7 +146,7 @@ async function compressZipImages(
 }
 
 const ImportProductsPage = () => {
-  const { getToken } = useAuth();
+  const { getToken } = useAuthState();
 
   // Deep import-auth fix: refreshing the token was not enough — the
   // same-origin request still rode the __session cookie, which can lag

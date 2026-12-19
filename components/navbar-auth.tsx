@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { UserButton, useUser } from "@clerk/nextjs";
+import { ClerkUserButton } from "./clerk-islands";
+import { useAuthState } from "@/providers/clerk-gate";
 import { Button } from "./ui/button";
 
 // Perf phase 2: personal auth state is a client island. The server
@@ -9,8 +10,7 @@ import { Button } from "./ui/button";
 // shells can be ISR-cached and shared; Clerk resolves this small
 // area after paint with reserved space (no CLS).
 export default function NavbarAuth() {
-  const { isLoaded, isSignedIn, user } = useUser();
-  const isAdmin = user?.publicMetadata?.isAdmin === true;
+  const { isLoaded, isSignedIn, isAdmin } = useAuthState();
   if (!isLoaded) {
     return <div className="ms-2 flex min-h-11 items-center md:min-w-[11rem]" aria-hidden />;
   }
@@ -20,7 +20,7 @@ export default function NavbarAuth() {
         {isAdmin && <Link href="/admin" className="hidden text-sm font-bold transition hover:text-brand-dark md:block">لوحة التحكم</Link>}
         <Link href="/my-orders" className="hidden text-sm font-bold transition hover:text-brand-dark md:block">طلباتي</Link>
         <Link href="/profile" className="hidden text-sm font-bold transition hover:text-brand-dark md:block">بياناتي</Link>
-        <div className="max-md:hidden"><UserButton appearance={{ elements: { avatarBox: { height: 35, width: 35 } } }} /></div>
+        <div className="max-md:hidden"><ClerkUserButton avatarSize={35} /></div>
       </div>
     );
   }

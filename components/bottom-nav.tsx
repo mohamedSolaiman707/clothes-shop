@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAuthState } from "@/providers/clerk-gate";
 import { Heart, Home, Search, Shirt, ShoppingCart, User } from "lucide-react";
 import useCart from "@/hooks/use-cart";
 import useFavorites from "@/hooks/use-favorites";
@@ -42,7 +42,7 @@ type NavItem = {
 
 const BottomNav = () => {
   const pathname = usePathname() ?? "/";
-  const { isSignedIn } = useUser();
+  const { isSignedIn } = useAuthState();
   const cart = useCart();
   const favoritesCount = useFavorites((state) => state.ids.length);
   const [isMounted, setIsMounted] = useState(false);

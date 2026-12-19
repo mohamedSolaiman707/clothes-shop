@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 import { BadgeCheck, ThumbsUp } from "lucide-react";
 
 import Stars from "./stars";

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useUser } from "@clerk/nextjs";
-import axios from "axios";
+import { useAuthState } from "@/providers/clerk-gate";
+import { http as axios } from "@/lib/http";
 
 import useFavorites from "@/hooks/use-favorites";
 
@@ -38,7 +38,7 @@ async function fetchAccountIds(guestIds: string[]): Promise<string[]> {
 }
 
 const FavoritesSync = () => {
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn, userId } = useAuthState();
   const handledFor = useRef<string | null>(null);
 
   useEffect(() => {
@@ -46,15 +46,15 @@ const FavoritesSync = () => {
 
     const store = useFavorites.getState();
 
-    if (!isSignedIn || !user?.id) {
+    if (!isSignedIn || !userId) {
       handledFor.current = "guest";
       if (store.ownerId !== null) store.clearForSignOut();
       return;
     }
 
-    const userId = user.id;
-    if (handledFor.current === userId) return;
-    handledFor.current = userId;
+    const accountUserId = userId;
+    if (handledFor.current === accountUserId) return;
+    handledFor.current = accountUserId;
 
     const guestIds = store.ownerId === null ? store.ids : [];
 
@@ -62,15 +62,15 @@ const FavoritesSync = () => {
       .then((accountIds) => {
         // The session may have changed while the request was in
         // flight; only apply if this account is still the handler.
-        if (handledFor.current === userId) {
-          useFavorites.getState().setAccountList(userId, accountIds);
+        if (handledFor.current === accountUserId) {
+          useFavorites.getState().setAccountList(accountUserId, accountIds);
         }
       })
       .catch(() => {
         // Allow a retry on the next session change/reload.
-        if (handledFor.current === userId) handledFor.current = null;
+        if (handledFor.current === accountUserId) handledFor.current = null;
       });
-  }, [isLoaded, isSignedIn, user?.id]);
+  }, [isLoaded, isSignedIn, userId]);
 
   return null;
 };

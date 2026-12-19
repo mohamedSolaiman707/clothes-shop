@@ -2,6 +2,7 @@ import Navbar from "../_components/Navbar";
 import Sidebar from "../_components/Sidebar";
 import { redirect } from "next/navigation";
 import { getAdminUser } from "@/lib/admin";
+import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
 
 // SEO phase: the admin is never indexed (also disallowed in
 // robots.ts). Title uses the root template.
@@ -21,6 +22,7 @@ const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
+    <ReactQueryProvider>
     <div className="h-full">
       <Navbar />
       <main id="main-content" tabIndex={-1} className="pt-14 flex h-full gap-x-7 outline-none">
@@ -30,6 +32,7 @@ const AdminLayout = async ({ children }: { children: React.ReactNode }) => {
         {children}
       </main>
     </div>
+    </ReactQueryProvider>
   );
 };
 

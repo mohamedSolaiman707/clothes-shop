@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
-import { toast } from "react-hot-toast";
+import { toast } from "@/lib/toast";
 
 import ProductCard from "@/components/ui/product-card";
 import LookItemPicker, {

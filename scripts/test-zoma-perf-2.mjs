@@ -7,7 +7,7 @@ for(const p of ["app/(routes)/page.tsx","app/(routes)/shop/page.tsx","app/(route
 ok(!read("app/(routes)/layout.tsx").includes('export const dynamic = "force-dynamic"'),"layout not force-dynamic");
 for(const p of ["app/(routes)/cart/page.tsx","app/(routes)/checkout/page.tsx"]) ok(read(p).includes('export const dynamic = "force-dynamic"'),p+" dynamic");
 ok(!read("components/navbar.tsx").includes("currentUser"),"navbar no server user");
-ok(read("components/navbar-auth.tsx").includes("useUser"),"auth client island");
+ok(read("components/navbar-auth.tsx").includes("useAuthState"),"auth client island");
 const sd=read("lib/server-data.ts");
 ok(sd.includes("productListSelect")&&!sd.includes("productListInclude"),"narrow list select");
 ok(sd.includes('unstable_cache(getProductCoreServerUncached'),"product core cached");

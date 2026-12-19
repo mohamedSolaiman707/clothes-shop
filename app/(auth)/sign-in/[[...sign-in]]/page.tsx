@@ -1,38 +1,12 @@
-import { SignIn } from "@clerk/nextjs";
+import { ClerkSignIn } from "@/components/clerk-islands";
 
+// Perf phase 3: Clerk's SignIn is a lazy island (appearance lives
+// in components/clerk-islands.tsx); the ClerkGate mounts
+// ClerkProvider on this route before it renders.
 export default function Page() {
   return (
     <div className="flex justify-center p-4 min-h-[90vh] items-center">
-      <SignIn
-        appearance={{
-          variables: {
-            colorBackground: "#19191A",
-            colorInput: "#19191A",
-            colorNeutral: "white", // Clerk v6: renamed from colorAlphaShade
-            colorForeground: "white",
-            colorInputForeground: "white",
-          },
-          elements: {
-            logoImage: {},
-            socialButtonsProviderIcon__github: {
-              filter: "brightness(0) invert(1)",
-            },
-            rootBox: {
-              "@media (max-width: 640px)": {
-                width: "100%",
-                ".cl-internal-105jsc1": {
-                  width: "100%",
-                },
-              },
-            },
-            footer: {
-              "& + div": {
-                background: "rgb(49, 49, 51)",
-              },
-            },
-          },
-        }}
-      />
+      <ClerkSignIn />
     </div>
   );
 }

@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import axios from "axios";
-import toast from "react-hot-toast";
+import { http as axios } from "@/lib/http";
+import { toast } from "@/lib/toast";
 
 import ProductCard from "@/components/ui/product-card";
 import Footer from "@/components/footer";

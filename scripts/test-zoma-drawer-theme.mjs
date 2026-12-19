@@ -8,7 +8,8 @@ check("no black panel",!drawer.includes("bg-ink")&&!navbar.includes('contentClas
 check("no street orange tokens",!drawer.includes("text-brand")&&!drawer.includes("border-paper")&&!drawer.includes("text-paper"));
 check("cream mint gradient",drawer.includes("#FFF8EE")&&drawer.includes("#E7F6EE"));
 check("portal theme attr",drawer.includes("data-theme={storeTheme}"));
-check("sheet cream",navbar.includes('bg-[#FFF8EE]'));
+// Perf phase 3: sheet styling moved to the lazy drawer panel.
+check("sheet cream",read("components/storefront-drawer-panel.tsx").includes('bg-[#FFF8EE]'));
 check("logo full not clipped",drawer.includes('variant="full"')&&drawer.includes("max-w-[205px]")&&drawer.includes("overflow-visible"));
 check("close rounded",drawer.includes("rounded-full border-2 border-[#BFE3D2]")&&drawer.includes('aria-label="إغلاق القائمة"'));
 check("no drawer search",!drawer.includes("NavbarSearch"));

@@ -4,7 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { UserButton, useUser } from "@clerk/nextjs";
+import { ClerkUserButton } from "./clerk-islands";
+import { useAuthState } from "@/providers/clerk-gate";
 import { ChevronLeft, Flame, Heart, Home, PackageSearch, Sparkles, Star, Store, X } from "lucide-react";
 
 import { STORE_NAME } from "@/lib/brand";
@@ -82,7 +83,7 @@ const MobileDrawerInner = () => {
   const pathname = usePathname();
   const sortParam = useSearchParams().get("sort");
   const onClose = useMobileSidebar((state) => state.onClose);
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn, isAdmin } = useAuthState();
   const favoritesCount = useFavorites((state) => state.ids.length);
   const storeTheme = useStoreTheme();
 
@@ -103,8 +104,7 @@ const MobileDrawerInner = () => {
     };
   }, []);
 
-  // Display-only check, same as NavItem (real authorization is server-side).
-  const isAdmin = user && user.publicMetadata?.isAdmin === true;
+  // Display-only check via auth state (real authorization is server-side).
 
   const isRouteActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -252,13 +252,7 @@ const MobileDrawerInner = () => {
             // management + sign-out live in its menu).
             <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-[#BFE3D2] bg-white/85 p-3 shadow-[0_6px_18px_rgba(35,64,77,0.06)]">
               <div className="flex min-h-11 items-center gap-2">
-                <UserButton
-                  appearance={{
-                    elements: {
-                      avatarBox: { height: 30, width: 30 },
-                    },
-                  }}
-                />
+                <ClerkUserButton avatarSize={30} />
                 <span className="text-[15px] font-bold">حسابي</span>
               </div>
               <Link

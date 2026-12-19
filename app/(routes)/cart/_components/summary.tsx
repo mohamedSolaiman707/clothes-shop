@@ -3,7 +3,7 @@
 import useCart from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FreeShippingProgress from "@/components/free-shipping-progress";

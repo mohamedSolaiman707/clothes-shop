@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { UserProfile } from "@clerk/nextjs";
+import { ClerkUserProfile } from "@/components/clerk-islands";
 
 import FitCalibrationPanel from "./_components/fit-calibration-panel";
 import AiPanelToggle from "./_components/ai-panel-toggle";
@@ -68,7 +68,7 @@ const SettingsPage = () => {
       <section id="ai-panel" className="w-full scroll-mt-20">
         <AiPanelToggle />
       </section>
-      <UserProfile />
+      <ClerkUserProfile />
     </div>
   );
 };

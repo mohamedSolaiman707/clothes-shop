@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useUser } from "@clerk/nextjs";
-import axios from "axios";
+import { useAuthState } from "@/providers/clerk-gate";
+import { http as axios } from "@/lib/http";
 
 import useDeliveryDetails from "@/hooks/use-delivery-details";
 import useFitProfile from "@/hooks/use-fit-profile";
@@ -66,7 +66,7 @@ async function fetchOrMigrateFitProfile(
 }
 
 const ProfileSync = () => {
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn, userId } = useAuthState();
   const handledFor = useRef<string | null>(null);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ const ProfileSync = () => {
 
     const store = useDeliveryDetails.getState();
 
-    if (!isSignedIn || !user?.id) {
+    if (!isSignedIn || !userId) {
       handledFor.current = "guest";
       if (store.ownerId !== null) store.clearForSignOut();
       const fitStore = useFitProfile.getState();
@@ -82,9 +82,9 @@ const ProfileSync = () => {
       return;
     }
 
-    const userId = user.id;
-    if (handledFor.current === userId) return;
-    handledFor.current = userId;
+    const accountUserId = userId;
+    if (handledFor.current === accountUserId) return;
+    handledFor.current = accountUserId;
 
     const guestDetails = store.ownerId === null ? store.details : null;
 
@@ -95,10 +95,10 @@ const ProfileSync = () => {
         : null;
     fetchOrMigrateFitProfile(guestFitProfile)
       .then((accountFitProfile) => {
-        if (handledFor.current === userId) {
+        if (handledFor.current === accountUserId) {
           useFitProfile
             .getState()
-            .setAccountProfile(userId, accountFitProfile);
+            .setAccountProfile(accountUserId, accountFitProfile);
         }
       })
       .catch(() => {
@@ -109,17 +109,17 @@ const ProfileSync = () => {
       .then((accountDetails) => {
         // The session may have changed while the request was in
         // flight; only apply if this account is still the handler.
-        if (handledFor.current === userId) {
+        if (handledFor.current === accountUserId) {
           useDeliveryDetails
             .getState()
-            .setAccountDetails(userId, accountDetails);
+            .setAccountDetails(accountUserId, accountDetails);
         }
       })
       .catch(() => {
         // Allow a retry on the next session change/reload.
-        if (handledFor.current === userId) handledFor.current = null;
+        if (handledFor.current === accountUserId) handledFor.current = null;
       });
-  }, [isLoaded, isSignedIn, user?.id]);
+  }, [isLoaded, isSignedIn, userId]);
 
   return null;
 };

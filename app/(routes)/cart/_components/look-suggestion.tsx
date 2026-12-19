@@ -8,7 +8,7 @@
 // shopper can dismiss it for the session (no nagging).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
+import { http as axios } from "@/lib/http";
 import { Plus, X } from "lucide-react";
 
 import LookItemPicker, {

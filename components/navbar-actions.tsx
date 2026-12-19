@@ -2,12 +2,36 @@
 
 import { useRouter } from "next/navigation";
 
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import { Heart } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import useCart from "@/hooks/use-cart";
 import useFavorites from "@/hooks/use-favorites";
 import { useEffect, useState } from "react";
-import Badge from "@mui/material/Badge";
+
+// Perf phase 3: MUI Badge + icons pulled @mui/material + emotion
+// (~30KB gzip) into every guest page for two header icons. This
+// span badge + lucide icons render the same look (same colors,
+// hidden at zero, "9+" cap) with no library weight.
+const CountBadge = ({
+  count,
+  background,
+  children,
+}: {
+  count?: number;
+  background: string;
+  children: React.ReactNode;
+}) => (
+  <span className="relative inline-flex">
+    {children}
+    {count ? (
+      <span
+        className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black leading-none text-white"
+        style={{ background }}
+      >
+        {count > 9 ? "9+" : count}
+      </span>
+    ) : null}
+  </span>
+);
 
 const NavbarActions = () => {
   const [isMounted, setIsMounted] = useState(false);
@@ -45,36 +69,14 @@ const NavbarActions = () => {
         aria-label="المفضلة"
         className="flex h-11 w-11 items-center justify-center"
       >
-        <Badge
-          badgeContent={favoritesCount}
-          color="info"
-          max={9}
-          sx={{
-            "& .MuiBadge-anchorOriginTopRight": {
-              background: "#FF4D00",
-            },
-          }}
-        >
-          <Heart style={{ fontSize: "25px" }} strokeWidth={2.2} />
-        </Badge>
+        <CountBadge count={favoritesCount} background="#FF4D00"><Heart style={{ fontSize: "25px" }} strokeWidth={2.2} /></CountBadge>
       </button>
       <button
         onClick={() => router.push("/cart")}
         aria-label="السلة"
         className="flex h-11 w-11 items-center justify-center"
       >
-        <Badge
-          badgeContent={shopCount}
-          color="info"
-          max={9}
-          sx={{
-            "& .MuiBadge-anchorOriginTopRight": {
-              background: "#171717",
-            },
-          }}
-        >
-          <ShoppingCartIcon style={{ fontSize: "25px" }} />
-        </Badge>
+        <CountBadge count={shopCount} background="#171717"><ShoppingCart style={{ fontSize: "25px" }} className="h-[25px] w-[25px]" strokeWidth={2.2} /></CountBadge>
       </button>
     </div>
   );

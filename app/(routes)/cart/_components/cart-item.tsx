@@ -4,9 +4,7 @@ import useCart, { type CartItem } from "@/hooks/use-cart";
 import { type Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import { imageUrlForColor, resolveImageUrl } from "@/lib/images";
-import CloseIcon from "@mui/icons-material/Close";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
+import { Minus, Plus, X } from "lucide-react";
 
 interface CartItemProps {
   data: CartItem;
@@ -76,7 +74,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             aria-label="حذف من السلة"
             className="flex shrink-0 items-center justify-center rounded-full bg-white border shadow-md p-2 hover:scale-110 transition"
           >
-            <CloseIcon />
+            <X className="h-6 w-6" />
           </button>
         </div>
         <div>
@@ -91,11 +89,11 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
             <div className="flex max-md:justify-end w-full">
               <div className="rounded-full border border-[#BFE3D2] bg-[#F3FBF7] w-28 p-2 gap-2 flex justify-between items-center font-extrabold">
                 <button type="button" onClick={onRemove} aria-label="تقليل الكمية">
-                  <RemoveIcon />
+                  <Minus className="h-6 w-6" />
                 </button>
                 <p>{Math.max(1, Math.floor(Number(data.quantity)) || 1)}</p>
                 <button type="button" onClick={onAdd} aria-label="زيادة الكمية">
-                  <AddIcon />
+                  <Plus className="h-6 w-6" />
                 </button>
               </div>
             </div>

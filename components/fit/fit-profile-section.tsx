@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { useUser } from "@clerk/nextjs";
+import { http as axios } from "@/lib/http";
+import { useAuthState } from "@/providers/clerk-gate";
 import { Pencil, Ruler, Trash2 } from "lucide-react";
-import toast from "react-hot-toast";
+import { toast } from "@/lib/toast";
 
 import FitProfileForm from "./fit-profile-form";
 import { useStoreTheme } from "@/components/store-theme-context";
@@ -23,7 +23,7 @@ import {
 
 export default function FitProfileSection() {
   const kidsOnly = isKidsLikeTheme(useStoreTheme());
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoaded, isSignedIn, userId } = useAuthState();
   const storedProfile = useFitProfile((state) => state.profile);
   const [mounted, setMounted] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -33,7 +33,7 @@ export default function FitProfileSection() {
 
   // Signed-in: refresh the authoritative account copy on mount.
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !user?.id) return;
+    if (!isLoaded || !isSignedIn || !userId) return;
     let cancelled = false;
     axios
       .get("/api/fit-profile")
@@ -42,7 +42,7 @@ export default function FitProfileSection() {
         const account = isValidFitProfile(data?.profile)
           ? (data.profile as FitProfile)
           : null;
-        useFitProfile.getState().setAccountProfile(user.id, account);
+        useFitProfile.getState().setAccountProfile(userId, account);
       })
       .catch(() => {
         // Keep the local mirror; degraded, not broken.
@@ -50,7 +50,7 @@ export default function FitProfileSection() {
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn, user?.id]);
+  }, [isLoaded, isSignedIn, userId]);
 
   const profile =
     mounted && isValidFitProfile(storedProfile) ? storedProfile : null;
@@ -58,9 +58,9 @@ export default function FitProfileSection() {
   const save = async (next: FitProfile) => {
     setBusy(true);
     try {
-      if (isSignedIn && user?.id) {
+      if (isSignedIn && userId) {
         await axios.put("/api/fit-profile", next);
-        useFitProfile.getState().setAccountProfile(user.id, next);
+        useFitProfile.getState().setAccountProfile(userId, next);
       } else {
         useFitProfile.getState().setGuestProfile(next);
       }
@@ -79,9 +79,9 @@ export default function FitProfileSection() {
   const remove = async () => {
     setBusy(true);
     try {
-      if (isSignedIn && user?.id) {
+      if (isSignedIn && userId) {
         await axios.delete("/api/fit-profile");
-        useFitProfile.getState().setAccountProfile(user.id, null);
+        useFitProfile.getState().setAccountProfile(userId, null);
       } else {
         useFitProfile.getState().setGuestProfile(null);
       }
