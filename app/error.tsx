@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { ZomaWordmark } from "@/components/zoma-brand";
 
@@ -10,11 +11,18 @@ import { ZomaWordmark } from "@/components/zoma-brand";
 // lines should land here never; if anything else fails, recovery
 // actions always work.
 export default function ErrorPage({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error("[STOREFRONT_ERROR]", {
+      name: error?.name ?? "Error",
+      ...(error?.digest ? { digest: error.digest } : {}),
+    });
+  }, [error]);
   return (
     <main className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
       <div className="w-full rounded-[2rem] border border-[#BFE3D2] bg-[#FFF8EE] px-6 py-12 shadow-[0_18px_45px_rgba(39,65,86,0.08)]">

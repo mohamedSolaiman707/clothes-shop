@@ -36,8 +36,8 @@ const Summary = () => {
     const fetchShipping = async () => {
       try {
         const { data } = await axios.get("/api/shipping");
-        setRates(Array.isArray(data.rates) ? data.rates.filter((r: ShippingRateItem) => r && typeof r.governorate === "string" && Number.isFinite(Number(r.price))) : []);
-        setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
+        setRates(Array.isArray(data?.rates) ? data.rates.filter((r: ShippingRateItem) => r && typeof r.governorate === "string" && Number.isFinite(Number(r.price))) : []);
+        setFreeShippingThreshold(Number(data?.freeShippingThreshold) || 0);
       } catch (error) {
         console.error("Error getting shipping rates", error);
       }

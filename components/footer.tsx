@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import Wordmark from "./wordmark";
 import {
@@ -18,7 +20,7 @@ import {
   ZOMA_SLOGAN,
   ZOMA_WHATSAPP_NUMBER,
 } from "@/lib/zoma-preset";
-import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { useStoreTheme } from "@/components/store-theme-context";
 
 const shopLinks = [
   { label: "الرئيسية", href: "/" },
@@ -57,10 +59,13 @@ const columnTitle = (text: string) => (
 // Design phase: full ink-black footer with a big wordmark.
 // Quick-fixes phase: organized link columns + a real contact block
 // (brand.ts constants) instead of the empty black area.
-const Footer = async () => {
+const Footer = () => {
   // ZOMA-ready: slogan + giant wordmark follow the identity — ZOMA
   // by default, the generic kids fallback only when explicitly set.
-  const theme = await getStoreThemeServer();
+  // Client-safe: theme comes from routes-layout context. An async
+  // server Footer imported into client pages (cart/favorites/
+  // checkout) crashed those pages at the error boundary.
+  const theme = useStoreTheme();
   const isKids = isKidsLikeTheme(theme);
   const isZoma = theme === "zoma";
   const whatsappNumber = isZoma ? ZOMA_WHATSAPP_NUMBER : WHATSAPP_NUMBER;

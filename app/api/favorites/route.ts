@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { effectivePrice } from "@/lib/variants";
 import { isPriceDrop } from "@/lib/smart-recovery";
 import { isAdultCategoryName } from "@/lib/kids-theme";
+import { logSafeError } from "@/lib/resilient";
 
 // Wishlist phase: account favorites («المفضلة») for signed-in customers.
 // Guests keep favorites in browser localStorage (hooks/use-favorites.tsx)
@@ -72,12 +73,49 @@ function unauthorized() {
 /** Full account list, newest first, with fresh product details.
  *  Rows whose product was deleted are pruned instead of erroring
  *  (the schema cascades on delete; this also covers legacy orphans). */
+async function queryFavoriteRows(userId: string): Promise<FavoriteRow[]> {
+  try {
+    return await favorites.findMany({
+      where: { userId },
+      include: { product: { include: productInclude } },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (error) {
+    // Legacy Favorite docs may predate priceAtAdd/alertOptIn (alertOptIn
+    // is non-null in schema; missing field in Mongo can fail Prisma
+    // reads), or generated client may lag schema. Degrade to ids +
+    // product basics instead of 500/crashing signed-in favorites.
+    logSafeError("FAVORITES_LIST_FALLBACK", error);
+    const rows = await favorites.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        userId: true,
+        productId: true,
+        createdAt: true,
+        product: {
+          select: {
+            id: true, title: true, category: true, price: true,
+            finalPrice: true, archivedAt: true, imageURLs: true,
+            images: true, colors: true,
+            variants: { include: { size: { select: { name: true } } } },
+            productSizes: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return rows.map((row) => ({
+      ...row,
+      priceAtAdd: row.priceAtAdd ?? null,
+      alertSentPrice: row.alertSentPrice ?? null,
+      alertOptIn: row.alertOptIn ?? false,
+    }));
+  }
+}
+
 async function listFavorites(userId: string) {
-  const rows = await favorites.findMany({
-    where: { userId },
-    include: { product: { include: productInclude } },
-    orderBy: { createdAt: "desc" },
-  });
+  const rows = await queryFavoriteRows(userId);
 
   // Hardening: archived products hide from favorites (the row stays,
   // so restoring the product brings the favorite back).
@@ -106,9 +144,13 @@ async function listFavorites(userId: string) {
     .filter((row) => !row.product)
     .map((row) => row.productId);
   if (orphanIds.length > 0) {
-    await favorites.deleteMany({
-      where: { userId, productId: { in: orphanIds } },
-    });
+    try {
+      await favorites.deleteMany({
+        where: { userId, productId: { in: orphanIds } },
+      });
+    } catch (error) {
+      logSafeError("FAVORITES_ORPHAN_PRUNE", error);
+    }
   }
 
   // Smart-recovery phase: honest «نزل سعره» data for the favorites
@@ -157,7 +199,7 @@ export async function GET() {
   try {
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.error("[FAVORITES_GET]", error);
+    logSafeError("FAVORITES_GET", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنجيب المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -244,15 +286,25 @@ export async function POST(req: Request) {
         .filter((id) => existingIds.has(id))
         .map(async (productId) => {
           try {
-            await favorites.upsert({
-              where: { userId_productId: { userId, productId } },
-              create: {
-                userId,
-                productId,
-                priceAtAdd: priceById.get(productId) ?? null,
-              },
-              update: { productId },
-            });
+            try {
+              await favorites.upsert({
+                where: { userId_productId: { userId, productId } },
+                create: {
+                  userId,
+                  productId,
+                  priceAtAdd: priceById.get(productId) ?? null,
+                },
+                update: { productId },
+              });
+            } catch (error) {
+              if ((error as { code?: string })?.code === "P2002") throw error;
+              logSafeError("FAVORITES_UPSERT_FALLBACK", error);
+              await favorites.upsert({
+                where: { userId_productId: { userId, productId } },
+                create: { userId, productId },
+                update: { productId },
+              });
+            }
           } catch (error) {
             if ((error as { code?: string })?.code !== "P2002") throw error;
           }
@@ -261,7 +313,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.error("[FAVORITES_POST]", error);
+    logSafeError("FAVORITES_POST", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحفظ في المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -297,7 +349,7 @@ export async function DELETE(req: Request) {
     await favorites.deleteMany({ where: { userId, productId } });
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.error("[FAVORITES_DELETE]", error);
+    logSafeError("FAVORITES_DELETE", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنشيل من المفضلة. حاول مرة أخرى." },
       { status: 500 }
@@ -335,7 +387,7 @@ export async function PATCH(req: Request) {
     }
     return NextResponse.json(await listFavorites(userId));
   } catch (error) {
-    console.error("[FAVORITES_PATCH]", error);
+    logSafeError("FAVORITES_PATCH", error);
     return NextResponse.json(
       { error: "حصلت مشكلة واحنا بنحدّث التنبيهات. حاول مرة أخرى." },
       { status: 500 }

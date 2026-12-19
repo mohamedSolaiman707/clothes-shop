@@ -9,6 +9,7 @@ import SaveCartBox from "@/components/recovery/save-cart-box";
 import Footer from "@/components/footer";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import Summary from "./_components/summary";
+import SectionBoundary from "@/components/section-boundary";
 
 const CartPage = () => {
   const [isMounted, setIsMounted] = useState(false);
@@ -57,17 +58,17 @@ const CartPage = () => {
             <div className="lg:col-span-7">
               <ul>
                 {items.map((item, index) => (
-                  <CartItem key={index} data={item} />
+                  <SectionBoundary key={item.id ?? index} scope="cart-item"><CartItem data={item} /></SectionBoundary>
                 ))}
               </ul>
-              {items.length > 0 && <LookSuggestion />}
-              {items.length > 0 && <SaveCartBox />}
+              {items.length > 0 && (<SectionBoundary scope="cart-look"><LookSuggestion /></SectionBoundary>)}
+              {items.length > 0 && (<SectionBoundary scope="cart-save"><SaveCartBox /></SectionBoundary>)}
             </div>
-            {items.length > 0 && <Summary />}
+            {items.length > 0 && (<SectionBoundary scope="cart-summary" fallback={<div className="mt-16 rounded-3xl bg-white p-6 font-bold lg:col-span-5 lg:mt-0">معرفناش نحمّل ملخص الطلب دلوقتي. حدّثي الصفحة وحاولي مرة أخرى.</div>}><Summary /></SectionBoundary>)}
           </div>
         </div>
       </div>
-      <Footer />
+      <SectionBoundary scope="footer"><Footer /></SectionBoundary>
     </div>
   );
 };

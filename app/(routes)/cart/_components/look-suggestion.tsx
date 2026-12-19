@@ -47,11 +47,11 @@ const LookSuggestion = () => {
   const fetchedFor = useRef<string>("");
 
   const cartIds = useMemo(
-    () => Array.from(new Set(items.map((item) => item.id))),
+    () => Array.from(new Set((Array.isArray(items) ? items : []).filter(Boolean).map((item) => item.id).filter(Boolean))),
     [items]
   );
   const cartKey = cartIds.join(",");
-  const subtotal = items.reduce(
+  const subtotal = (Array.isArray(items) ? items : []).filter(Boolean).reduce(
     (total, item) => total + Number(item.totalPrice ?? 0),
     0
   );
@@ -66,7 +66,7 @@ const LookSuggestion = () => {
       })
       .then(({ data }) => {
         if (cancelled) return;
-        setSuggestion(data.suggestion);
+        setSuggestion(data?.suggestion ?? null);
         setDismissed(false);
       })
       .catch(() => {

@@ -14,12 +14,14 @@ import { MobileSearchButton } from "./bottom-nav";
 import NavItem from "./nav-item";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import { themeCopy } from "@/lib/kids-theme";
+import { logSafeError, safeServerValue } from "@/lib/resilient";
 import { ZomaWordmark } from "./zoma-brand";
 
 const NavBar = async () => {
   const [user, storeTheme] = await Promise.all([
-    currentUser(),
-    getStoreThemeServer(),
+    // Clerk hiccup must degrade to guest header, never crash layout.
+    safeServerValue("NAVBAR_CURRENT_USER", () => currentUser(), null),
+    safeServerValue("NAVBAR_THEME", () => getStoreThemeServer(), "zoma" as const),
   ]);
   // Display-only (real authorization is server-side in lib/admin):
   // the admin link lives in the account area, never the customer nav.

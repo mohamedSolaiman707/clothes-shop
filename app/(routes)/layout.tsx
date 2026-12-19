@@ -11,6 +11,7 @@ import {
   getShippingCoverageServer,
   getStoreThemeServer,
 } from "@/lib/store-settings-server";
+import { safeServerValue } from "@/lib/resilient";
 
 // SEO + speed phase: the storefront shell reads the admin's
 // free-shipping threshold on the server and hands it to the topbar
@@ -23,10 +24,15 @@ export const dynamic = "force-dynamic";
 const layout = async ({ children }: { children: React.ReactNode }) => {
   const [freeShippingThreshold, exchangeDays, shippingCoverage, storeTheme] =
     await Promise.all([
-      getFreeShippingThresholdServer(),
-      getExchangeDaysServer(),
-      getShippingCoverageServer(),
-      getStoreThemeServer(),
+      safeServerValue("LAYOUT_FREE_SHIPPING", getFreeShippingThresholdServer, 0),
+      safeServerValue("LAYOUT_EXCHANGE_DAYS", getExchangeDaysServer, 14),
+      safeServerValue("LAYOUT_SHIPPING_COVERAGE", getShippingCoverageServer, {
+        covered: 0,
+        total: 0,
+        label: "شحن داخل مصر",
+        unavailable: [],
+      }),
+      safeServerValue("LAYOUT_THEME", getStoreThemeServer, "zoma" as const),
     ]);
   return (
     <>

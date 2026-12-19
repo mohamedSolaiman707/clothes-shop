@@ -16,5 +16,5 @@ export const getCategories = async (): Promise<Category[]> => {
 
 export async function getAllProducts(): Promise<Product[]> {
   const res = await axios.get("/api/product/");
-  return res.data;
+  return Array.isArray(res.data) ? res.data : [];
 }

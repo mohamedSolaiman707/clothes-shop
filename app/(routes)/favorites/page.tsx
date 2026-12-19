@@ -14,6 +14,7 @@ import useFavorites from "@/hooks/use-favorites";
 import { getAllProducts } from "@/lib/apiCalls";
 import { formatProductCount } from "@/lib/format";
 import { Product } from "@/types";
+import SectionBoundary from "@/components/section-boundary";
 
 // Wishlist phase: «المفضلة» — the pieces a customer saved for later.
 // Identical from the customer's view whether the list came from guest
@@ -45,7 +46,7 @@ const FavoritesPage = () => {
   useEffect(() => {
     let cancelled = false;
     fetch("/api/favorites")
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json().catch(() => null) : null))
       .then((data) => {
         if (cancelled || !data) return;
         if (data.alertOptIns && typeof data.alertOptIns === "object" && !Array.isArray(data.alertOptIns)) {
@@ -200,7 +201,7 @@ const FavoritesPage = () => {
                       نزل سعره 🎉
                     </span>
                   )}
-                  <ProductCard data={product} />
+                  <SectionBoundary scope="favorite-card"><ProductCard data={product} /></SectionBoundary>
                   {optInLoaded ? (
                     <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm font-bold text-neutral-700">
                       <input
@@ -220,7 +221,7 @@ const FavoritesPage = () => {
           </div>
         )}
       </div>
-      <Footer />
+      <SectionBoundary scope="footer"><Footer /></SectionBoundary>
     </div>
   );
 };
