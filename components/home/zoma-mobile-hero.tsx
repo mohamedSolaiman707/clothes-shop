@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, MapPin, Ruler, Search, ShieldCheck, Tag } from "lucide-react";
 
 import KidsHeroAgeForm from "./kids-hero-age-form";
+import { LiveSearchDropdown, useLiveSearch } from "@/components/live-search-suggestions";
 import { ZOMA_AGE_CHIPS, ZOMA_HERO_HEADLINE } from "@/lib/zoma-preset";
 
 const AGE_PHOTOS = [
@@ -24,6 +25,8 @@ export default function ZomaMobileHero() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sizeOpen, setSizeOpen] = useState(false);
+  const [searchFocus, setSearchFocus] = useState(false);
+  const live = useLiveSearch(query, searchFocus);
 
   return (
     <section className="md:hidden" aria-label="متجر ZOMA للأطفال والبيبي">
@@ -88,9 +91,14 @@ export default function ZomaMobileHero() {
             id="zoma-mobile-hero-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setSearchFocus(true)}
+            onBlur={() => setTimeout(() => setSearchFocus(false), 150)}
             placeholder="ابحثي عن لبس، عربية، هدية…"
             className="min-h-11 w-full rounded-full border border-[#DCE8E1] bg-white py-2.5 pe-12 ps-4 text-sm font-bold shadow-lg outline-none placeholder:text-neutral-400 focus:border-brand"
           />
+          {searchFocus && (
+            <LiveSearchDropdown items={live.items} loading={live.loading} query={query} onPick={() => setSearchFocus(false)} />
+          )}
           <button
             type="submit"
             aria-label="بحث"

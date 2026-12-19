@@ -15,6 +15,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { AGE_PRESETS } from "@/lib/kids-theme";
 import { formatPrice } from "@/lib/format";
 import { groupSizeNames } from "@/lib/sizes";
+import { LIVE_SEARCH_DEBOUNCE_MS } from "@/lib/live-search";
 
 type Bounds = { min: number; max: number } | null;
 
@@ -74,7 +75,29 @@ function MobileShopControlsInner({
       : null;
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
-  useEffect(() => setQuery(searchParams.get("q") ?? ""), [searchParams]);
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!typing) setQuery(searchParams.get("q") ?? "");
+  }, [searchParams, typing]);
+
+  // Live search: typing auto-filters after 300ms (min 2 chars, empty
+  // clears), replacing the URL without scroll jump or history spam.
+  useEffect(() => {
+    if (!typing) return;
+    const timer = setTimeout(() => {
+      const q = query.trim();
+      if (q.length === 1) return;
+      const current = new URLSearchParams(Array.from(searchParams.entries()));
+      if (q) current.set("q", q);
+      else current.delete("q");
+      const search = current.toString();
+      router.replace(`${pathName}${search ? `?${search}` : ""}`, {
+        scroll: false,
+      });
+    }, LIVE_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, typing]);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>({
@@ -110,7 +133,7 @@ function MobileShopControlsInner({
     const current = new URLSearchParams(Array.from(searchParams.entries()));
     mutate(current);
     const search = current.toString();
-    router.replace(`${pathName}${search ? `?${search}` : ""}`);
+    router.replace(`${pathName}${search ? `?${search}` : ""}`, { scroll: false });
   };
 
   const submitSearch = (e: React.FormEvent) => {
@@ -228,7 +251,8 @@ function MobileShopControlsInner({
             />
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setTyping(true); setQuery(e.target.value); }}
+              onBlur={() => setTyping(false)}
               type="search"
               enterKeyHint="search"
               placeholder="ابحثي عن منتج لطفلك…"

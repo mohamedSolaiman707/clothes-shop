@@ -4,7 +4,8 @@ import { Input } from "./ui/input";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Skeleton from "./ui/skeleton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { searchSuggestions } from "@/lib/smart-search";
+import { LiveSearchDropdown, useLiveSearch } from "./live-search-suggestions";
+import { LIVE_SEARCH_DEBOUNCE_MS } from "@/lib/live-search";
 import { useThemeCopy } from "@/components/store-theme-context";
 
 // Suspense-fix phase (Next 15): useSearchParams() must sit inside a
@@ -15,21 +16,6 @@ const NavbarSearchInner = () => {
   const copy = useThemeCopy();
   const [search, setSearch] = useState<string>("");
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [catalog, setCatalog] = useState<
-    { id: string; title: string; category?: string | null }[]
-  >([]);
-  const catalogRequested = useRef(false);
-  const loadCatalog = () => {
-    if (catalogRequested.current) return;
-    catalogRequested.current = true;
-    fetch("/api/product?view=suggest")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((items) => {
-        if (Array.isArray(items)) setCatalog(items);
-      })
-      .catch(() => {});
-  };
-
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -47,6 +33,26 @@ const NavbarSearchInner = () => {
     router.push(query ? `/shop?${query}` : "/shop");
   };
 
+  const typingRef = useRef(false);
+  const { items, loading } = useLiveSearch(search, showSuggestions);
+
+  // On the shop page typing auto-filters (debounced replace, no
+  // scroll jump); elsewhere suggestions + Enter do the work.
+  useEffect(() => {
+    if (pathname !== "/shop" || !typingRef.current) return;
+    const timer = setTimeout(() => {
+      const current = new URLSearchParams(Array.from(searchParams.entries()));
+      const q = search.trim();
+      if (q.length >= 2) current.set("q", q);
+      else if (q.length === 0) current.delete("q");
+      else return;
+      const query = current.toString();
+      router.replace(query ? `/shop?${query}` : "/shop", { scroll: false });
+    }, LIVE_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, pathname]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     goSearch(search);
@@ -58,7 +64,6 @@ const NavbarSearchInner = () => {
 
   // Sync from URL only when not actively typing a different query:
   // the old unconditional sync reverted typed text to the stale q.
-  const typingRef = useRef(false);
   useEffect(() => {
     if (!typingRef.current) setSearch(searchStr ?? "");
   }, [searchStr]);
@@ -74,30 +79,12 @@ const NavbarSearchInner = () => {
           setSearch(e.target.value);
           setShowSuggestions(true);
         }}
-        onFocus={() => {
-          setShowSuggestions(true);
-          loadCatalog();
-        }}
+        onFocus={() => setShowSuggestions(true)}
         onBlur={() => setTimeout(() => { setShowSuggestions(false); typingRef.current = false; }, 150)}
         value={search}
       />
-      {showSuggestions && searchSuggestions(search, catalog).length > 0 && (
-        <div className="absolute top-full z-50 mt-1 w-full border-2 border-ink bg-white shadow-hard">
-          {searchSuggestions(search, catalog).map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              className="block w-full px-3 py-2 text-start font-bold text-ink transition hover:bg-paper"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setSearch(suggestion);
-                goSearch(suggestion);
-              }}
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
+      {showSuggestions && (
+        <LiveSearchDropdown items={items} loading={loading} query={search} onPick={() => setShowSuggestions(false)} />
       )}
       <button
         type="submit"
