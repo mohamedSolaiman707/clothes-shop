@@ -10,8 +10,7 @@ import Footer from "@/components/footer";
 import OrderTrackingView from "@/components/order-tracking-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { MaskedTrackingPayload, TrackingPayload } from "@/lib/tracking";
-import { FULFILLMENT_STATUS_BADGE_CLASSES, FULFILLMENT_STATUS_LABELS } from "@/lib/order-status";
+import type { TrackingPayload } from "@/lib/tracking";
 import { WHATSAPP_NUMBER } from "@/lib/brand";
 import { clearRecentOrders, loadRecentOrders, type RecentOrder } from "@/lib/recent-orders";
 
@@ -31,16 +30,17 @@ const TrackForm = () => {
   // Fit Engine: keep the verified pair so «بدّل المقاس» can re-verify
   // ownership server-side without asking again.
   const [recent, setRecent] = useState<RecentOrder[]>([]);
-  const [masked, setMasked] = useState<MaskedTrackingPayload[] | null>(null);
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
   const [phoneSearching, setPhoneSearching] = useState(false);
   useEffect(() => { setRecent(loadRecentOrders()); }, []);
   const onPhoneSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     if (phoneSearching) return;
-    setPhoneSearching(true); setError(null); setMasked(null);
+    setPhoneSearching(true); setError(null); setVerificationMessage(null);
     try {
       const { data } = await axios.post("/api/track/phone", { phone });
-      setMasked(data.orders as MaskedTrackingPayload[]);
+      setVerificationMessage(data.message as string);
+      if (data.whatsappUrl) window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
     } catch (err: any) {
       setError(err?.response?.data?.error ?? "حدث خطأ أثناء البحث. حاولي مرة أخرى.");
     } finally { setPhoneSearching(false); }
@@ -82,7 +82,7 @@ const TrackForm = () => {
         </h1>
         <p className="mt-3 font-semibold text-neutral-600">
           مش لازم تفتكري رقم الطلب. طلباتك من الجهاز ده بتظهر هنا لوحدها،
-          أو اكتبي رقم موبايلك بس وهنوريكي حالة آخر طلباتك.
+          أو تحققي من واتساب رقمك وهنبعت لك رابط التتبع.
         </p>
 
         {recent.length ? (
@@ -114,7 +114,7 @@ const TrackForm = () => {
           <Button type="submit" disabled={phoneSearching || !phone.trim()}
             className="mt-5 h-12 w-full rounded-full bg-brand px-6 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark disabled:opacity-60">
             <Phone className="ms-2 h-5 w-5" />
-            {phoneSearching ? "بندور على طلباتك…" : "شوفي حالة طلباتي"}
+            {phoneSearching ? "بنجهز رسالة التحقق…" : "اطلبي رابط التتبع من واتساب"}
           </Button>
 
           {error ? (
@@ -126,30 +126,17 @@ const TrackForm = () => {
             </p>
           ) : null}
           <p className="mt-3 text-sm font-semibold text-neutral-500">
-            لحماية خصوصيتك، البحث بالموبايل بيوري الحالة بس من غير تفاصيل الطلب.
+            لحماية خصوصيتك، رقم الموبايل لوحده مش كفاية لعرض حالة أي طلب،
+            لأن أي حد ممكن يكتبه. لازم الرسالة تتبعت من واتساب نفس الرقم.
           </p>
-          {masked ? (
-            masked.length ? (
-              <div className="mt-5 grid gap-3">
-                {masked.map((o, i) => (
-                  <div key={i} className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#FFFBF2] px-4 py-3 ring-1 ring-[#BFE3D2]">
-                    <span dir="ltr" className="font-extrabold">{o.maskedOrderNumber}</span>
-                    <span className={`rounded-full border px-3 py-1 text-sm font-extrabold ${FULFILLMENT_STATUS_BADGE_CLASSES[o.status]}`}>
-                      {FULFILLMENT_STATUS_LABELS[o.status]}
-                    </span>
-                    <span className="ms-auto text-sm font-semibold text-neutral-500">
-                      {new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(new Date(o.createdAt))} · {o.itemCount} قطعة
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-5 font-bold text-neutral-600">مش لاقيين طلبات حديثة برقم الموبايل ده. اتأكدي من الرقم أو كلمينا واتساب.</p>
-            )
+          {verificationMessage ? (
+            <p role="status" className="mt-5 rounded-2xl bg-[#E3F2E9] p-3 font-bold text-[#1F7A5C]">
+              {verificationMessage}
+            </p>
           ) : null}
           <Button asChild variant="outline" className="mt-5 h-12 w-full rounded-full bg-white px-6 font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2]">
             <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("أهلًا ZOMA، عايزة أتابع حالة طلبي. رقم موبايلي هو اللي بكلمكم منه.")}`} target="_blank" rel="noreferrer">
-              <MessageCircle className="ms-2 h-5 w-5" /> تابعي من واتساب برقمك
+              <MessageCircle className="ms-2 h-5 w-5" /> ابعتّي من واتساب رقمك للتحقق
             </a>
           </Button>
         </form>

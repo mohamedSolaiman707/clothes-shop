@@ -174,39 +174,6 @@ export function normalizePhoneForTracking(value: unknown): string {
   return digits;
 }
 
-/** Phone-only lookup result: deliberately masked. Knowing a phone
- * number alone must never reveal items, totals, address or the full
- * order number — only that recent orders exist and their status. */
-export interface MaskedTrackingPayload {
-  maskedOrderNumber: string;
-  status: FulfillmentStatus;
-  createdAt: string;
-  statusChangedAt: string | null;
-  itemCount: number;
-}
-
-export function maskOrderNumber(orderNumber: string): string {
-  const [prefix, ...rest] = orderNumber.split("-");
-  const suffix = rest.join("-");
-  if (suffix.length <= 2) return `${prefix}-••`;
-  return `${prefix}-••••${suffix.slice(-2)}`;
-}
-
-export function toMaskedTrackingPayload(order: any): MaskedTrackingPayload {
-  return {
-    maskedOrderNumber: maskOrderNumber(String(order.orderNumber ?? "")),
-    status: fulfillmentStatus(order.status),
-    createdAt: new Date(order.createdAt).toISOString(),
-    statusChangedAt: order.statusChangedAt
-      ? new Date(order.statusChangedAt).toISOString()
-      : null,
-    itemCount: (order.orderItems ?? []).reduce(
-      (sum: number, item: any) => sum + (item.quantity ?? 1),
-      0
-    ),
-  };
-}
-
 /** Stored-phone spellings for a normalized 01… mobile. */
 export function phoneLookupVariants(phone: string): string[] {
   if (!/^01\d{9}$/.test(phone)) return [];

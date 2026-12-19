@@ -66,7 +66,7 @@ export function saveRecentOrder(order: {
     ].slice(0, RECENT_ORDERS_MAX);
     localStorage.setItem(RECENT_ORDERS_STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // Storage full/blocked: tracking by phone still works.
+    // Storage full/blocked: signed link / order+phone / WhatsApp still work.
   }
 }
 

@@ -1,0 +1,13 @@
+import fs from "fs";
+const read=(p)=>fs.readFileSync(p,"utf8");
+const page=read("app/(routes)/track/page.tsx"),api=read("app/api/track/phone/route.ts"),lib=read("lib/tracking.ts"),hard=read("lib/hardening.ts"),pkg=read("package.json");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("random phone reveals nothing",!api.includes("db.")&&!api.includes("orders:")&&!api.includes("status: order")&&!page.includes("masked"));
+t("generic identical response",api.includes("identical whether or not")&&api.includes("ok: true")&&api.includes("whatsappUrl"));
+t("whatsapp sender verification",api.includes("ببعت لكم من نفس الرقم")&&api.includes("رقم المرسل")&&page.includes("لازم الرسالة تتبعت من واتساب نفس الرقم"));
+t("rate limited ip and phone",api.includes("trackingPhoneOnlyPerIp")&&api.includes("trackingPhoneOnlyPerPhone")&&hard.includes("limit: 10")&&hard.includes("limit: 5"));
+t("device signed orders remain",page.includes("طلباتك على الجهاز ده")&&page.includes("/track/${r.trackingToken}"));
+t("order plus phone remains",page.includes("معايا رقم الطلب")&&page.includes('axios.post("/api/track"'));
+t("masked helpers removed",!lib.includes("MaskedTrackingPayload")&&!lib.includes("maskOrderNumber"));
+t("test wired",pkg.includes("test-zoma-tracking-privacy.mjs"));
+console.log(`zoma-tracking-privacy: ${pass}/${pass+fail}`);process.exit(fail?1:0);

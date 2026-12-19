@@ -1,29 +1,26 @@
 import { NextResponse } from "next/server";
 
-import { db } from "@/lib/db";
-import {
-  normalizePhoneForTracking,
-  phoneLookupVariants,
-  toMaskedTrackingPayload,
-} from "@/lib/tracking";
+import { WHATSAPP_NUMBER } from "@/lib/brand";
+import { normalizePhoneForTracking } from "@/lib/tracking";
 import {
   checkRateLimit,
   clientIpFromRequest,
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit-server";
 
-// ZOMA tracking-easy: phone-only lookup. No paid SMS/OTP, so the
-// response is MASKED status only (no items/totals/address/full order
-// number) and strictly rate-limited per IP and per phone. Full detail
-// stays behind the signed tracking link, device-saved recent orders,
-// or order-number + phone. WhatsApp from the customer's own number is
-// the free identity proof for anything more.
+// ZOMA tracking privacy: a phone number alone is public knowledge, so
+// this endpoint NEVER looks up or discloses order existence/status.
+// It only rate-limits and hands back a WhatsApp verification link.
+// The customer must send it from her own WhatsApp number; the store
+// compares the sender with the order phone before replying with the
+// signed tracking link. The response is identical whether or not any
+// order exists for the typed number (no enumeration oracle).
 export async function POST(req: Request) {
   let body: any;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ orders: [] });
+    body = {};
   }
   const phone = normalizePhoneForTracking(body?.phone);
   const [ipAllowed, phoneAllowed] = await Promise.all([
@@ -41,33 +38,14 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-  try {
-    const variants = phoneLookupVariants(phone);
-    const since = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
-    const orders = await db.order.findMany({
-      where: {
-        createdAt: { gte: since },
-        OR: [
-          { customerPhone: { in: variants } },
-          { phone: { in: variants } },
-        ],
-      },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        orderNumber: true,
-        status: true,
-        createdAt: true,
-        statusChangedAt: true,
-        orderItems: { select: { quantity: true } },
-      },
-    });
-    return NextResponse.json({ orders: orders.map(toMaskedTrackingPayload) });
-  } catch (error) {
-    console.error("Phone tracking lookup failed:", error);
-    return NextResponse.json(
-      { error: "حدث خطأ أثناء البحث. حاولي مرة أخرى." },
-      { status: 500 }
-    );
-  }
+  const message =
+    `أهلًا ZOMA، عايزة رابط تتبع طلبي. ` +
+    `رقم الطلب مسجل على ${phone}، وببعت لكم من نفس الرقم على واتساب للتحقق. ` +
+    `من فضلكم ابعتوا رابط التتبع هنا بعد ما تتأكدوا إن رقم المرسل هو نفس الرقم.`;
+  return NextResponse.json({
+    ok: true,
+    message:
+      "لحماية خصوصيتك مش هنعرض حالة الطلب برقم الموبايل بس. ابعتي الرسالة الجاهزة من واتساب رقمك، وهنرد عليكي برابط التتبع بعد التحقق من رقم المرسل.",
+    whatsappUrl: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
+  });
 }

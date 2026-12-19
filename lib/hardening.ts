@@ -170,7 +170,7 @@ export const RATE_LIMITS = {
   trackingPerIp: { limit: 30, windowMs: 60 * 60 * 1000 },
   /** Tracking lookups per phone per hour. */
   trackingPerPhone: { limit: 20, windowMs: 60 * 60 * 1000 },
-  /** Phone-only masked tracking: stricter, it needs no order number. */
+  /** WhatsApp tracking-verification requests: strict, no status disclosure. */
   trackingPhoneOnlyPerIp: { limit: 10, windowMs: 60 * 60 * 1000 },
   trackingPhoneOnlyPerPhone: { limit: 5, windowMs: 60 * 60 * 1000 },
   // ZOMA scale: public read APIs. Generous for real shoppers (live
