@@ -83,7 +83,7 @@ const SearchPage = async (props: {
         ])}
       />
       {/* Quick-fixes phase: category heading + live result count. */}
-      <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
+      <div className="mb-3 mt-4 flex flex-wrap items-end gap-x-4 gap-y-1 md:mb-5 md:mt-0">
         <h1 className="text-[26px] font-extrabold lg:text-[32px]">
           {categoryName}
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
@@ -96,12 +96,14 @@ const SearchPage = async (props: {
       {/* Kids-fixes: age/gender chips persist inside a category too
           (kids mode only — street category page is unchanged). */}
       {isKidsLikeTheme(storeTheme) && (
+        <div className="hidden md:block">
         <FacetChips
           basePath={`/shop/${encodeURIComponent(decodeURIComponent(params.category))}`}
           searchParams={searchParams}
           resultCount={products.length}
           showGender
         />
+        </div>
       )}
 
       {products.length === 0 ? (

@@ -5,6 +5,9 @@ import {
 import SidebarItems from "./sidebar-items";
 import PriceInput from "./price-input";
 import SizeFilter from "./size-filter";
+import MobileShopControls from "./mobile-shop-controls";
+import { priceFilterBounds } from "@/lib/format";
+import { priceDisplay } from "@/lib/variants";
 import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
@@ -46,16 +49,45 @@ const SidebarProducts = async () => {
     (product) => !isAdultCategoryProduct(product)
   );
 
+  const visibleCategories = visibleCategoriesForTheme(category, storeTheme);
+  const boundsOf = (products: Product[]) =>
+    priceFilterBounds(products.map((product) => priceDisplay(product).price));
+  const priceBoundsByCategory: Record<
+    string,
+    { min: number; max: number } | null
+  > = {};
+  for (const c of visibleCategories ?? []) {
+    priceBoundsByCategory[c.category] = boundsOf(
+      visibleData.filter((product) => product.category === c.category)
+    );
+  }
+
   return (
-    <div className="w-1/5 max-sm:w-full p-5 flex flex-col gap-y-2 bg-white border-2 border-ink h-fit lg:sticky lg:top-24">
+    <>
+      {/* Mobile concept 1: products first, filters in a bottom sheet. */}
+      <div className="w-full px-4 md:hidden">
+        <MobileShopControls
+          categories={(visibleCategories ?? []).map((c: any) => ({
+            id: c.id,
+            category: c.category,
+          }))}
+          sizes={availableSizes(visibleData)}
+          priceBounds={boundsOf(visibleData)}
+          priceBoundsByCategory={priceBoundsByCategory}
+          kidsMode={isKidsLikeTheme(storeTheme)}
+        />
+      </div>
+      {/* Desktop sidebar: unchanged behavior, softer ZOMA surface. */}
+      <div className="hidden w-1/5 shrink-0 flex-col gap-y-2 rounded-[24px] border-2 border-[#f3d9e2] bg-white p-5 shadow-hard md:flex h-fit lg:sticky lg:top-24">
       <p className="font-extrabold text-xl mt-1">
         التصنيفات
         <span className="mt-1.5 block h-1 w-10 bg-brand" />
       </p>
-      <SidebarItems category={visibleCategoriesForTheme(category, storeTheme)} />
+      <SidebarItems category={visibleCategories} />
       <SizeFilter sizes={availableSizes(visibleData)} kidsMode={isKidsLikeTheme(storeTheme)} />
       <PriceInput data={visibleData} />
-    </div>
+      </div>
+    </>
   );
 };
 
