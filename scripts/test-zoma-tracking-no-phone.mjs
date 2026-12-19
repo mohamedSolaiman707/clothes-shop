@@ -1,0 +1,13 @@
+import fs from "fs";
+const read=(p)=>fs.readFileSync(p,"utf8");
+const page=read("app/(routes)/track/page.tsx"),hard=read("lib/hardening.ts"),pkg=read("package.json");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("phone-only form removed",!page.includes("/api/track/phone")&&!page.includes("اطلبي رابط التتبع من واتساب")&&!page.includes("رقم الموبايل اللي طلبتي بيه"));
+t("phone-only api removed",!fs.existsSync("app/api/track/phone/route.ts"));
+t("whatsapp verification removed",!page.includes("ابعتّي من واتساب رقمك للتحقق")&&!page.includes("verificationMessage"));
+t("device orders remain",page.includes("طلباتك على الجهاز ده")&&page.includes("loadRecentOrders")&&page.includes("/track/${r.trackingToken}"));
+t("empty state",page.includes("لسه مفيش طلبات على الجهاز ده")&&page.includes('href="/shop"'));
+t("order plus phone folded remains",page.includes("معايا رقم الطلب")&&page.includes('axios.post("/api/track"'));
+t("phone-only rate limits removed",!hard.includes("trackingPhoneOnly"));
+t("test wired",pkg.includes("test-zoma-tracking-no-phone.mjs"));
+console.log(`zoma-tracking-no-phone: ${pass}/${pass+fail}`);process.exit(fail?1:0);

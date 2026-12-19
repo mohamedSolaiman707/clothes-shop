@@ -170,9 +170,6 @@ export const RATE_LIMITS = {
   trackingPerIp: { limit: 30, windowMs: 60 * 60 * 1000 },
   /** Tracking lookups per phone per hour. */
   trackingPerPhone: { limit: 20, windowMs: 60 * 60 * 1000 },
-  /** WhatsApp tracking-verification requests: strict, no status disclosure. */
-  trackingPhoneOnlyPerIp: { limit: 10, windowMs: 60 * 60 * 1000 },
-  trackingPhoneOnlyPerPhone: { limit: 5, windowMs: 60 * 60 * 1000 },
   // ZOMA scale: public read APIs. Generous for real shoppers (live
   // search debounces at 300ms; responses are CDN-cached, so most
   // traffic never reaches the function) but a scraper hammering

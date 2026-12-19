@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { http as axios } from "@/lib/http";
-import { MessageCircle, PackageSearch, Phone, Trash2 } from "lucide-react";
+import { PackageSearch, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import Footer from "@/components/footer";
@@ -11,7 +11,6 @@ import OrderTrackingView from "@/components/order-tracking-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TrackingPayload } from "@/lib/tracking";
-import { WHATSAPP_NUMBER } from "@/lib/brand";
 import { clearRecentOrders, loadRecentOrders, type RecentOrder } from "@/lib/recent-orders";
 
 // Order-tracking phase: fallback form — order number + the mobile used
@@ -30,21 +29,7 @@ const TrackForm = () => {
   // Fit Engine: keep the verified pair so «بدّل المقاس» can re-verify
   // ownership server-side without asking again.
   const [recent, setRecent] = useState<RecentOrder[]>([]);
-  const [verificationMessage, setVerificationMessage] = useState<string | null>(null);
-  const [phoneSearching, setPhoneSearching] = useState(false);
   useEffect(() => { setRecent(loadRecentOrders()); }, []);
-  const onPhoneSearch = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (phoneSearching) return;
-    setPhoneSearching(true); setError(null); setVerificationMessage(null);
-    try {
-      const { data } = await axios.post("/api/track/phone", { phone });
-      setVerificationMessage(data.message as string);
-      if (data.whatsappUrl) window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
-    } catch (err: any) {
-      setError(err?.response?.data?.error ?? "حدث خطأ أثناء البحث. حاولي مرة أخرى.");
-    } finally { setPhoneSearching(false); }
-  };
   const [credentials, setCredentials] = useState<{
     orderNumber: string;
     phone: string;
@@ -81,8 +66,8 @@ const TrackForm = () => {
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
         <p className="mt-3 font-semibold text-neutral-600">
-          مش لازم تفتكري رقم الطلب. طلباتك من الجهاز ده بتظهر هنا لوحدها،
-          أو تحققي من واتساب رقمك وهنبعت لك رابط التتبع.
+          طلباتك من الجهاز ده بتظهر هنا لوحدها، من غير ما تحتاجي تفتكري
+          رقم الطلب.
         </p>
 
         {recent.length ? (
@@ -105,41 +90,18 @@ const TrackForm = () => {
           </section>
         ) : null}
 
-        <form onSubmit={onPhoneSearch} className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 shadow-hard sm:p-8">
-          <label className="flex flex-col gap-2">
-            <span className="font-extrabold">رقم الموبايل اللي طلبتي بيه</span>
-            <Input dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
-              placeholder="01xxxxxxxxx" autoComplete="tel" className="h-12 border-2 border-ink text-left font-bold shadow-hard" />
-          </label>
-          <Button type="submit" disabled={phoneSearching || !phone.trim()}
-            className="mt-5 h-12 w-full rounded-full bg-brand px-6 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark disabled:opacity-60">
-            <Phone className="ms-2 h-5 w-5" />
-            {phoneSearching ? "بنجهز رسالة التحقق…" : "اطلبي رابط التتبع من واتساب"}
-          </Button>
 
-          {error ? (
-            <p
-              role="alert"
-              className="mt-5 border-2 border-brand bg-brand/10 p-3 font-bold text-brand"
-            >
-              {error}
+        {!recent.length ? (
+          <section className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-[#E3F2E9] p-5 text-center sm:p-6">
+            <h2 className="font-extrabold">لسه مفيش طلبات على الجهاز ده</h2>
+            <p className="mt-2 font-semibold text-neutral-600">
+              أول ما تطلبي من الجهاز ده، طلبك هيظهر هنا لوحده وتقدري تتابعي حالته.
             </p>
-          ) : null}
-          <p className="mt-3 text-sm font-semibold text-neutral-500">
-            لحماية خصوصيتك، رقم الموبايل لوحده مش كفاية لعرض حالة أي طلب،
-            لأن أي حد ممكن يكتبه. لازم الرسالة تتبعت من واتساب نفس الرقم.
-          </p>
-          {verificationMessage ? (
-            <p role="status" className="mt-5 rounded-2xl bg-[#E3F2E9] p-3 font-bold text-[#1F7A5C]">
-              {verificationMessage}
-            </p>
-          ) : null}
-          <Button asChild variant="outline" className="mt-5 h-12 w-full rounded-full bg-white px-6 font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2]">
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("أهلًا ZOMA، عايزة أتابع حالة طلبي. رقم موبايلي هو اللي بكلمكم منه.")}`} target="_blank" rel="noreferrer">
-              <MessageCircle className="ms-2 h-5 w-5" /> ابعتّي من واتساب رقمك للتحقق
-            </a>
-          </Button>
-        </form>
+            <Button asChild className="mt-4 h-11 rounded-full bg-brand px-6 font-extrabold text-white hover:bg-brand-dark">
+              <Link href="/shop">ابدئي التسوق</Link>
+            </Button>
+          </section>
+        ) : null}
 
         <details className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 sm:p-6">
           <summary className="cursor-pointer font-extrabold">معايا رقم الطلب وعايزة التفاصيل الكاملة</summary>
@@ -179,6 +141,11 @@ const TrackForm = () => {
             <PackageSearch className="ms-2 h-5 w-5" />
             {submitting ? "بندور على طلبك…" : "شوفي التفاصيل"}
           </Button>
+          {error ? (
+            <p role="alert" className="mt-5 rounded-2xl bg-brand/10 p-3 font-bold text-brand">
+              {error}
+            </p>
+          ) : null}
         </form>
         </details>
 
