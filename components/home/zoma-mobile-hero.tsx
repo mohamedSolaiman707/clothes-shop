@@ -27,14 +27,14 @@ export default function ZomaMobileHero() {
 
   return (
     <section className="md:hidden" aria-label="متجر ZOMA للأطفال والبيبي">
-      <div className="relative h-[25rem] overflow-hidden bg-[#23404D]">
+      <div className="relative h-[25rem] w-full overflow-hidden bg-[#DDEEE5]">
         <Image
           src="/images/hero/mother-baby.jpg"
           alt="أم بتحضن طفلها حديث الولادة"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[50%_18%]"
+          className="h-full w-full object-cover object-center"
         />
         <div
           aria-hidden
