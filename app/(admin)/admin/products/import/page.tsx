@@ -148,21 +148,38 @@ async function compressZipImages(
 const ImportProductsPage = () => {
   const { getToken } = useAuth();
 
-  // Import-auth fix: compressing/uploading the ZIP can take minutes and
-  // outlive the short-lived Clerk session JWT (the page still looks
-  // signed in), so the first import API call used to fail with a bare
-  // "Unauthorized". Refresh the session proactively after long work and
-  // retry any admin API call exactly once on 401 after a forced refresh.
+  // Deep import-auth fix: refreshing the token was not enough — the
+  // same-origin request still rode the __session cookie, which can lag
+  // behind (stale/expired) while the admin page looks signed in. Every
+  // admin call now fetches a fresh session token (skipCache) and sends
+  // it explicitly as Authorization: Bearer, which Clerk middleware
+  // verifies directly; the cookie is only a fallback. On 401 the token
+  // is force-refreshed and the call retried exactly once.
+  const freshToken = async (): Promise<string | null> =>
+    getToken({ skipCache: true }).catch(() => null);
   const refreshSession = async () => {
-    await getToken({ skipCache: true }).catch(() => null);
+    await freshToken();
   };
-  const postAdmin = async <T,>(url: string, data: unknown, config?: object) => {
+  const postAdmin = async <T,>(
+    url: string,
+    data: unknown,
+    config?: { headers?: Record<string, string> }
+  ) => {
+    const attempt = async () => {
+      const token = await freshToken();
+      return axios.post<T>(url, data, {
+        ...config,
+        headers: {
+          ...config?.headers,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+    };
     try {
-      return await axios.post<T>(url, data, config);
+      return await attempt();
     } catch (error: any) {
       if (error?.response?.status !== 401) throw error;
-      await refreshSession();
-      return axios.post<T>(url, data, config);
+      return attempt();
     }
   };
 

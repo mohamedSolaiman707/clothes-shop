@@ -1,75 +1,134 @@
-import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 import {
   ADMIN_AUTH_ERRORS,
-  classifyAdminAuth,
+  claimsMetadata,
+  createUserLookupCache,
   isAdminMetadata,
+  resolveAdminAuth,
+  type AdminAuthReason,
   type AdminAuthState,
 } from "@/lib/admin-auth";
 
 // Phase 4: admin authorization is based on Clerk *public* metadata.
 // publicMetadata can only be written from the Clerk Dashboard or through
-// the backend API — never from the browser. The previous check used
-// unsafeMetadata, which any signed-in user could set on their own account
-// from the client SDK, i.e. a privilege-escalation hole: any customer
-// could make themselves an admin. unsafeMetadata is no longer consulted
-// anywhere for authorization.
+// the backend API — never from the browser. unsafeMetadata is
+// user-writable and is never consulted for authorization.
 //
-// Import-auth fix: long browser work (ZIP image compression/upload) can
-// outlive the short-lived Clerk session JWT while the admin page still
-// looks signed in (sidebar counters are cached client-side), so the
-// first import API call came back as a bare English "Unauthorized".
-// The guard now (1) falls back to auth() + a Backend API user lookup
-// when currentUser() returns null but a session userId is present, and
-// (2) distinguishes session-expired (401) from not-an-admin (403) with
-// Arabic messages. The import page also refreshes the session and
-// retries once on 401.
+// Deep import-auth fix (after phase-import-auth-fix still failed live):
+// the old guard started from currentUser(), which returns null for
+// several different failures — no session, expired token, Backend API
+// error, secret key / instance mismatch — and every one was reported
+// to Mo as "session expired" while the admin sidebar still looked
+// signed in. The guard is now authoritative and explicit:
+//   1. auth() reads userId + sessionClaims from the verified JWT
+//      (middleware matcher already covers /api/*). No userId is the
+//      only genuine session-expired case.
+//   2. isAdmin in session claims (only present when the Clerk
+//      Dashboard session token is customized with public_metadata)
+//      is a fast path; its absence never denies.
+//   3. Otherwise clerkClient().users.getUser(userId) is authoritative
+//      for publicMetadata.isAdmin, cached 60s per user.
+//   4. A Backend API failure is clerk_unavailable (503), never a fake
+//      session expiry. Reason codes are logged server-side with no
+//      PII (no user id, email, or token) so Vercel logs can tell
+//      no_user_id / not_admin / clerk_lookup_failed apart.
+
+type ClerkUser = Awaited<
+  ReturnType<Awaited<ReturnType<typeof clerkClient>>["users"]["getUser"]>
+>;
 
 type AdminCheck = {
   state: AdminAuthState;
-  user: Awaited<ReturnType<typeof currentUser>>;
+  user: ClerkUser | null;
 };
 
+// Module-level cache survives across requests on a warm serverless
+// instance; globalThis keeps one cache across dev HMR reloads.
+const globalForAdmin = globalThis as typeof globalThis & {
+  __adminUserCache?: ReturnType<typeof createUserLookupCache<ClerkUser>>;
+};
+const userCache =
+  globalForAdmin.__adminUserCache ??
+  (globalForAdmin.__adminUserCache = createUserLookupCache<ClerkUser>(60_000));
+
+function logReason(reason: AdminAuthReason, error?: unknown) {
+  if (reason === "claims_admin" || reason === "lookup_admin") return;
+  const status =
+    error && typeof error === "object" && "status" in error
+      ? Number((error as { status?: unknown }).status) || undefined
+      : undefined;
+  console.warn(
+    `[ADMIN_AUTH] reason=${reason}${status ? ` clerk_status=${status}` : ""}`
+  );
+}
+
+async function fetchUser(userId: string): Promise<ClerkUser> {
+  return userCache.get(userId, async () => {
+    const client = await clerkClient();
+    return client.users.getUser(userId);
+  });
+}
+
 async function checkAdmin(): Promise<AdminCheck> {
-  const user = await currentUser().catch(() => null);
-  if (user) {
+  let userId: string | null;
+  let sessionClaims: unknown;
+  try {
+    const authState = await auth();
+    userId = authState.userId;
+    sessionClaims = authState.sessionClaims;
+  } catch (error) {
+    // Middleware not running / signature failure: a config problem,
+    // not an expired session.
+    logReason("auth_error", error);
     return {
-      state: classifyAdminAuth({
-        userId: user.id,
-        metadata: user.publicMetadata,
-      }),
-      user,
+      state: { status: "clerk_unavailable", reason: "auth_error" },
+      user: null,
     };
   }
 
-  // currentUser() can return null on a transient Backend API hiccup or
-  // a just-expired session token even though auth() still resolves a
-  // userId from the session claims. Verify that user directly before
-  // declaring the session expired.
-  const { userId } = await auth().catch(() => ({ userId: null }));
   if (!userId) {
-    return { state: { status: "session_expired" }, user: null };
-  }
-  try {
-    const client = await clerkClient();
-    const fetched = await client.users.getUser(userId);
-    const state = classifyAdminAuth({
-      userId: fetched.id,
-      metadata: fetched.publicMetadata,
-    });
-    // currentUser()'s return type is the same Clerk User shape; the
-    // fetched user is only used for its metadata/id by callers.
+    logReason("no_user_id");
     return {
-      state,
-      user:
-        state.status === "admin"
-          ? (fetched as NonNullable<Awaited<ReturnType<typeof currentUser>>>)
-          : null,
+      state: { status: "session_expired", reason: "no_user_id" },
+      user: null,
     };
-  } catch {
-    return { state: { status: "session_expired" }, user: null };
   }
+
+  // Claims fast path: still fetch (cached) the full user for callers
+  // that need it, but a Backend API hiccup must not demote a JWT that
+  // already proves isAdmin.
+  if (isAdminMetadata(claimsMetadata(sessionClaims))) {
+    const user = await fetchUser(userId).catch(() => null);
+    return {
+      state: { status: "admin", reason: "claims_admin" },
+      user:
+        user ??
+        ({ id: userId, publicMetadata: { isAdmin: true } } as unknown as ClerkUser),
+    };
+  }
+
+  let fetched: ClerkUser | null = null;
+  let lookupError: unknown;
+  const state = await resolveAdminAuth({
+    userId,
+    sessionClaims,
+    fetchMetadata: async (id) => {
+      try {
+        fetched = await fetchUser(id);
+        return fetched.publicMetadata;
+      } catch (error) {
+        lookupError = error;
+        throw error;
+      }
+    },
+  });
+  logReason(state.reason, lookupError);
+  return {
+    state,
+    user: state.status === "admin" ? fetched : null,
+  };
 }
 
 /** The signed-in Clerk user when (and only when) they are an admin. */
@@ -85,8 +144,8 @@ export async function isAdmin(): Promise<boolean> {
 export { isAdminMetadata };
 
 /**
- * Guard for admin API route handlers: returns an Arabic 401/403 response
- * when the caller is not an admin, or null when the request may proceed.
+ * Guard for admin API route handlers: returns an Arabic 401/403/503
+ * response when the caller is not an admin, or null to proceed.
  *
  *   const unauthorized = await requireAdmin();
  *   if (unauthorized) return unauthorized;
@@ -95,5 +154,5 @@ export async function requireAdmin(): Promise<NextResponse | null> {
   const { state } = await checkAdmin();
   if (state.status === "admin") return null;
   const { status, code, error } = ADMIN_AUTH_ERRORS[state.status];
-  return NextResponse.json({ error, code }, { status });
+  return NextResponse.json({ error, code, reason: state.reason }, { status });
 }
