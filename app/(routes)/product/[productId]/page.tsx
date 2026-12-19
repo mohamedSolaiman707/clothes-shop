@@ -119,7 +119,7 @@ async function ProductBelowFold({ product }: { product: Product }) {
     <>
       {faq ? <JsonLd data={faq} /> : null}
       {showRelated && relatedToShow.length > 0 && (
-        <div className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+        <div className="mt-7 space-y-4 lg:mt-16 lg:space-y-6">
           <h3 className="font-extrabold text-[22px] lg:text-3xl">
             منتجات مشابهة
             <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
@@ -146,7 +146,7 @@ async function ProductBelowFold({ product }: { product: Product }) {
 
 const BelowFoldFallback = () => (
   <div
-    className="mt-12 space-y-4 lg:mt-16"
+    className="mt-7 space-y-4 lg:mt-16"
     role="status"
     aria-busy="true"
     aria-label="جارٍ تحميل المزيد عن المنتج"

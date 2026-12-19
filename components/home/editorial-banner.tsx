@@ -19,7 +19,7 @@ type EditorialBannerProps = {
 // intentional, never broken.
 const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
+    <section className="mx-auto max-w-7xl px-4 py-6 lg:py-14">
       <div className="grid overflow-hidden border-2 border-ink bg-ink text-paper shadow-hard-lg lg:grid-cols-2">
         {imageSrc && (
           <div className="relative aspect-[16/10] overflow-hidden lg:aspect-auto lg:min-h-[440px]">
@@ -36,7 +36,7 @@ const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
         )}
 
         <div
-          className={`flex flex-col items-start justify-center gap-4 p-6 lg:gap-5 lg:p-12 ${
+          className={`flex flex-col items-start justify-center gap-3 p-5 lg:gap-5 lg:p-12 ${
             imageSrc ? "" : "lg:col-span-2 lg:items-center lg:text-center"
           }`}
         >
@@ -51,7 +51,7 @@ const EditorialBanner = ({ imageSrc }: EditorialBannerProps) => {
           </p>
           <Link
             href="/shop"
-            className="border-2 border-paper bg-brand px-6 py-2.5 text-[15px] font-extrabold lg:px-7 lg:py-3 lg:text-base text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
+            className="inline-flex min-h-11 items-center border-2 border-paper bg-brand px-6 py-2.5 text-[15px] font-extrabold lg:px-7 lg:py-3 lg:text-base text-white shadow-[4px_4px_0_0_#F4F1EC] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5"
           >
             {EDITORIAL_CTA_LABEL}
           </Link>

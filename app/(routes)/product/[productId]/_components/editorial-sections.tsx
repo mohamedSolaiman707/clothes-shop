@@ -24,8 +24,8 @@ const EditorialSections = ({
   if (sorted.length === 0) return null;
 
   return (
-    <section aria-label="تفاصيل المنتج" className="mt-12 lg:mt-20">
-      <div className="space-y-10 lg:space-y-16">
+    <section aria-label="تفاصيل المنتج" className="mt-7 lg:mt-20">
+      <div className="space-y-7 lg:space-y-16">
         {sorted.map((block, i) => {
           const imageUrl = resolveImageUrl(block.imageUrl);
           const heading = block.heading?.trim();
@@ -36,7 +36,7 @@ const EditorialSections = ({
             return (
               <div
                 key={i}
-                className="border-2 border-ink bg-white px-5 py-8 text-center shadow-hard lg:px-16 lg:py-12"
+                className="rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-6 text-center shadow-hard sm:py-8 lg:px-16 lg:py-12"
               >
                 {heading && (
                   <h2 className="text-[22px] font-extrabold lg:text-3xl">

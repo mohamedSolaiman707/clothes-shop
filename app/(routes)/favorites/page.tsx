@@ -167,7 +167,7 @@ const FavoritesPage = () => {
             ))}
           </div>
         ) : loadFailed ? (
-          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
+          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
             <Heart className="h-11 w-11 sm:h-14 sm:w-14" />
             <h2 className="text-xl font-extrabold sm:text-2xl">
               معرفناش نحمّل المفضلة دلوقتي
@@ -184,7 +184,7 @@ const FavoritesPage = () => {
             </Button>
           </div>
         ) : favorites.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
+          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
             <Heart className="h-11 w-11 sm:h-14 sm:w-14" />
             <h2 className="text-xl font-extrabold sm:text-2xl">لسه محفظتش أي قطعة</h2>
             <p className="max-w-md text-sm font-semibold leading-relaxed text-neutral-600 sm:text-base">

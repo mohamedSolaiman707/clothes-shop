@@ -145,7 +145,7 @@ const LookSuggestion = () => {
           type="button"
           onClick={dismiss}
           aria-label="إخفاء الاقتراح"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-[#E8D9B8] transition"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-[#E8D9B8] transition"
         >
           <X size={17} aria-hidden />
         </button>

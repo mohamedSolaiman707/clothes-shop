@@ -33,7 +33,7 @@ const ProfilePage = async () => {
         </h1>
 
         {!userId ? (
-          <div className="mt-6 flex flex-col items-center gap-3 border-2 border-ink bg-white px-5 py-10 sm:mt-10 sm:gap-4 sm:px-6 sm:py-16 text-center shadow-hard">
+          <div className="mt-6 flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:mt-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-hard">
             <UserRound className="h-11 w-11 sm:h-14 sm:w-14" />
             <h2 className="text-xl font-extrabold sm:text-2xl">
               سجّل دخولك عشان تحفظ بياناتك
@@ -45,14 +45,14 @@ const ProfilePage = async () => {
             <div className="flex flex-wrap justify-center gap-3">
               <Button
                 asChild
-                className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+                className="h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
               >
                 <Link href="/sign-in">تسجيل الدخول</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 border-2 border-ink px-8 font-extrabold shadow-hard"
+                className="h-12 rounded-full border border-[#BFE3D2] bg-white px-8 font-extrabold shadow-hard"
               >
                 <Link href="/sign-up">إنشاء حساب</Link>
               </Button>

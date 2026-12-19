@@ -111,8 +111,8 @@ const SearchPage = async (props: {
       )}
 
       {products.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-lg font-bold text-neutral-600">
+        <div className="py-10 text-center sm:py-16">
+          <p className="text-base font-bold text-neutral-600 sm:text-lg">
             {themeCopy(storeTheme).emptyFilters}
           </p>
           <Link
@@ -130,10 +130,10 @@ const SearchPage = async (props: {
         </div>
       )}
       {result.pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="صفحات المنتجات">
-          {result.page > 1 && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
+        <nav className="mt-6 flex items-center justify-center gap-3 sm:mt-8" aria-label="صفحات المنتجات">
+          {result.page > 1 && <Link className="inline-flex min-h-11 items-center rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
           <span className="font-bold text-neutral-500">{result.page} / {result.pages}</span>
-          {result.page < result.pages && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
+          {result.page < result.pages && <Link className="inline-flex min-h-11 items-center rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
         </nav>
       )}
     </>

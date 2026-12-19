@@ -73,8 +73,8 @@ const FeaturedPage = async (props: {
         )}
 
         {products.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-lg font-bold text-neutral-600">
+          <div className="py-10 text-center sm:py-16">
+            <p className="text-base font-bold text-neutral-600 sm:text-lg">
               {themeCopy(storeTheme).emptyFilters}
             </p>
             <Link

@@ -270,7 +270,7 @@ const ProfileForm = () => {
       <Button
         type="submit"
         disabled={saving}
-        className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base border-2 border-ink bg-ink font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
+        className="mt-5 h-12 w-full text-sm sm:mt-6 sm:h-14 sm:text-base rounded-full bg-brand font-extrabold text-white shadow-hard hover:bg-brand hover:text-white disabled:opacity-60 sm:w-auto sm:px-12"
       >
         {saving ? "جاري الحفظ…" : "حفظ البيانات"}
       </Button>

@@ -17,7 +17,7 @@ import { ZomaWordmark } from "./zoma-brand";
 const NavBar = async () => {
   const storeTheme = await safeServerValue("NAVBAR_THEME", () => getStoreThemeServer(), "zoma" as const);
   return (
-    <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
+    <div className="border-b border-[#BFE3D2] bg-paper sticky top-0 z-40">
       <Container>
         <div className="px-4 sm:px-6 lg:px-8 flex h-[60px] items-center md:h-[76px] justify-between">
           <StorefrontDrawer />

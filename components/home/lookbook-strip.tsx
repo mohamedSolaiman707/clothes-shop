@@ -21,7 +21,7 @@ const LookbookStrip = ({ items }: LookbookStripProps) => {
   if (items.length < 3) return null;
 
   return (
-    <section className="py-8 lg:py-14">
+    <section className="py-6 lg:py-14">
       <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-3 px-4">
         <Reveal>
           <h2 className="text-[22px] font-extrabold lg:text-3xl">

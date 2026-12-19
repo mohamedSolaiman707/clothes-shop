@@ -97,7 +97,7 @@ export function KidsTrustStrip({ exchangeDays }: { exchangeDays: number }) {
 export function KidsNewbornBundle({ products }: { products: Product[] }) {
   if (products.length === 0) return null;
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
+    <section className="mx-auto max-w-7xl px-4 py-6 lg:py-14">
       <TitleHeader title="حزمة المولود" url="/shop?age=newborn" linkLabel="شوفي الكل" />
       <p className="mt-2 font-semibold text-neutral-600">
         أساسيات أول شهور في مكان واحد — اختاري القطع وكمّلي الحزمة على ذوقك.
@@ -115,9 +115,9 @@ export function KidsNewbornBundle({ products }: { products: Product[] }) {
 
 export function KidsGiftSection() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
-      <div className="flex flex-col items-center gap-4 rounded-[2rem] bg-[#FDE8EF] px-5 py-8 text-center shadow-hard sm:px-8">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#C24E7A] shadow-hard">
+    <section className="mx-auto max-w-7xl px-4 py-6 lg:py-14">
+      <div className="flex flex-col items-center gap-4 rounded-[2rem] bg-[#FDE8EF] px-5 py-6 sm:py-8 text-center shadow-hard sm:px-8">
+        <span className="flex h-11 w-11 items-center sm:h-14 sm:w-14 justify-center rounded-full bg-white text-[#C24E7A] shadow-hard">
           <Gift size={26} aria-hidden />
         </span>
         <h2 className="text-xl font-extrabold lg:text-2xl">

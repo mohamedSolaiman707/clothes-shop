@@ -97,9 +97,9 @@ export default function FitProfileSection() {
   return (
     <section
       aria-label="بيانات مقاسي"
-      className="mt-8 border-2 border-ink bg-white p-5 shadow-hard sm:p-7"
+      className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-4 shadow-hard sm:mt-8 sm:p-7"
     >
-      <h2 className="flex items-center gap-2 text-xl font-extrabold">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold sm:text-xl">
         <Ruler size={22} strokeWidth={2.6} className="text-brand" aria-hidden />
         بيانات مقاس طفلي — «مقاس طفلي»
       </h2>

@@ -56,7 +56,7 @@ const TrackForm = () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:py-10 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           تتبع طلبك
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
@@ -68,7 +68,7 @@ const TrackForm = () => {
 
         <form
           onSubmit={onSubmit}
-          className="mt-8 border-2 border-ink bg-white p-6 shadow-hard sm:p-8"
+          className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 shadow-hard sm:mt-8 sm:p-8"
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="flex flex-col gap-2">
@@ -108,7 +108,7 @@ const TrackForm = () => {
           <Button
             type="submit"
             disabled={submitting || !orderNumber.trim() || !phone.trim()}
-            className="mt-6 h-12 w-full border-2 border-ink bg-ink px-6 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white disabled:opacity-60"
+            className="mt-6 h-12 w-full rounded-full bg-brand px-6 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark disabled:opacity-60"
           >
             <PackageSearch className="ms-2 h-5 w-5" />
             {submitting ? "بندور على طلبك…" : "تتبع الطلب"}
@@ -116,7 +116,7 @@ const TrackForm = () => {
         </form>
 
         {order ? (
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <OrderTrackingView
               order={order}
               orderNumber={credentials?.orderNumber}

@@ -54,7 +54,7 @@ const MobileSidebarInner = ({
       <Button
         onClick={onOpen}
         aria-label="فتح قائمة لوحة التحكم"
-        className="block md:hidden me-2"
+        className="block h-11 w-11 md:hidden me-1"
         variant="default"
         size="sm"
       >
@@ -68,7 +68,7 @@ const MobileSidebarInner = ({
             // (admin Sidebar / storefront drawer) gets a bounded
             // height and scrolls internally instead of overflowing
             // the sheet bottom.
-            "flex flex-col overflow-hidden p-2 pt-10 bg-neutral-800 text-white",
+            "flex flex-col overflow-hidden p-2 pt-10 bg-[#23404D] text-white",
             contentClassName
           )}
         >
@@ -86,7 +86,7 @@ const MobileSidebar = (props: {
   <Suspense
     fallback={
       <Skeleton
-        className="block h-9 w-10 rounded-none me-2 md:hidden"
+        className="block h-11 w-11 rounded-full me-1 md:hidden"
         aria-label="جاري تحميل القائمة"
       />
     }

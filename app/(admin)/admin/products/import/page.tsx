@@ -512,7 +512,7 @@ const ImportProductsPage = () => {
           onClick={() =>
             download(EASY_IMPORT_TEMPLATE, EASY_IMPORT_TEMPLATE_FILENAME)
           }
-          className="mt-3 bg-neutral-800"
+          className="mt-3 bg-[#23404D]"
         >
           تنزيل قالب الإكسيل
         </Button>
@@ -557,7 +557,7 @@ const ImportProductsPage = () => {
             type="button"
             disabled={isWorking || !sheetFile}
             onClick={runPreview}
-            className="bg-neutral-800 w-fit px-8"
+            className="bg-[#23404D] w-fit px-8"
           >
             {isWorking ? "جاري العمل..." : "معاينة قبل التنفيذ"}
           </Button>
@@ -714,7 +714,7 @@ const ImportProductsPage = () => {
           <Button
             type="button"
             onClick={() => download(CSV_TEMPLATE, CSV_TEMPLATE_FILENAME)}
-            className="mt-2 bg-neutral-800"
+            className="mt-2 bg-[#23404D]"
           >
             تنزيل قالب CSV القديم
           </Button>

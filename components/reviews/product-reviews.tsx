@@ -74,14 +74,14 @@ export default function ProductReviews({
   };
 
   return (
-    <section className="mt-12 lg:mt-16" aria-label="تقييمات العملاء">
-      <h3 className="text-2xl font-extrabold lg:text-3xl">
+    <section className="mt-7 lg:mt-16" aria-label="تقييمات العملاء">
+      <h3 className="text-xl font-extrabold lg:text-3xl">
         تقييمات العملاء
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h3>
 
       {!summary ? (
-        <div className="mt-5 border-2 border-ink bg-white p-6 text-center shadow-hard">
+        <div className="mt-5 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 text-center shadow-hard sm:p-6">
           <p className="font-extrabold">لسه مفيش تقييمات للقطعة دي</p>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
             {copy.firstReview} بعد الاستلام — التقييمات عندنا من عملاء استلموا
@@ -92,7 +92,7 @@ export default function ProductReviews({
         <>
           <div className="mt-5 flex flex-wrap items-start gap-6 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
             <div className="text-center">
-              <p className="text-4xl font-extrabold">{summary.average}</p>
+              <p className="text-[28px] font-extrabold leading-none sm:text-4xl">{summary.average}</p>
               <Stars value={summary.average} size={20} />
               <p className="mt-1 text-sm font-bold text-neutral-600">
                 {reviewCountLabel(summary.count)}

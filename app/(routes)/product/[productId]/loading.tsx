@@ -20,50 +20,50 @@ const Loading = () => {
         <span className="sr-only">جارٍ تحميل المنتج…</span>
         {/* Breadcrumb */}
         <div className="mb-5 flex items-center gap-2 lg:mb-8" aria-hidden>
-          <Skeleton className="h-4 w-16 rounded-none" />
-          <Skeleton className="h-4 w-12 rounded-none" />
-          <Skeleton className="h-4 w-20 rounded-none" />
-          <Skeleton className="h-4 w-28 rounded-none" />
+          <Skeleton className="h-4 w-16 rounded-2xl" />
+          <Skeleton className="h-4 w-12 rounded-2xl" />
+          <Skeleton className="h-4 w-20 rounded-2xl" />
+          <Skeleton className="h-4 w-28 rounded-2xl" />
         </div>
 
         <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12" aria-hidden>
           {/* Gallery: same aspect / height caps as gallery.tsx, plus
               the thumbnail strip under it on mobile. */}
           <div className="flex flex-col gap-3">
-            <Skeleton className="aspect-[4/5] max-h-[56svh] w-full rounded-none border-2 border-ink/20 lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:max-h-[780px] lg:min-h-[460px]" />
+            <Skeleton className="aspect-[4/5] max-h-[56svh] w-full rounded-[1.5rem] border border-[#BFE3D2] lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:max-h-[780px] lg:min-h-[460px]" />
             <div className="flex gap-2.5 lg:hidden">
-              <Skeleton className="h-16 w-16 shrink-0 rounded-none" />
-              <Skeleton className="h-16 w-16 shrink-0 rounded-none" />
-              <Skeleton className="h-16 w-16 shrink-0 rounded-none" />
-              <Skeleton className="h-16 w-16 shrink-0 rounded-none" />
+              <Skeleton className="h-16 w-16 shrink-0 rounded-2xl" />
+              <Skeleton className="h-16 w-16 shrink-0 rounded-2xl" />
+              <Skeleton className="h-16 w-16 shrink-0 rounded-2xl" />
+              <Skeleton className="h-16 w-16 shrink-0 rounded-2xl" />
             </div>
           </div>
 
           {/* Info column: title, price, color, sizes, CTA. */}
           <div className="mt-6 space-y-5 sm:mt-12 lg:mt-0">
             <div className="space-y-2">
-              <Skeleton className="h-8 w-3/4 rounded-none" />
-              <Skeleton className="h-8 w-1/2 rounded-none" />
+              <Skeleton className="h-8 w-3/4 rounded-2xl" />
+              <Skeleton className="h-8 w-1/2 rounded-2xl" />
             </div>
-            <Skeleton className="h-7 w-32 rounded-none" />
+            <Skeleton className="h-7 w-32 rounded-2xl" />
             <div className="flex gap-2">
               <Skeleton className="h-11 w-11 rounded-full" />
               <Skeleton className="h-11 w-11 rounded-full" />
               <Skeleton className="h-11 w-11 rounded-full" />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-11 w-14 rounded-none" />
-              <Skeleton className="h-11 w-14 rounded-none" />
-              <Skeleton className="h-11 w-14 rounded-none" />
-              <Skeleton className="h-11 w-14 rounded-none" />
-              <Skeleton className="h-11 w-14 rounded-none" />
+              <Skeleton className="h-11 w-14 rounded-2xl" />
+              <Skeleton className="h-11 w-14 rounded-2xl" />
+              <Skeleton className="h-11 w-14 rounded-2xl" />
+              <Skeleton className="h-11 w-14 rounded-2xl" />
+              <Skeleton className="h-11 w-14 rounded-2xl" />
             </div>
-            <Skeleton className="h-14 w-full rounded-none" />
-            <Skeleton className="h-12 w-full rounded-none" />
+            <Skeleton className="h-11 w-full rounded-full lg:h-14" />
+            <Skeleton className="h-11 w-full rounded-full lg:h-12" />
             <div className="space-y-2">
-              <Skeleton className="h-4 w-full rounded-none" />
-              <Skeleton className="h-4 w-5/6 rounded-none" />
-              <Skeleton className="h-4 w-2/3 rounded-none" />
+              <Skeleton className="h-4 w-full rounded-2xl" />
+              <Skeleton className="h-4 w-5/6 rounded-2xl" />
+              <Skeleton className="h-4 w-2/3 rounded-2xl" />
             </div>
           </div>
         </div>

@@ -94,7 +94,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
             type="button"
             aria-pressed={size === label}
             onClick={() => setSize(label)}
-            className={`flex h-10 min-w-[48px] items-center justify-center border-2 border-ink px-3 text-sm font-extrabold ${
+            className={`flex min-h-11 min-w-[48px] items-center justify-center border-2 border-ink px-3 text-sm font-extrabold ${
               size === label ? "bg-ink text-paper shadow-hard" : "bg-white"
             }`}
           >
@@ -117,7 +117,7 @@ const RestockAlert: React.FC<RestockAlertProps> = ({
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF4D00]"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-[#35B26F]"
         />
         موافقة تبعتولي رسالة واتساب واحدة لما المقاس ده يرجع.
       </label>

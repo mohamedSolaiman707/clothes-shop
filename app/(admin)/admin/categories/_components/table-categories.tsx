@@ -132,8 +132,8 @@ const TableCategories = () => {
           pageRangeDisplayed={5}
           onPageChange={handlePageClick}
           containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
-          previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
-          nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
+          previousLinkClassName={"bg-[#23404D] px-4 py-2 rounded text-white"}
+          nextLinkClassName={"bg-[#23404D] px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}
           activeClassName={"bg-blue-700"}
           pageClassName="hidden"

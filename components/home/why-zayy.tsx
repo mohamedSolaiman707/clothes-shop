@@ -42,7 +42,7 @@ const WhyZayy = ({
     },
   ];
   return (
-  <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
+  <section className="mx-auto max-w-7xl px-4 py-6 lg:py-14">
     <Reveal>
       <h2 className="text-[22px] font-extrabold lg:text-3xl">
         ليه {STORE_NAME}؟

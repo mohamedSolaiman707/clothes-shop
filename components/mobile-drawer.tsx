@@ -116,7 +116,7 @@ const MobileDrawerInner = () => {
       <div className="flex items-center justify-between gap-2 overflow-visible border-b border-[#F3D9E2] bg-white/70 px-3 py-2">
         {storeTheme === "zoma" ? (
           <span onClick={onClose}>
-            <ZomaWordmark variant="full" logoClassName="h-[72px] w-auto max-w-[205px]" />
+            <ZomaWordmark variant="full" logoClassName="h-[52px] w-auto max-w-[170px]" />
           </span>
         ) : (
         <Link href="/" onClick={onClose} className="flex items-center gap-2.5">
@@ -173,13 +173,13 @@ const MobileDrawerInner = () => {
                 href={route.href}
                 onClick={onClose}
                 aria-current={active ? "page" : undefined}
-                className={`my-1 flex min-h-12 items-center rounded-2xl border px-3 transition ${
+                className={`my-0.5 flex min-h-11 items-center rounded-2xl border px-3 transition ${
                   active
                     ? "border-[#35B26F] bg-[#35B26F] text-white shadow-[0_8px_20px_rgba(53,178,111,0.30)]"
                     : "border-[#F3E3D3] bg-white/80 text-[#23404D] hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"
                 }`}
               >
-                <span className="flex items-center gap-2.5 text-base font-extrabold leading-none">
+                <span className="flex items-center gap-2.5 text-[15px] font-extrabold leading-none">
                   {Icon ? (
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full ${active ? "bg-white/25 text-white" : chip}`}>
                       <Icon className="h-[18px] w-[18px]" strokeWidth={2.4} />
@@ -194,9 +194,9 @@ const MobileDrawerInner = () => {
           <Link
             href="/favorites"
             onClick={onClose}
-            className={`my-1 flex min-h-12 items-center justify-between rounded-2xl border px-3 transition ${isRouteActive("/favorites") ? "border-[#35B26F] bg-[#35B26F] text-white" : "border-[#F3E3D3] bg-white/80 text-[#23404D] hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"}`}
+            className={`my-0.5 flex min-h-11 items-center justify-between rounded-2xl border px-3 transition ${isRouteActive("/favorites") ? "border-[#35B26F] bg-[#35B26F] text-white" : "border-[#F3E3D3] bg-white/80 text-[#23404D] hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"}`}
           >
-            <span className="flex items-center gap-2.5 text-base font-extrabold leading-none">
+            <span className="flex items-center gap-2.5 text-[15px] font-extrabold leading-none">
               <span className={`flex h-8 w-8 items-center justify-center rounded-full ${isRouteActive("/favorites") ? "bg-white/25 text-white" : "bg-[#FFE3EC] text-[#D6336C]"}`}>
                 <Heart className="h-[18px] w-[18px]" strokeWidth={2.4} />
               </span>
@@ -212,9 +212,9 @@ const MobileDrawerInner = () => {
           <Link
             href="/track"
             onClick={onClose}
-            className={`my-1 flex min-h-12 items-center justify-between rounded-2xl border px-3 transition ${isRouteActive("/track") ? "border-[#35B26F] bg-[#35B26F] text-white" : "border-[#F3E3D3] bg-white/80 text-[#23404D] hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"}`}
+            className={`my-0.5 flex min-h-11 items-center justify-between rounded-2xl border px-3 transition ${isRouteActive("/track") ? "border-[#35B26F] bg-[#35B26F] text-white" : "border-[#F3E3D3] bg-white/80 text-[#23404D] hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"}`}
           >
-            <span className="flex items-center gap-2.5 text-base font-extrabold leading-none">
+            <span className="flex items-center gap-2.5 text-[15px] font-extrabold leading-none">
               <span className={`flex h-8 w-8 items-center justify-center rounded-full ${isRouteActive("/track") ? "bg-white/25 text-white" : "bg-[#DCEEFF] text-[#2563EB]"}`}>
                 <PackageSearch className="h-[18px] w-[18px]" strokeWidth={2.4} />
               </span>
@@ -258,7 +258,7 @@ const MobileDrawerInner = () => {
               <Link
                 href="/my-orders"
                 onClick={onClose}
-                className="flex min-h-10 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
+                className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
               >
                 <span>طلباتي</span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
@@ -267,7 +267,7 @@ const MobileDrawerInner = () => {
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="flex min-h-10 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
+                className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
               >
                 <span>بياناتي</span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
@@ -276,7 +276,7 @@ const MobileDrawerInner = () => {
                 <Link
                   href="/admin"
                   onClick={onClose}
-                  className="flex min-h-10 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
+                  className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
                 >
                   <span>لوحة التحكم</span>
                   <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
@@ -317,7 +317,7 @@ const MobileDrawerInner = () => {
               key={link.href}
               href={link.href}
               onClick={onClose}
-              className="flex min-h-8 items-center rounded-full bg-[#FFF1F5] px-2.5 text-[13px] font-bold leading-none text-[#23404D]/75 transition hover:bg-[#FFE3EC] hover:text-[#D6336C]"
+              className="flex min-h-9 items-center rounded-full bg-[#FFF1F5] px-2.5 text-[13px] font-bold leading-none text-[#23404D]/75 transition hover:bg-[#FFE3EC] hover:text-[#D6336C]"
             >
               {link.label}
             </Link>

@@ -5,7 +5,7 @@ import React from "react";
 const CreateButton = () => {
   return (
     <Link href="/admin/products/new">
-      <Button size="sm" className="bg-green-600">
+      <Button size="sm" className="min-h-11 bg-[#35B26F] hover:bg-[#178A50]">
         إضافة منتج
       </Button>
     </Link>

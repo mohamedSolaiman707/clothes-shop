@@ -32,11 +32,11 @@ const ShippingPage = async () => {
   return (
     <div>
       <Container>
-        <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">سياسة الشحن</h1>
+        <div className="px-4 py-6 sm:px-6 sm:py-10 lg:px-16 max-w-3xl">
+          <h1 className="text-2xl font-bold text-[#23404D] lg:text-3xl">سياسة الشحن</h1>
 
-          <h2 className="text-xl font-semibold mt-8 mb-2">مدة الشحن</h2>
-          <p className="text-gray-700 leading-8">
+          <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">مدة الشحن</h2>
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8">
             يتم تجهيز الطلبات خلال 1 إلى 2 يوم عمل، ويستغرق التوصيل عادة من 2
             إلى 5 أيام عمل حسب المحافظة. قد تتأخر الطلبات قليلًا خلال مواسم
             العروض والأعياد.
@@ -44,13 +44,13 @@ const ShippingPage = async () => {
 
           {shippingEstimates.length > 0 ? (
             <>
-              <h2 className="text-xl font-semibold mt-8 mb-2">
+              <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">
                 مدة التوصيل حسب المنطقة
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border">
                   <thead>
-                    <tr className="border-b bg-gray-50 text-start">
+                    <tr className="border-b bg-[#E3F2E9] text-start">
                       <th className="p-2 text-start">المنطقة</th>
                       <th className="p-2 text-start">المحافظات</th>
                       <th className="p-2 text-start">مدة التوصيل التقديرية</th>
@@ -72,10 +72,10 @@ const ShippingPage = async () => {
             </>
           ) : null}
 
-          <h2 className="text-xl font-semibold mt-8 mb-2">
+          <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">
             المحافظات المتاحة
           </h2>
-          <p className="text-gray-700 leading-8">
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8">
             {coverage.covered === coverage.total
               ? "الشحن متاح لكل المحافظات، وتظهر رسوم كل محافظة في صفحة إتمام الطلب."
               : `الشحن متاح حاليًا لـ${coverage.covered} محافظة من ${coverage.total}، والمحافظات المتاحة وأسعارها بتظهر في صفحة إتمام الطلب.`}
@@ -84,23 +84,23 @@ const ShippingPage = async () => {
               : ""}
           </p>
 
-          <h2 className="text-xl font-semibold mt-8 mb-2">رسوم الشحن</h2>
-          <p className="text-gray-700 leading-8">
+          <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">رسوم الشحن</h2>
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8">
             تختلف رسوم الشحن حسب محافظة التوصيل، وتظهر الرسوم النهائية بوضوح
             في صفحة سلة التسوق قبل إتمام الطلب — لا توجد أي رسوم خفية.
           </p>
 
           {freeShippingThreshold > 0 ? (
             <>
-              <h2 className="text-xl font-semibold mt-8 mb-2">الشحن المجاني</h2>
-              <p className="text-gray-700 leading-8">
+              <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">الشحن المجاني</h2>
+              <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8">
                 {`الشحن مجاني للطلبات بقيمة ${formatPrice(freeShippingThreshold)} أو أكثر، ويظهر لك تلقائيًا في سلة التسوق متى كان طلبك مؤهلًا للشحن المجاني.`}
               </p>
             </>
           ) : null}
 
-          <h2 className="text-xl font-semibold mt-8 mb-2">ملاحظات مهمة</h2>
-          <ul className="list-disc list-inside text-gray-700 leading-8">
+          <h2 className="mb-2 mt-6 text-lg font-extrabold sm:mt-8 sm:text-xl">ملاحظات مهمة</h2>
+          <ul className="list-disc list-inside text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8">
             <li>التوصيل داخل جمهورية مصر العربية فقط. فرع ZOMA في طنطا (شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله) يوميًا 9 صباحًا–11 مساءً.</li>
             <li>يرجى التأكد من كتابة العنوان ورقم الهاتف بشكل صحيح لتجنب تأخير التوصيل.</li>
             <li>ستصلك رسالة تأكيد عند شحن طلبك مع بيانات شركة الشحن.</li>

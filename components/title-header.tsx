@@ -20,7 +20,7 @@ const TitleHeader = ({ title, url, linkLabel = "عرض الكل" }: TitleHeaderP
       </h2>
       {url && (
         <Link
-          className="font-bold text-sm underline decoration-brand lg:text-base decoration-4 underline-offset-4 hover:text-brand"
+          className="inline-flex min-h-11 items-center font-bold text-sm underline decoration-brand lg:text-base decoration-4 underline-offset-4 hover:text-brand"
           href={url}
         >
           {linkLabel}

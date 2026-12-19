@@ -391,11 +391,11 @@ const CheckoutPage = () => {
     }
   };
 
-  if (!isMounted) return <div className="mx-auto max-w-3xl px-4 py-10" aria-busy="true"><div className="h-8 w-44 animate-pulse rounded-full bg-[#DDEEE5]"/><div className="mt-6 space-y-4">{[1,2,3,4].map(i=><div key={i} className="h-14 animate-pulse rounded-2xl bg-[#EEF6F1]"/>)}</div></div>;
+  if (!isMounted) return <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10" aria-busy="true"><div className="h-8 w-44 animate-pulse rounded-full bg-[#DDEEE5]"/><div className="mt-6 space-y-4">{[1,2,3,4].map(i=><div key={i} className="h-14 animate-pulse rounded-2xl bg-[#EEF6F1]"/>)}</div></div>;
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-7xl px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           إتمام الطلب
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
@@ -423,8 +423,8 @@ const CheckoutPage = () => {
         {uncertain ? <div role="alert" className="mt-4 rounded-3xl bg-[#FFF3D6] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>{UNCERTAIN_ORDER_MESSAGE}</p><button type="button" disabled={checkingStatus} onClick={checkOrderStatus} className="mt-3 h-11 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white disabled:opacity-50">{checkingStatus?"بنتحقق…":"اتحقق من طلبي"}</button></div>:null}
         {cartChanges.length?<div role="status" className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>حصل تحديث في سلتك قبل التأكيد:</p><ul className="mt-2 list-disc ps-5">{cartChanges.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-sm">الإجمالي النهائي بيتحسب من الأسعار الحالية قبل تأكيد الطلب.</p></div>:null}
         {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-4 py-24 text-center">
-            <ShoppingBag className="h-16 w-16" />
+          <div className="flex flex-col items-center justify-center gap-4 py-12 text-center sm:py-24">
+            <ShoppingBag className="h-11 w-11 sm:h-16 sm:w-16" />
             <p className="text-lg font-bold">سلتك فارغة.</p>
             <Button
               asChild
@@ -595,7 +595,7 @@ const CheckoutPage = () => {
                     key={`${item.id}-${item.color ?? ""}-${item.size ?? ""}-${index}`}
                     className="flex items-start justify-between gap-4 border-b border-[#E3F2E9] pb-3"
                   >
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden border border-[#BFE3D2] bg-[#E3F2E9]">
+                    <div className="relative h-14 w-14 shrink-0 sm:h-16 sm:w-16 overflow-hidden border border-[#BFE3D2] bg-[#E3F2E9]">
                       {resolveImageUrl(
                         imageUrlForColor(item, item.color)
                       ) ? (

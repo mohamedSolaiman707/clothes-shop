@@ -40,7 +40,7 @@ export default function StorefrontDrawer() {
           onOpen();
         }}
         aria-label="فتح القائمة"
-        className="block md:hidden me-2"
+        className="block h-11 w-11 md:hidden me-1"
         variant="default"
         size="sm"
       >

@@ -22,7 +22,7 @@ export default function StorefrontDrawerPanel({
       <SheetContent
         side="right"
         className={cn(
-          "flex flex-col overflow-hidden p-2 pt-10 bg-neutral-800 text-white",
+          "flex flex-col overflow-hidden p-2 pt-10 bg-[#23404D] text-white",
           "bg-[#FFF8EE] text-[#23404D] p-0 pt-0 [&>button]:hidden"
         )}
       >

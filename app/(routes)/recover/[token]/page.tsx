@@ -160,27 +160,27 @@ const RecoverPage = () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           سلتك محفوظة
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
 
         {deleted ? (
-          <div className="mt-8 border-2 border-ink bg-white p-6 text-center shadow-hard">
+          <div className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 text-center shadow-hard sm:mt-8 sm:p-6">
             <p className="text-lg font-extrabold">اتمسحت السلة المحفوظة ✓</p>
             <p className="mt-2 font-semibold text-neutral-600">
               مش هنبعتلك أي تذكير تاني. أهلًا بيك في أي وقت.
             </p>
             <Button
               asChild
-              className="mt-5 h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand"
+              className="mt-5 h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
             >
               <Link href="/shop">تسوّق الآن</Link>
             </Button>
           </div>
         ) : failed ? (
-          <div className="mt-8 border-2 border-ink bg-white p-6 text-center shadow-hard">
+          <div className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 text-center shadow-hard sm:mt-8 sm:p-6">
             <p className="text-lg font-extrabold">الرابط ده مش صالح</p>
             <p className="mt-2 font-semibold text-neutral-600">
               ممكن تكون السلة اتمسحت أو الرابط اتغير. تقدر تبدأ سلة جديدة
@@ -188,19 +188,19 @@ const RecoverPage = () => {
             </p>
             <Button
               asChild
-              className="mt-5 h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand"
+              className="mt-5 h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
             >
               <Link href="/shop">تسوّق الآن</Link>
             </Button>
           </div>
         ) : !items ? (
-          <p className="mt-8 font-bold text-neutral-500">بنجيب سلتك…</p>
+          <p className="mt-6 font-bold sm:mt-8 text-neutral-500">بنجيب سلتك…</p>
         ) : items.length === 0 ? (
-          <div className="mt-8 border-2 border-ink bg-white p-6 text-center shadow-hard">
+          <div className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 text-center shadow-hard sm:mt-8 sm:p-6">
             <p className="text-lg font-extrabold">القطع دي مبقتش متاحة</p>
             <Button
               asChild
-              className="mt-5 h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand"
+              className="mt-5 h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
             >
               <Link href="/shop">شوف الجديد</Link>
             </Button>
@@ -227,7 +227,7 @@ const RecoverPage = () => {
                 return (
                   <li
                     key={index}
-                    className="border-2 border-ink bg-white p-4 shadow-hard"
+                    className="rounded-[1.5rem] border border-[#BFE3D2] bg-white p-4 shadow-hard"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -242,7 +242,7 @@ const RecoverPage = () => {
                               ) as string
                             }
                             alt={item.product.title}
-                            className="h-16 w-14 shrink-0 border-2 border-ink object-cover"
+                            className="h-14 w-12 shrink-0 rounded-2xl border border-[#BFE3D2] object-cover sm:h-16 sm:w-14"
                           />
                         ) : null}
                         <div>
@@ -293,8 +293,8 @@ const RecoverPage = () => {
                                 }
                                 className={
                                   isChosen
-                                    ? "border-2 border-ink bg-ink px-3 py-2 text-sm font-extrabold text-paper shadow-hard"
-                                    : "border-2 border-ink bg-white px-3 py-2 text-sm font-extrabold text-ink hover:bg-paper"
+                                    ? "min-h-11 border-2 border-ink bg-ink px-3 py-2 text-sm font-extrabold text-paper shadow-hard"
+                                    : "min-h-11 border-2 border-ink bg-white px-3 py-2 text-sm font-extrabold text-ink hover:bg-paper"
                                 }
                               >
                                 {label || "متاح"}
@@ -321,7 +321,7 @@ const RecoverPage = () => {
                   {similar.map((product) => (
                     <li
                       key={product.id}
-                      className="border-2 border-ink bg-white p-3 shadow-hard"
+                      className="rounded-[1.5rem] border border-[#BFE3D2] bg-white p-3 shadow-hard"
                     >
                       <Link href={`/product/${product.id}`} prefetch>
                         <p className="font-extrabold">{product.title}</p>

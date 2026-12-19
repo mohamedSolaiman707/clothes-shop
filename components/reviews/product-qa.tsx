@@ -49,8 +49,8 @@ export default function ProductQa({
   };
 
   return (
-    <section className="mt-12 lg:mt-16" aria-label="أسئلة وأجوبة">
-      <h3 className="text-2xl font-extrabold lg:text-3xl">
+    <section className="mt-7 lg:mt-16" aria-label="أسئلة وأجوبة">
+      <h3 className="text-xl font-extrabold lg:text-3xl">
         أسئلة وأجوبة
         <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
       </h3>

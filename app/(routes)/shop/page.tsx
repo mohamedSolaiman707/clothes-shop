@@ -108,7 +108,7 @@ const ShopPage = async (props: {
                 const qs = params.toString();
                 return qs ? `/shop?${qs}` : "/shop";
               })()}
-              className="border-2 border-ink bg-white px-2.5 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
+              className="inline-flex min-h-11 items-center border-2 border-ink bg-white px-3 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
               title="شيل الشرط ده"
             >
               {genderLabel(detectedGender.gender)} ✕
@@ -118,7 +118,7 @@ const ShopPage = async (props: {
             <Link
               key={concept.id}
               href={removeChipHref(concept)}
-              className="border-2 border-ink bg-white px-2.5 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
+              className="inline-flex min-h-11 items-center border-2 border-ink bg-white px-3 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
               title="شيل الشرط ده"
             >
               {concept.label} ✕
@@ -143,8 +143,8 @@ const ShopPage = async (props: {
       )}
 
       {products.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-lg font-bold text-neutral-600">
+        <div className="py-10 text-center sm:py-16">
+          <p className="text-base font-bold text-neutral-600 sm:text-lg">
             {query
               ? `لا توجد منتجات مطابقة لـ "${query}"${isKidsTheme ? " — جرّبي تعديل الفلاتر" : ""}`
               : copy.emptyFilters}
@@ -177,10 +177,10 @@ const ShopPage = async (props: {
         </div>
       )}
       {result.pages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="صفحات المنتجات">
-          {result.page > 1 && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
+        <nav className="mt-6 flex items-center justify-center gap-3 sm:mt-8" aria-label="صفحات المنتجات">
+          {result.page > 1 && <Link className="inline-flex min-h-11 items-center rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page - 1)}>السابق</Link>}
           <span className="font-bold text-neutral-500">{result.page} / {result.pages}</span>
-          {result.page < result.pages && <Link className="min-h-11 rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
+          {result.page < result.pages && <Link className="inline-flex min-h-11 items-center rounded-full bg-white px-5 py-2.5 font-extrabold shadow" href={pageHref(result.page + 1)}>التالي</Link>}
         </nav>
       )}
     </>

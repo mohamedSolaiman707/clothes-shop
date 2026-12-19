@@ -303,3 +303,44 @@
     font-size: 14px;
   }
 }
+
+/* ZOMA all-pages scale/theme consistency (2026-12-20 audit): the
+   established mobile scale is titles ~24, body 14, buttons/chips 44,
+   inputs 48, section spacing 24-28, header 60, bottom nav 56/20.
+   Legacy streetwear surfaces that still say border-ink render as
+   rounded pastel cards/controls under ZOMA instead of square thick
+   ink borders — one token-level rule instead of per-page hacks.
+   Full-bleed bands (border-b-2/border-y-2) and product cards keep
+   their own radius; aria-pressed controls (swatches/sizes) keep the
+   ink border so selection/white swatches stay readable. Desktop
+   keeps its sizes; only the border colour/radius softens. */
+[data-theme="zoma"] :where(div, section, aside, li, form, article).border-ink:not(.border-b-2):not(.border-y-2):not(.product-card) {
+  border-color: #cfe8da;
+  border-radius: 1.25rem;
+}
+[data-theme="zoma"] :where(button, a, input, select, textarea).border-ink:not([aria-pressed]) {
+  border-color: #bfe3d2;
+}
+@media (max-width: 767px) {
+  /* Display type caps at the 24px page-title scale (hero/product
+     titles use explicit arbitrary sizes and are untouched). */
+  [data-theme="zoma"] :where(.text-3xl, .text-4xl, .text-5xl, .text-6xl) {
+    font-size: 1.5rem;
+    line-height: 1.3;
+  }
+  /* Buttons/links are 44px; form fields keep their 48px (h-12 on
+     input/select/textarea is deliberately not capped). */
+  [data-theme="zoma"] :where(button, a).h-12 {
+    height: 2.75rem;
+  }
+  [data-theme="zoma"] :where(button, a).min-h-12 {
+    min-height: 2.75rem;
+  }
+  /* Section/empty-state spacing caps at the 24-28 rhythm. */
+  [data-theme="zoma"] .py-24 { padding-top: 3rem; padding-bottom: 3rem; }
+  [data-theme="zoma"] .py-16 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  [data-theme="zoma"] :where(.py-12, .py-14) { padding-top: 2rem; padding-bottom: 2rem; }
+  [data-theme="zoma"] .mt-16 { margin-top: 2rem; }
+  [data-theme="zoma"] :where(.mt-10, .mt-12) { margin-top: 1.75rem; }
+  [data-theme="zoma"] .p-6 { padding: 1.25rem; }
+}

@@ -25,20 +25,27 @@ export function ClerkUserButton({ avatarSize = 35 }: { avatarSize?: number }) {
   );
 }
 
-// Same dark appearance the sign-in/sign-up pages always used.
+// ZOMA pastel appearance (was the old dark street card): cream/white
+// surfaces, deep-teal ink, green primary, 44px button / 48px input.
 const AUTH_APPEARANCE = {
   variables: {
-    colorBackground: "#19191A",
-    colorInput: "#19191A",
-    colorNeutral: "white",
-    colorForeground: "white",
-    colorInputForeground: "white",
+    colorPrimary: "#35B26F",
+    colorBackground: "#FFFFFF",
+    colorInput: "#FFFFFF",
+    colorNeutral: "#23404D",
+    colorForeground: "#23404D",
+    colorInputForeground: "#23404D",
+    borderRadius: "1rem",
   },
   elements: {
     logoImage: {},
-    socialButtonsProviderIcon__github: {
-      filter: "brightness(0) invert(1)",
+    card: {
+      border: "1px solid #DDEEE5",
+      boxShadow: "0 12px 28px rgba(35, 64, 77, 0.12)",
     },
+    formButtonPrimary: { minHeight: "44px", fontWeight: 800 },
+    formFieldInput: { height: "48px" },
+    socialButtonsBlockButton: { minHeight: "44px" },
     rootBox: {
       "@media (max-width: 640px)": {
         width: "100%",
@@ -49,7 +56,7 @@ const AUTH_APPEARANCE = {
     },
     footer: {
       "& + div": {
-        background: "rgb(49, 49, 51)",
+        background: "#FFF8EE",
       },
     },
   },
@@ -79,5 +86,5 @@ const UserProfile = dynamic(
 );
 
 export function ClerkUserProfile() {
-  return <UserProfile />;
+  return <UserProfile appearance={AUTH_APPEARANCE} />;
 }

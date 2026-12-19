@@ -354,7 +354,7 @@ const TableOrders = () => {
           onClick={() => setStatusFilter("all")}
           className={`px-3 py-1.5 rounded-full border text-sm font-medium transition ${
             statusFilter === "all"
-              ? "bg-neutral-800 text-white border-neutral-800"
+              ? "bg-[#23404D] text-white border-[#23404D]"
               : "bg-white text-gray-700 border-gray-300 hover:border-neutral-500"
           }`}
         >
@@ -371,7 +371,7 @@ const TableOrders = () => {
               onClick={() => setStatusFilter(status)}
               className={`px-3 py-1.5 rounded-full border text-sm font-medium transition ${
                 statusFilter === status
-                  ? "bg-neutral-800 text-white border-neutral-800"
+                  ? "bg-[#23404D] text-white border-[#23404D]"
                   : "bg-white text-gray-700 border-gray-300 hover:border-neutral-500"
               }`}
             >
@@ -421,7 +421,7 @@ const TableOrders = () => {
               setDateFrom("");
               setDateTo("");
             }}
-            className="px-4 py-2 rounded border border-neutral-800 font-medium hover:bg-neutral-100"
+            className="px-4 py-2 rounded border border-[#23404D] font-medium hover:bg-neutral-100"
           >
             مسح التواريخ
           </button>
@@ -436,7 +436,7 @@ const TableOrders = () => {
         ) : (
           <a
             href={`/api/admin/orders/export?status=${statusFilter}${dateFrom ? `&from=${dateFrom}` : ""}${dateTo ? `&to=${dateTo}` : ""}`}
-            className="px-4 py-2 rounded bg-neutral-800 text-white font-medium hover:bg-neutral-700"
+            className="px-4 py-2 rounded bg-[#23404D] text-white font-medium hover:bg-neutral-700"
           >
             تصدير CSV لشركة الشحن
           </a>
@@ -548,7 +548,7 @@ const TableOrders = () => {
                   <TableCell align="center">
                     <button
                       onClick={() => toggleDetails(order)}
-                      className="px-3 py-1.5 rounded bg-neutral-800 text-white text-sm hover:bg-neutral-700"
+                      className="px-3 py-1.5 rounded bg-[#23404D] text-white text-sm hover:bg-neutral-700"
                     >
                       {expanded ? "إخفاء" : "التفاصيل"}
                     </button>
@@ -672,7 +672,7 @@ const TableOrders = () => {
                               <button
                                 onClick={() => togglePayment(order)}
                                 disabled={savingPayment}
-                                className="px-4 py-2 rounded border border-neutral-800 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
+                                className="px-4 py-2 rounded border border-[#23404D] text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
                               >
                                 {isOrderPaid(order)
                                   ? "إلغاء تسجيل التحصيل"
@@ -682,7 +682,7 @@ const TableOrders = () => {
 
                             <button
                               onClick={() => window.print()}
-                              className="mt-5 px-4 py-2 rounded border border-neutral-800 text-sm font-medium hover:bg-neutral-100"
+                              className="mt-5 px-4 py-2 rounded border border-[#23404D] text-sm font-medium hover:bg-neutral-100"
                             >
                               🖨 طباعة بوليصة الشحن
                             </button>
@@ -841,7 +841,7 @@ const TableOrders = () => {
                                             onClick={() =>
                                               decideExchange(request, status)
                                             }
-                                            className="px-3 py-1.5 rounded border border-neutral-800 bg-white text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
+                                            className="px-3 py-1.5 rounded border border-[#23404D] bg-white text-sm font-medium hover:bg-neutral-100 disabled:opacity-50"
                                           >
                                             {label}
                                           </button>
@@ -976,8 +976,8 @@ const TableOrders = () => {
           onPageChange={handlePageClick}
           forcePage={currentPage}
           containerClassName={"pagination flex space-x-2 space-x-reverse justify-end mt-4"}
-          previousLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
-          nextLinkClassName={"bg-neutral-800 px-4 py-2 rounded text-white"}
+          previousLinkClassName={"bg-[#23404D] px-4 py-2 rounded text-white"}
+          nextLinkClassName={"bg-[#23404D] px-4 py-2 rounded text-white"}
           disabledClassName={"opacity-50 cursor-not-allowed"}
           activeClassName={"bg-blue-700"}
           pageClassName="hidden"

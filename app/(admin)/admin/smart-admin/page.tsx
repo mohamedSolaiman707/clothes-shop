@@ -135,7 +135,7 @@ export default function SmartAdminPage() {
         قبل ما يخلص.
       </p>
 
-      <section className="mt-5 border-2 border-neutral-800 bg-white p-4">
+      <section className="mt-5 border-2 border-[#23404D] bg-white p-4">
         <h2 className="font-black">إعدادات مرة واحدة</h2>
         <div className="mt-3 flex flex-wrap gap-4 items-end">
           <label className="text-sm font-bold">
@@ -166,7 +166,7 @@ export default function SmartAdminPage() {
           </label>
           <button
             onClick={saveSettings}
-            className="bg-neutral-900 text-white font-black px-5 py-2.5"
+            className="bg-[#23404D] text-white font-black px-5 py-2.5"
           >
             احفظ وأعد الحساب
           </button>
@@ -184,7 +184,7 @@ export default function SmartAdminPage() {
         </button>
         <button
           onClick={downloadCsv}
-          className="border-2 border-neutral-800 font-black px-5 py-2.5 bg-white"
+          className="border-2 border-[#23404D] font-black px-5 py-2.5 bg-white"
         >
           نزّل قائمة الطلب Excel
         </button>
@@ -258,7 +258,7 @@ export default function SmartAdminPage() {
                   <h3 className="font-black">{row.title}</h3>
                   <button
                     onClick={() => setOpenId(open ? null : row.id)}
-                    className="border-2 border-neutral-800 font-black px-4 py-1.5 bg-white"
+                    className="border-2 border-[#23404D] font-black px-4 py-1.5 bg-white"
                   >
                     {open ? "اقفل" : "راجع الوصف"}
                   </button>
@@ -297,7 +297,7 @@ export default function SmartAdminPage() {
                     </p>
                     <button
                       onClick={() => approveCopy(row)}
-                      className="bg-neutral-900 text-white font-black px-5 py-2.5"
+                      className="bg-[#23404D] text-white font-black px-5 py-2.5"
                     >
                       اعتمد واحفظ
                     </button>

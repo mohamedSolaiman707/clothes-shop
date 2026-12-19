@@ -566,7 +566,7 @@ export default function FitProfileForm({
             type="checkbox"
             checked={save}
             onChange={(e) => setSave(e.target.checked)}
-            className="mt-0.5 h-5 w-5 accent-[#FF4D00]"
+            className="mt-0.5 h-5 w-5 accent-[#35B26F]"
           />
           <span>
             حفظ البيانات لترشيح المقاس في كل منتج — التعديل أو المسح

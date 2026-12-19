@@ -106,7 +106,7 @@ const BottomNav = () => {
       />
       <nav
         aria-label="التنقل الرئيسي"
-        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_0_0_rgba(10,10,10,0.08)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#BFE3D2] bg-paper pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_18px_rgba(35,64,77,0.10)] md:hidden"
       >
         <ul className="grid grid-cols-5">
           {items.map((item) => {
@@ -138,7 +138,7 @@ const BottomNav = () => {
                   {item.active ? (
                     <span
                       aria-hidden
-                      className="absolute inset-x-6 top-0 h-1 bg-brand"
+                      className="absolute inset-x-6 top-0 h-1 rounded-b-full bg-brand"
                     />
                   ) : null}
                 </Link>

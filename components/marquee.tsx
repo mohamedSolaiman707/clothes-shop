@@ -92,7 +92,7 @@ const Marquee = ({
     : messages[index % messages.length];
 
   return (
-    <div className="flex h-9 items-center justify-center overflow-hidden bg-ink text-paper border-b-2 border-ink">
+    <div className="flex h-8 items-center justify-center overflow-hidden bg-ink text-paper">
       <span
         className={cn(
           "flex items-center gap-3 px-4 text-[13px] font-bold whitespace-nowrap transition-opacity",
@@ -100,7 +100,7 @@ const Marquee = ({
         )}
         style={{ transitionDuration: `${FADE_MS}ms` }}
       >
-        <span className="inline-block h-2 w-2 shrink-0 bg-brand" />
+        <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-brand" />
         {current}
       </span>
     </div>

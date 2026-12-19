@@ -227,7 +227,7 @@ const NavItem = () => {
     >
       {routeGroups.map((group) => (
         <div key={group.title} className="mb-2">
-          <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-neutral-400">
+          <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-[#BFE3D2]/80">
             {group.title}
           </p>
           {group.hrefs.map((href) => {
@@ -253,8 +253,8 @@ const NavItem = () => {
                     ? `${route.label} — ${badge.count} ${badge.label}`
                     : route.label
                 }
-                className={`w-full text-white font-normal justify-start ${
-                  active && "bg-slate-600 text-sky-300"
+                className={`min-h-11 w-full text-sm text-white font-normal justify-start ${
+                  active && "bg-[#35B26F] text-white"
                 }`}
               >
                 {route.icon}

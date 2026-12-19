@@ -69,14 +69,14 @@ const NavbarActions = () => {
         aria-label="المفضلة"
         className="flex h-11 w-11 items-center justify-center"
       >
-        <CountBadge count={favoritesCount} background="#FF4D00"><Heart style={{ fontSize: "25px" }} strokeWidth={2.2} /></CountBadge>
+        <CountBadge count={favoritesCount} background="#EC4899"><Heart style={{ fontSize: "25px" }} strokeWidth={2.2} /></CountBadge>
       </button>
       <button
         onClick={() => router.push("/cart")}
         aria-label="السلة"
         className="flex h-11 w-11 items-center justify-center"
       >
-        <CountBadge count={shopCount} background="#171717"><ShoppingCart style={{ fontSize: "25px" }} className="h-[25px] w-[25px]" strokeWidth={2.2} /></CountBadge>
+        <CountBadge count={shopCount} background="#35B26F"><ShoppingCart style={{ fontSize: "25px" }} className="h-[25px] w-[25px]" strokeWidth={2.2} /></CountBadge>
       </button>
     </div>
   );

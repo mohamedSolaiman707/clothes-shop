@@ -10,7 +10,7 @@ import NavItem from "./nav-item";
 // and scrolls the same way. Main content scroll is untouched.
 const Sidebar = () => {
   return (
-    <div className="admin-sidebar-scroll relative min-h-0 w-64 flex-1 overflow-y-auto overscroll-contain bg-neutral-800 py-4 font-medium text-xs max-md:w-full md:fixed md:bottom-0 md:top-14 md:block md:flex-none">
+    <div className="admin-sidebar-scroll relative min-h-0 w-64 flex-1 overflow-y-auto overscroll-contain bg-[#23404D] py-3 font-medium text-sm max-md:w-full md:fixed md:bottom-0 md:top-14 md:block md:flex-none">
       <NavItem />
     </div>
   );

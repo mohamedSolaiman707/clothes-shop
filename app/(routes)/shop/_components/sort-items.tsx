@@ -84,7 +84,7 @@ const SortItemsInner = () => {
         type="button"
         onClick={toggleRatingFilter}
         aria-pressed={ratingActive}
-        className={`border-2 border-ink px-3 py-1.5 text-sm font-bold transition-colors ${
+        className={`min-h-11 border-2 border-ink px-3 py-1.5 text-sm font-bold transition-colors ${
           ratingActive ? "bg-ink text-paper" : "bg-white hover:bg-paper"
         }`}
       >
@@ -94,7 +94,7 @@ const SortItemsInner = () => {
         <button
           type="button"
           onClick={() => router.replace(pathName)}
-          className="border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
+          className="min-h-11 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
         >
           مسح كل الفلاتر
         </button>
@@ -104,7 +104,7 @@ const SortItemsInner = () => {
           ترتيب حسب
         </label>
         <select
-          className="ms-2 min-h-11 border-2 border-ink bg-white p-1.5 text-sm font-bold"
+          className="ms-2 h-12 border-2 border-ink bg-white p-1.5 text-sm font-bold"
           name="sorting"
           id="shop-sort"
           aria-label="ترتيب المنتجات"

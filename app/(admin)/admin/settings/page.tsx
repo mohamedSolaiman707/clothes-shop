@@ -38,7 +38,7 @@ const settingLinks = [
 
 const SettingsPage = () => {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 px-4 pb-10 pt-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-4 pb-8 pt-5">
       <nav aria-label="روابط الإعدادات" className="w-full">
         <h1 className="mb-3 text-lg font-bold">الإعدادات</h1>
         <ul className="grid gap-2 sm:grid-cols-2">

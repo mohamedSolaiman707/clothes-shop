@@ -7,7 +7,7 @@ import Sidebar from "./Sidebar";
 
 const Navbar = () => {
   return (
-    <nav className="z-50 fixed bg-neutral-800 w-full h-14 flex items-center justify-between px-4 border-b border-b-gray-600">
+    <nav className="z-50 fixed bg-[#23404D] w-full h-14 flex items-center justify-between px-4 border-b border-b-[#BFE3D2]/30">
       <div className="flex items-center gap-x-2">
         <Logo />
         <MobileSidebar>

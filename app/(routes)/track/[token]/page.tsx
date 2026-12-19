@@ -46,20 +46,20 @@ const TrackTokenPage = async ({
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:py-10 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           تتبع طلبك
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
 
         {order ? (
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <OrderTrackingView
               order={toTrackingPayload(order)}
               trackingToken={decodeURIComponent(token)}
             />
             {order.status === "delivered" ? (
-              <div className="mt-6 space-y-4 border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
+              <div className="mt-6 space-y-4 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-4 shadow-hard sm:p-6">
                 <h2 className="text-xl font-extrabold">
                   وصلتك القطع؟ قيّمها ⭐
                 </h2>
@@ -100,16 +100,16 @@ const TrackTokenPage = async ({
             ) : null}
           </div>
         ) : (
-          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
-            <PackageSearch className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">رابط التتبع ده مش صالح</h2>
+          <div className="mt-6 flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:mt-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-hard">
+            <PackageSearch className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">رابط التتبع ده مش صالح</h2>
             <p className="max-w-md font-semibold text-neutral-600">
               يمكن الرابط اتنسخ ناقص أو اتغيّر. متقلقش — تقدر تتابع طلبك
               برقم الطلب ورقم موبايلك من صفحة التتبع.
             </p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
             >
               <Link href="/track">تتبع برقم الطلب والموبايل</Link>
             </Button>

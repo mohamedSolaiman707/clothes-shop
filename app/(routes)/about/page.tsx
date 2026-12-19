@@ -34,20 +34,20 @@ const AboutPage = async () => {
   return (
     <div>
       <Container>
-        <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
+        <div className="px-4 py-6 sm:px-6 sm:py-10 lg:px-16 max-w-3xl">
           <div className="flex items-center gap-3">
             <ZomaMascot className="h-12 w-12" />
-            <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">
+            <h1 className="text-2xl font-bold text-[#23404D] lg:text-3xl">
               من نحن — ZOMA
             </h1>
           </div>
-          <p className="text-gray-700 leading-8 mt-6">
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8 mt-6">
             ZOMA — New Baby..New Life. كل احتياجاتك انتي والبيبي في
             مكان واحد: من حديثي الولادة لحد 3 سنين، لبس ومستلزمات
             رضاعة وعناية وعربيات وكراسي وشنط وبطاطين وهدايا، والأسعار
             واضحة على كل قطعة من غير ما تسألي في الرسايل.
           </p>
-          <p className="text-gray-700 leading-8 mt-4">
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8 mt-4">
             فرعنا في {ZOMA_ADDRESS}، ومواعيدنا {ZOMA_HOURS}. للاستفسار
             عن منتج أو مقاس كلمينا واتساب على{" "}
             <a
@@ -55,13 +55,13 @@ const AboutPage = async () => {
               target="_blank"
               rel="noopener noreferrer"
               dir="ltr"
-              className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
+              className="font-semibold text-[#23404D] underline decoration-2 underline-offset-4 hover:text-brand"
             >
               {ZOMA_PHONE_DISPLAY}
             </a>
             .
           </p>
-          <p className="text-gray-700 leading-8 mt-4">
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8 mt-4">
             اختاري بالعمر والنوع، ومقاس طفلك مرشح في كل قطعة قبل ما
             تطلبي. ولو المقاس مطلعش مظبوط، عندك استبدال مقاس خلال{" "}
             {exchangeDaysLabel(exchangeDays)} من غير تعقيد — لأن راحة

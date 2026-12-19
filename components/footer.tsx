@@ -70,9 +70,9 @@ const Footer = () => {
   const whatsappNumber = isZoma ? ZOMA_WHATSAPP_NUMBER : WHATSAPP_NUMBER;
   const phoneDisplay = isZoma ? ZOMA_PHONE_DISPLAY : CONTACT_PHONE_DISPLAY;
   return (
-    <footer className="bg-ink text-paper border-t-2 border-ink mt-0">
+    <footer className="bg-ink text-paper mt-0">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5 md:py-10 md:gap-8 lg:py-12">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:gap-8 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:gap-8 lg:grid-cols-4">
           <div className="col-span-2 flex flex-col items-start gap-2 md:col-span-1 md:gap-3">
             <Wordmark light theme={theme} className="text-2xl md:text-4xl" />
             {!isZoma && (
@@ -101,7 +101,7 @@ const Footer = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
+                className="py-2.5 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 {link.label}
               </Link>
@@ -114,7 +114,7 @@ const Footer = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className="py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
+                className="py-2.5 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 {link.label}
               </Link>
@@ -127,7 +127,7 @@ const Footer = () => {
               href={`https://wa.me/${whatsappNumber}`}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
+              className="flex items-center gap-2 py-2.5 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
             >
               <MessageCircle size={18} className="text-brand" />
               <bdi>واتساب:{" "}<span dir="ltr" className="ms-1">{phoneDisplay}</span></bdi>
@@ -135,7 +135,7 @@ const Footer = () => {
             {!isZoma && CONTACT_EMAIL && (
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
+              className="flex items-center gap-2 py-2.5 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
             >
               <Mail size={18} className="text-brand" />
               <span dir="ltr">{CONTACT_EMAIL}</span>
@@ -143,11 +143,11 @@ const Footer = () => {
             )}
             {isZoma && (
               <>
-                <p className="flex items-start gap-2 py-2 text-sm font-bold leading-6 text-paper/85 md:py-0 md:leading-normal">
+                <p className="flex items-start gap-2 py-2.5 text-sm font-bold leading-6 text-paper/85 md:py-0 md:leading-normal">
                   <MapPin size={18} className="mt-0.5 shrink-0 text-brand" />
                   {ZOMA_ADDRESS}
                 </p>
-                <p className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 md:py-0 md:leading-normal">
+                <p className="flex items-center gap-2 py-2.5 text-sm font-bold leading-6 text-paper/85 md:py-0 md:leading-normal">
                   <Clock size={18} className="text-brand" />
                   {ZOMA_HOURS}
                 </p>
@@ -160,7 +160,7 @@ const Footer = () => {
                 href={`https://instagram.com/${INSTAGRAM_HANDLE.replace(/^@/, "")}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 py-2 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
+                className="flex items-center gap-2 py-2.5 text-sm font-bold leading-6 text-paper/85 transition hover:text-brand md:py-0 md:text-sm md:leading-normal"
               >
                 <Instagram size={18} className="text-brand" />
                 <span dir="ltr">{INSTAGRAM_HANDLE}</span>
@@ -180,9 +180,9 @@ const Footer = () => {
       {isZoma ? (
         <div
           aria-hidden="true"
-          className="select-none overflow-visible px-4 pb-6 pt-2 text-center leading-none"
+          className="select-none overflow-visible px-4 pb-4 pt-2 text-center leading-none sm:pb-6"
         >
-          <ZomaLetters className="text-[16vw] leading-[1.05] opacity-80 md:text-[11vw] lg:text-[9rem]" />
+          <ZomaLetters className="text-[13vw] leading-[1.05] opacity-80 md:text-[11vw] lg:text-[9rem]" />
         </div>
       ) : isKids ? (
         <div

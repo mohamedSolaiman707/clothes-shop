@@ -129,9 +129,9 @@ export default async function AdminPage({
           <Link
             key={p.key}
             href={`/admin?period=${p.key}`}
-            className={`px-4 py-1.5 rounded-full text-sm border ${
+            className={`inline-flex min-h-11 items-center px-4 py-1.5 rounded-full text-sm border ${
               period === p.key
-                ? "bg-neutral-900 text-white border-neutral-900"
+                ? "bg-[#23404D] text-white border-[#23404D]"
                 : "bg-white hover:bg-neutral-100"
             }`}
           >
@@ -192,7 +192,7 @@ export default async function AdminPage({
                 title={`${day.dateKey} — ${day.orders} طلب — ${formatPrice(day.gross)}`}
               >
                 <div
-                  className="w-full max-w-8 bg-orange-500 rounded-t"
+                  className="w-full max-w-8 bg-[#35B26F] rounded-t"
                   style={{
                     height: `${Math.max(2, (day.gross / maxGross) * 100)}%`,
                   }}

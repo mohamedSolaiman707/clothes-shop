@@ -66,7 +66,7 @@ function toDateInput(value: string | null): string {
 }
 
 const inputClass =
-  "w-full border-2 border-neutral-300 bg-white px-3 py-2 font-semibold outline-none focus:border-neutral-800";
+  "w-full border-2 border-neutral-300 bg-white px-3 py-2 font-semibold outline-none focus:border-[#23404D]";
 
 export default function CouponsManager() {
   const [coupons, setCoupons] = useState<CouponRow[]>([]);
@@ -212,7 +212,7 @@ export default function CouponsManager() {
       <form
         onSubmit={onSubmit}
         noValidate
-        className="mt-6 border-2 border-neutral-800 bg-white p-5 shadow-hard"
+        className="mt-6 border-2 border-[#23404D] bg-white p-5 shadow-hard"
       >
         <h2 className="text-lg font-black">
           {editingId ? "تعديل كوبون" : "كوبون جديد"}
@@ -352,7 +352,7 @@ export default function CouponsManager() {
           <label className="flex items-center gap-2 font-bold">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-[#FF4D00]"
+              className="h-5 w-5 accent-[#35B26F]"
               checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
             />
@@ -363,7 +363,7 @@ export default function CouponsManager() {
           <button
             type="submit"
             disabled={saving}
-            className="border-2 border-neutral-800 bg-neutral-800 px-6 py-2.5 font-black text-white shadow-hard hover:bg-brand disabled:opacity-50"
+            className="border-2 border-[#23404D] bg-[#23404D] px-6 py-2.5 font-black text-white shadow-hard hover:bg-brand disabled:opacity-50"
           >
             {saving ? "جاري الحفظ…" : editingId ? "حفظ التعديل" : "إنشاء الكوبون"}
           </button>
@@ -379,10 +379,10 @@ export default function CouponsManager() {
         </div>
       </form>
 
-      <div className="mt-8 overflow-x-auto border-2 border-neutral-800 bg-white shadow-hard">
+      <div className="mt-8 overflow-x-auto border-2 border-[#23404D] bg-white shadow-hard">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
-            <tr className="border-b-2 border-neutral-800 bg-neutral-100 text-start">
+            <tr className="border-b-2 border-[#23404D] bg-neutral-100 text-start">
               <th className="p-3 text-start">الكود</th>
               <th className="p-3 text-start">الخصم</th>
               <th className="p-3 text-start">الحالة</th>

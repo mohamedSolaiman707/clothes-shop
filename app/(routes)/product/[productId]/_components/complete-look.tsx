@@ -220,7 +220,7 @@ const CompleteLook = ({
 
   if (source === "similar") {
     return (
-      <section aria-label="منتجات مشابهة" className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+      <section aria-label="منتجات مشابهة" className="mt-7 space-y-4 lg:mt-16 lg:space-y-6">
         <h2 className="font-extrabold text-[22px] lg:text-3xl">
           منتجات مشابهة
           <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
@@ -289,7 +289,7 @@ const CompleteLook = ({
           : copy.completeLook
         : "كمّل اللوك";
   return (
-    <section aria-label={lookLabel} className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
+    <section aria-label={lookLabel} className="mt-7 space-y-4 lg:mt-16 lg:space-y-6">
       <div>
         <h2 className="font-extrabold text-[22px] lg:text-3xl">
           {lookLabel}

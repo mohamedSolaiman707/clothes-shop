@@ -73,11 +73,11 @@ const ConfirmationPage = () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-3xl px-4 py-6 sm:py-10 sm:px-6 lg:px-8">
         {!checked ? null : !order ? (
-          <div className="flex flex-col items-center gap-4 py-24 text-center">
-            <ShoppingBag className="h-16 w-16" />
-            <h1 className="text-2xl font-extrabold">مفيش طلب لسه اتأكد هنا</h1>
+          <div className="flex flex-col items-center gap-4 py-12 text-center sm:py-24">
+            <ShoppingBag className="h-11 w-11 sm:h-16 sm:w-16" />
+            <h1 className="text-xl font-extrabold sm:text-2xl">مفيش طلب لسه اتأكد هنا</h1>
             <p className="font-semibold text-neutral-600">
               لو لسه عاملة طلب، تقدري تتابعي حالته برقم الطلب ورقم موبايلك، أو هتلاقيه في «طلباتي» لو كنتِ مسجلة دخول.
             </p>
@@ -99,9 +99,9 @@ const ConfirmationPage = () => {
           </div>
         ) : (
           <>
-            <div className="rounded-[28px] bg-white p-6 text-center ring-1 ring-[#DDEEE5] sm:p-8">
-              <CheckCircle2 className="mx-auto h-16 w-16 text-[#2FA37C]" />
-              <h1 className="mt-4 text-3xl font-extrabold">تم استلام طلبك 🎉</h1>
+            <div className="rounded-[28px] bg-white p-5 text-center sm:p-8 ring-1 ring-[#DDEEE5] sm:p-8">
+              <CheckCircle2 className="mx-auto h-12 w-12 sm:h-16 sm:w-16 text-[#2FA37C]" />
+              <h1 className="mt-4 text-2xl font-extrabold sm:text-3xl">تم استلام طلبك 🎉</h1>
               <p className="mt-2 font-semibold text-neutral-600">
                 هنتصل بيكي من ZOMA لتأكيد الطلب قبل الشحن، فخلي موبايلك قريب منك.
               </p>
@@ -110,7 +110,7 @@ const ConfirmationPage = () => {
               </p>
               <p
                 dir="ltr"
-                className="mt-1 inline-block rounded-full bg-[#FFFBF2] px-5 py-2 ring-1 ring-[#BFE3D2] text-2xl font-extrabold tracking-wide"
+                className="mt-1 inline-block rounded-full bg-[#FFFBF2] px-5 py-2 ring-1 ring-[#BFE3D2] text-xl font-extrabold sm:text-2xl tracking-wide"
               >
                 {order.orderNumber}
               </p>
@@ -118,7 +118,7 @@ const ConfirmationPage = () => {
 
             {/* Order-tracking phase: secret link (one tap) + save-it
                 actions; the /track form is the fallback if it is lost. */}
-            <section className="mt-6 rounded-[28px] bg-[#E3F2E9] p-6 ring-1 ring-[#BFE3D2] sm:p-8">
+            <section className="mt-6 rounded-[28px] bg-[#E3F2E9] p-5 ring-1 ring-[#BFE3D2] sm:p-8">
               <h2 className="flex items-center gap-2 text-xl font-extrabold">
                 <PackageSearch className="h-6 w-6 text-[#2FA37C]" />
                 تابعي حالة طلبك
@@ -190,7 +190,7 @@ const ConfirmationPage = () => {
               </p>
             </section>
 
-            <section className="mt-6 rounded-[28px] bg-white p-6 ring-1 ring-[#DDEEE5] sm:p-8">
+            <section className="mt-6 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-8">
               <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
               <ul className="mt-5 space-y-4">
                 {order.items.map((item, index) => (

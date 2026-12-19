@@ -40,7 +40,7 @@ const Summary = () => {
 
   return (
     <>
-      <div className="mt-8 rounded-[28px] bg-white p-5 ring-1 ring-[#DDEEE5] sm:p-6 lg:col-span-5 lg:mt-0 lg:p-7">
+      <div className="mt-6 rounded-[28px] bg-white p-5 sm:mt-8 ring-1 ring-[#DDEEE5] sm:p-6 lg:col-span-5 lg:mt-0 lg:p-7">
         <h2 className="text-lg font-extrabold">ملخص الطلب</h2>
         <div className="mt-5 space-y-4">
           <FreeShippingProgress

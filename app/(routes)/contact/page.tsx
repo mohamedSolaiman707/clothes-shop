@@ -24,14 +24,14 @@ const ContactPage = async () => {
   return (
     <div>
       <Container>
-        <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">تواصل معنا</h1>
-          <p className="text-gray-700 leading-8 mt-6">
+        <div className="px-4 py-6 sm:px-6 sm:py-10 lg:px-16 max-w-3xl">
+          <h1 className="text-2xl font-bold text-[#23404D] lg:text-3xl">تواصل معنا</h1>
+          <p className="text-sm leading-7 text-[#526B76] sm:text-base sm:leading-8 mt-6">
             كل احتياجاتك انتي والبيبي في مكان واحد — من حديثي الولادة
             لحد 3 سنين. للاستفسار عن منتج أو مقاس، كلمي الفرع واتساب
             أو زورينا في طنطا.
           </p>
-          <div className="mt-8 space-y-4 text-gray-700 leading-8">
+          <div className="mt-6 space-y-4 text-sm leading-7 text-[#526B76] sm:mt-8 sm:text-base sm:leading-8">
             <p>
               <span className="font-semibold">واتساب / هاتف الفرع: </span>
               <a
@@ -39,7 +39,7 @@ const ContactPage = async () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 dir="ltr"
-                className="font-semibold text-gray-900 underline decoration-2 underline-offset-4 hover:text-brand"
+                className="font-semibold text-[#23404D] underline decoration-2 underline-offset-4 hover:text-brand"
               >
                 {ZOMA_PHONE_DISPLAY}
               </a>

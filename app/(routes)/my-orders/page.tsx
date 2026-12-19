@@ -61,16 +61,16 @@ const MyOrdersPage = async () => {
 
   return (
     <div>
-      <div className="mx-auto min-h-screen max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto min-h-screen max-w-5xl px-4 py-6 sm:py-8 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold lg:text-[32px]">
           طلباتي
           <span className="mt-2 block h-1.5 w-16 bg-brand" />
         </h1>
 
         {!userId ? (
-          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
-            <UserRound className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">سجّل دخولك عشان تشوف طلباتك</h2>
+          <div className="mt-6 flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:mt-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-hard">
+            <UserRound className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">سجّل دخولك عشان تشوف طلباتك</h2>
             <p className="max-w-md font-semibold text-neutral-600">
               طلباتك اللي عملتها وانت مسجل دخول هتظهر هنا بحالتها. ولو طلبت
               كزائر، تقدر تتابع طلبك برقم الطلب ورقم موبايلك من صفحة
@@ -79,42 +79,42 @@ const MyOrdersPage = async () => {
             <div className="flex flex-wrap justify-center gap-3">
               <Button
                 asChild
-                className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+                className="h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
               >
                 <Link href="/sign-in">تسجيل الدخول</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 border-2 border-ink px-8 font-extrabold shadow-hard"
+                className="h-12 rounded-full border border-[#BFE3D2] bg-white px-8 font-extrabold shadow-hard"
               >
                 <Link href="/track">تتبع طلبك</Link>
               </Button>
               <Button
                 asChild
                 variant="outline"
-                className="h-12 border-2 border-ink px-8 font-extrabold shadow-hard"
+                className="h-12 rounded-full border border-[#BFE3D2] bg-white px-8 font-extrabold shadow-hard"
               >
                 <Link href="/sign-up">إنشاء حساب</Link>
               </Button>
             </div>
           </div>
         ) : orders.length === 0 ? (
-          <div className="mt-10 flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
-            <PackageOpen className="h-14 w-14" />
-            <h2 className="text-2xl font-extrabold">لسه معملتش أي طلب</h2>
+          <div className="mt-6 flex flex-col items-center gap-3 rounded-[1.5rem] border border-[#BFE3D2] bg-white px-5 py-8 sm:mt-10 sm:gap-4 sm:rounded-[2rem] sm:px-6 sm:py-12 text-center shadow-hard">
+            <PackageOpen className="h-11 w-11 sm:h-14 sm:w-14" />
+            <h2 className="text-xl font-extrabold sm:text-2xl">لسه معملتش أي طلب</h2>
             <p className="font-semibold text-neutral-600">
               أول طلب تعمله هيظهر هنا وتقدر تتابع حالته.
             </p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 rounded-full bg-brand px-8 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
             >
               <Link href="/shop">ابدأ التسوق</Link>
             </Button>
           </div>
         ) : (
-          <ul className="mt-8 space-y-5">
+          <ul className="mt-6 space-y-3 sm:mt-8 sm:space-y-5">
             {orders.map((order: any) => {
               const status = fulfillmentStatus(order.status);
               const trackingToken = createTrackingToken(order.orderNumber);
@@ -124,7 +124,7 @@ const MyOrdersPage = async () => {
               return (
                 <li
                   key={order.id}
-                  className="border-2 border-ink bg-white p-5 shadow-hard sm:p-6"
+                  className="rounded-[1.5rem] border border-[#BFE3D2] bg-white p-4 shadow-hard sm:p-6"
                 >
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <p dir="ltr" className="text-lg font-extrabold">

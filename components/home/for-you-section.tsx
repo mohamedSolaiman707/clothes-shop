@@ -48,12 +48,12 @@ const ForYouSection = ({
   if (picks.length < 2) return null;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
+    <section className="mx-auto max-w-7xl px-4 py-6 lg:py-14">
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-[22px] font-extrabold lg:text-3xl">
-              <Sparkles className="h-7 w-7 text-brand" aria-hidden />
+            <h2 className="flex items-center gap-2 text-[20px] font-extrabold lg:text-3xl">
+              <Sparkles className="h-5 w-5 lg:h-7 lg:w-7 text-brand" aria-hidden />
               {copy.forYouTitle}
             </h2>
             <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
@@ -69,14 +69,14 @@ const ForYouSection = ({
               clearTaste();
               setDismissed(true);
             }}
-            className="flex items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
+            className="flex min-h-11 items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
           >
             <X className="h-4 w-4" aria-hidden />
             {copy.isKids ? "مش مهتمة — امسحي ذوقي" : "مش مهتم — امسح ذوقي"}
           </button>
         </div>
       </Reveal>
-      <div className="mt-6 grid grid-cols-2 items-start gap-3 sm:gap-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 items-start gap-2.5 sm:gap-6 md:grid-cols-3 lg:mt-8 xl:grid-cols-4">
         {picks.map((product, i) => (
           <Reveal key={product.id} delay={(i % 4) * 80} className="min-w-0">
             <ProductCard data={product} />

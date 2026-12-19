@@ -57,11 +57,11 @@ const OrderTrackingView = ({
 
   return (
     <div>
-      <section className="border-2 border-ink bg-white p-6 shadow-hard sm:p-8">
+      <section className="rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 shadow-hard sm:p-8">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div>
             <p className="text-sm font-bold text-neutral-500">رقم الطلب</p>
-            <p dir="ltr" className="text-2xl font-extrabold tracking-wide">
+            <p dir="ltr" className="text-xl font-extrabold tracking-wide sm:text-2xl">
               {order.orderNumber}
             </p>
           </div>
@@ -124,7 +124,7 @@ const OrderTrackingView = ({
             </div>
           </div>
         ) : (
-          <ol className="mt-8 flex items-start">
+          <ol className="mt-6 flex items-start sm:mt-8">
             {TRACKING_STEPS.map((step, index) => {
               const done = index < stepIndex;
               const current = index === stepIndex;
@@ -183,7 +183,7 @@ const OrderTrackingView = ({
         ) : null}
       </section>
 
-      <section className="mt-6 border-2 border-ink bg-white p-6 shadow-hard sm:p-8">
+      <section className="mt-6 rounded-[1.5rem] border border-[#BFE3D2] bg-white p-5 shadow-hard sm:p-8">
         <h2 className="text-xl font-extrabold">ملخص الطلب</h2>
         <ul className="mt-5 space-y-4">
           {order.items.map((item, index) => (
@@ -280,7 +280,7 @@ const OrderTrackingView = ({
         </Button>
         <Button
           asChild
-          className="h-12 flex-1 border-2 border-ink bg-ink px-6 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+          className="h-12 flex-1 rounded-full bg-brand px-6 font-extrabold text-white shadow-hard-brand hover:bg-brand-dark"
         >
           <Link href="/shop">كمّل تسوق</Link>
         </Button>

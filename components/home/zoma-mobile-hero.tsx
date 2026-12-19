@@ -102,7 +102,7 @@ export default function ZomaMobileHero() {
           <button
             type="submit"
             aria-label="بحث"
-            className="absolute end-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-white"
+            className="absolute end-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-white"
           >
             <Search size={19} aria-hidden />
           </button>

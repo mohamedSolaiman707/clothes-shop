@@ -300,7 +300,7 @@ export default function LookItemPicker({
                 aria-label={`لون ${color}`}
                 aria-pressed={selection?.color === color}
                 title={color}
-                className={`h-9 w-9 border-2 ${
+                className={`h-11 w-11 border-2 ${
                   selection?.color === color
                     ? "border-brand ring-2 ring-brand/40"
                     : "border-ink/30"

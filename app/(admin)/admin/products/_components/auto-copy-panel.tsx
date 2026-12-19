@@ -86,7 +86,7 @@ export default function AutoCopyPanel(props: Props) {
     setDraft((d) => (d ? { ...d, ...patch } : d));
 
   return (
-    <section className="w-full max-w-3xl border-2 border-neutral-800 bg-white p-4 mt-6">
+    <section className="w-full max-w-3xl border-2 border-[#23404D] bg-white p-4 mt-6">
       <h2 className="font-black text-lg">اكتبلي الوصف ✍️</h2>
       <p className="text-sm text-neutral-600 mt-1">
         بيكتب وصف وSEO من بيانات المنتج الحقيقية بس، من غير ما يخترع خامة
@@ -95,7 +95,7 @@ export default function AutoCopyPanel(props: Props) {
       {!draft ? (
         <button
           onClick={generate}
-          className="mt-3 bg-neutral-900 text-white font-black px-5 py-2.5"
+          className="mt-3 bg-[#23404D] text-white font-black px-5 py-2.5"
         >
           اكتبلي الوصف
         </button>
@@ -135,7 +135,7 @@ export default function AutoCopyPanel(props: Props) {
             <button
               onClick={approve}
               disabled={saving}
-              className="bg-neutral-900 text-white font-black px-5 py-2.5 disabled:opacity-50"
+              className="bg-[#23404D] text-white font-black px-5 py-2.5 disabled:opacity-50"
             >
               اعتمد واحفظ
             </button>

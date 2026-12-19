@@ -239,7 +239,7 @@ const Lightbox: React.FC<LightboxProps> = ({
                     : `الصورة ${i + 1}`
                 }
                 aria-current={i === index ? "true" : undefined}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden border-2 bg-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                className={`relative h-14 w-14 shrink-0 overflow-hidden border-2 bg-[#23404D] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   i === index ? "border-brand" : "border-white/40"
                 }`}
               >
