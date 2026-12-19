@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -12,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import ExchangeSizeButton from "@/components/exchange-size-button";
 import { WHATSAPP_NUMBER } from "@/lib/brand";
+import { saveRecentOrder } from "@/lib/recent-orders";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 import {
@@ -43,6 +45,9 @@ const OrderTrackingView = ({
   orderNumber?: string;
   phone?: string;
 }) => {
+  useEffect(() => {
+    if (trackingToken) saveRecentOrder({ orderNumber: order.orderNumber, trackingToken });
+  }, [order.orderNumber, trackingToken]);
   const stepIndex = trackingStepIndex(order.status);
   const terminal = isTerminalTrackingStatus(order.status);
   const fmtDate = (iso: string) =>

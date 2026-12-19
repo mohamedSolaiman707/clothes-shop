@@ -1,0 +1,17 @@
+import fs from "fs";
+const read=(p)=>fs.readFileSync(p,"utf8");
+const page=read("app/(routes)/track/page.tsx"),api=read("app/api/track/phone/route.ts"),lib=read("lib/tracking.ts"),recent=read("lib/recent-orders.ts"),conf=read("app/(routes)/checkout/confirmation/page.tsx"),view=read("components/order-tracking-view.tsx"),hard=read("lib/hardening.ts"),pkg=read("package.json");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("phone-only primary form",page.includes("/api/track/phone")&&page.includes("مش لازم تفتكري رقم الطلب"));
+t("masked payload only",lib.includes("MaskedTrackingPayload")&&lib.includes("maskOrderNumber")&&!api.includes("total:")&&!api.includes("customerName"));
+t("masked select narrow",api.includes("select: {")&&api.includes("take: 5")&&api.includes("180 * 24"));
+t("strict rate limits",hard.includes("trackingPhoneOnlyPerIp: { limit: 10")&&hard.includes("trackingPhoneOnlyPerPhone: { limit: 5")&&api.includes("trackingPhoneOnlyPerPhone"));
+t("phone variants",lib.includes("phoneLookupVariants")&&api.includes("customerPhone: { in: variants }"));
+t("device recent orders",recent.includes("RECENT_ORDERS_MAX = 5")&&page.includes("طلباتك على الجهاز ده")&&page.includes("clearRecentOrders"));
+t("recent stores no PII",!recent.includes("customerPhone")&&!recent.includes("address:")&&recent.includes("trackingToken"));
+t("saved at confirmation + token open",conf.includes("saveRecentOrder")&&view.includes("saveRecentOrder"));
+t("whatsapp prefilled own-number proof",page.includes("wa.me/${WHATSAPP_NUMBER}")&&page.includes("رقم موبايلي هو اللي بكلمكم منه"));
+t("full detail still order+phone",page.includes("معايا رقم الطلب")&&page.includes('axios.post("/api/track"'));
+t("no paid sms",!api.toLowerCase().includes("twilio")&&!page.includes("كود تحقق"));
+t("test wired",pkg.includes("test-zoma-tracking-easy.mjs"));
+console.log(`zoma-tracking-easy: ${pass}/${pass+fail}`);process.exit(fail?1:0);

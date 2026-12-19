@@ -20,6 +20,7 @@ import {
   type PlacedOrderSummary,
 } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
+import { saveRecentOrder } from "@/lib/recent-orders";
 
 // Checkout COD phase: shown right after a successful order. The summary
 // comes from the server response stashed in sessionStorage by /checkout —
@@ -63,6 +64,7 @@ const ConfirmationPage = () => {
           Array.isArray(parsed.items)
         ) {
           setOrder(parsed as PlacedOrderSummary);
+          saveRecentOrder({ orderNumber: parsed.orderNumber, trackingToken: parsed.trackingToken });
         }
       }
     } catch {
@@ -185,8 +187,8 @@ const ConfirmationPage = () => {
                 </Button>
               )}
               <p className="mt-4 text-sm font-semibold text-neutral-500">
-                ضاع الرابط؟ متقلقش — ادخل صفحة «تابعي طلبك» واكتب رقم
-                الطلب ورقم موبايلك وهتلاقي الحالة على طول.
+                مش لازم تحفظي رقم الطلب: طلبك اتحفظ على الجهاز ده وهيظهر
+                في صفحة «تابعي طلبك»، أو اكتبي رقم موبايلك بس هناك.
               </p>
             </section>
 
