@@ -13,7 +13,7 @@ import {
 import KidsHeroAgeForm from "./kids-hero-age-form";
 import ZomaMobileHero from "./zoma-mobile-hero";
 import ZomaHeroCarousel from "./zoma-hero-carousel";
-import { DEFAULT_HERO_SLIDE, type HeroSlide } from "@/lib/hero-carousel";
+import { DEFAULT_HERO_SLIDES, type HeroSlide } from "@/lib/hero-carousel";
 import { ZomaLogo, ZomaMascot } from "@/components/zoma-brand";
 import {
   ZOMA_ADDRESS,
@@ -49,8 +49,7 @@ const CATEGORY_PHOTOS: { src: string; alt: string }[] = [
   { src: "/images/categories/all.jpg", alt: "تشكيلة ملابس أطفال ناعمة" },
 ];
 
-export function ZomaHero({ slides: input = [DEFAULT_HERO_SLIDE] }: { slides?: HeroSlide[] }) {
-  const slides = input.length ? input : [DEFAULT_HERO_SLIDE];
+export function ZomaHero({ slides = DEFAULT_HERO_SLIDES }: { slides?: HeroSlide[] }) {
   return (
     <>
       <ZomaMobileHero slides={slides} />

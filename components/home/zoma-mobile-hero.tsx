@@ -10,7 +10,7 @@ import KidsHeroAgeForm from "./kids-hero-age-form";
 import { LiveSearchDropdown, useLiveSearch } from "@/components/live-search-suggestions";
 import { ZOMA_AGE_CHIPS } from "@/lib/zoma-preset";
 import ZomaHeroCarousel from "./zoma-hero-carousel";
-import { DEFAULT_HERO_SLIDE, type HeroSlide } from "@/lib/hero-carousel";
+import { DEFAULT_HERO_SLIDES, type HeroSlide } from "@/lib/hero-carousel";
 
 const AGE_PHOTOS = [
   { src: "/images/categories/newborn.jpg", alt: "طفل حديث الولادة" },
@@ -23,7 +23,7 @@ const AGE_PHOTOS = [
 // Concept 2 (photo first), mobile only: the mother/baby photo carries
 // the first screen, then search + age circles; the size helper stays
 // collapsed behind one button instead of a huge form stack.
-export default function ZomaMobileHero({ slides = [DEFAULT_HERO_SLIDE] }: { slides?: HeroSlide[] }) {
+export default function ZomaMobileHero({ slides = DEFAULT_HERO_SLIDES }: { slides?: HeroSlide[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sizeOpen, setSizeOpen] = useState(false);
@@ -37,7 +37,7 @@ export default function ZomaMobileHero({ slides = [DEFAULT_HERO_SLIDE] }: { slid
       <div className="px-4">
         <form
           role="search"
-          className="relative z-10 -mt-6"
+          className="relative z-10 mt-3"
           onSubmit={(e) => {
             e.preventDefault();
             const q = query.trim();

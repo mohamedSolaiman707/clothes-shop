@@ -12,19 +12,49 @@ export interface HeroSlide {
   showInHero: boolean;
 }
 
-// Seed/fallback: the exact current ZOMA hero, so the storefront is
-// unchanged until the admin enables their first slide.
-export const DEFAULT_HERO_SLIDE: HeroSlide = {
-  id: "default-zoma-hero",
-  imageURL: "/images/hero/mother-baby.jpg",
-  title: ZOMA_HERO_HEADLINE,
-  subtitle: "لبس ومستلزمات وعربيات وهدايا، والأسعار واضحة على كل قطعة.",
-  ctaLabel: "تسوقي الآن",
-  ctaHref: "/shop",
-  sortOrder: 0,
-  enabled: true,
-  showInHero: true,
-};
+// Seed/fallback slides: licensed photos already in the repo
+// (public/images/hero/CREDITS.md + categories/CREDITS.md), so the
+// carousel rotates out of the box before the admin adds their own.
+// `npm run seed:hero` copies these into Billboard rows once, after
+// which the admin can replace/reorder/disable each one; disabling
+// every seeded slide is respected (no fallback resurrection).
+export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "default-zoma-hero",
+    imageURL: "/images/hero/mother-baby.jpg",
+    title: ZOMA_HERO_HEADLINE,
+    subtitle: "لبس ومستلزمات وعربيات وهدايا، والأسعار واضحة على كل قطعة.",
+    ctaLabel: "تسوقي الآن",
+    ctaHref: "/shop",
+    sortOrder: 0,
+    enabled: true,
+    showInHero: true,
+  },
+  {
+    id: "default-zoma-hero-newborn",
+    imageURL: "/images/categories/newborn.jpg",
+    title: "أساسيات المولود من أول يوم",
+    subtitle: "قطع ناعمة لحديثي الولادة، ومقاس طفلك بنرشحه لك قبل ما تطلبي.",
+    ctaLabel: "تسوّقي حديثي الولادة",
+    ctaHref: "/shop?age=newborn",
+    sortOrder: 1,
+    enabled: true,
+    showInHero: true,
+  },
+  {
+    id: "default-zoma-hero-gifts",
+    imageURL: "/images/categories/gifts.jpg",
+    title: "هدية بيبي جاهزة توصل لباب البيت",
+    subtitle: "اختاري القطعة وسيبي التغليف وكارت الإهداء علينا.",
+    ctaLabel: "تسوّقي الهدايا",
+    ctaHref: "/shop?age=newborn",
+    sortOrder: 2,
+    enabled: true,
+    showInHero: true,
+  },
+];
+
+export const DEFAULT_HERO_SLIDE: HeroSlide = DEFAULT_HERO_SLIDES[0];
 
 export function cleanHeroHref(raw: unknown): string {
   const href = typeof raw === "string" ? raw.trim() : "";
@@ -38,7 +68,8 @@ export function cleanHeroHref(raw: unknown): string {
 }
 
 export function normalizeHeroSlides(rows: any[] | null | undefined): HeroSlide[] {
-  const slides = (rows ?? [])
+  const heroRows = (rows ?? []).filter((r) => r && r.showInHero === true);
+  const slides = heroRows
     .filter((r) => r && r.showInHero === true && r.enabled !== false && typeof r.imageURL === "string" && r.imageURL.trim())
     .map((r, i) => ({
       id: String(r.id ?? `slide-${i}`),
@@ -53,7 +84,10 @@ export function normalizeHeroSlides(rows: any[] | null | undefined): HeroSlide[]
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
     .slice(0, 8);
-  return slides.length ? slides : [DEFAULT_HERO_SLIDE];
+  if (slides.length) return slides;
+  // Seeded/admin hero rows exist but every one is disabled: respect
+  // the admin instead of resurrecting the defaults.
+  return heroRows.length ? [] : DEFAULT_HERO_SLIDES;
 }
 
 export function parseHeroSlideInput(raw: unknown) {

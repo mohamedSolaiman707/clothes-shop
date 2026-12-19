@@ -6,7 +6,7 @@ import { MapPin, ShieldCheck, Tag } from "lucide-react";
 import { resolveImageUrl } from "@/lib/images";
 import type { HeroSlide } from "@/lib/hero-carousel";
 
-export const HERO_CAROUSEL_AUTOPLAY_MS = 5500;
+export const HERO_CAROUSEL_AUTOPLAY_MS = 4000;
 
 export default function ZomaHeroCarousel({ slides, variant = "mobile" }: { slides: HeroSlide[]; variant?: "mobile" | "desktop" }) {
   const [index, setIndex] = useState(0);
@@ -30,6 +30,7 @@ export default function ZomaHeroCarousel({ slides, variant = "mobile" }: { slide
     return () => clearTimeout(t);
   }, [multiple, paused, visible, reduced, count, index]);
 
+  if (!count) return null;
   const active = slides[index] ?? slides[0];
   const desktop = variant === "desktop";
   return (
@@ -49,7 +50,7 @@ export default function ZomaHeroCarousel({ slides, variant = "mobile" }: { slide
         ) : null;
       })}
       <div aria-hidden className="absolute inset-0 z-20 bg-gradient-to-t from-[#173F35]/95 via-[#173F35]/45 to-transparent" />
-      <div key={active.id} className={`absolute inset-x-0 bottom-0 z-30 p-4 text-white ${desktop ? "p-10 pb-14" : "pb-10"}`}>
+      <div key={active.id} className={`absolute inset-x-0 bottom-0 z-30 p-4 text-white ${desktop ? "p-10 pb-14" : "pb-12"}`}>
         <p className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold backdrop-blur">من حديثي الولادة لحد 3 سنين</p>
         {desktop ? <h1 className="mt-3 max-w-2xl text-4xl font-extrabold leading-snug">{active.title}</h1> : <h1 className="mt-3 max-w-[19rem] text-[30px] font-extrabold leading-[1.25]">{active.title}</h1>}
         {active.subtitle && <p className={`mt-2 font-semibold leading-relaxed text-white/90 ${desktop ? "max-w-xl text-base" : "max-w-[20rem] text-sm"}`}>{active.subtitle}</p>}

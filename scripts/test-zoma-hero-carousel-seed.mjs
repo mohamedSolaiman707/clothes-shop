@@ -1,0 +1,17 @@
+import fs from "fs";
+const read=(p)=>fs.readFileSync(p,"utf8");
+const lib=read("lib/hero-carousel.ts"),carousel=read("components/home/zoma-hero-carousel.tsx"),mobile=read("components/home/zoma-mobile-hero.tsx"),home=read("components/home/zoma-home-sections.tsx"),seed=read("scripts/seed-hero-slides.mjs"),pkg=read("package.json");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("three default slides",lib.includes("DEFAULT_HERO_SLIDES")&&(lib.match(/default-zoma-hero/g)||[]).length>=3);
+t("licensed existing images",lib.includes("/images/hero/mother-baby.jpg")&&lib.includes("/images/categories/newborn.jpg")&&lib.includes("/images/categories/gifts.jpg")&&fs.existsSync("public/images/categories/newborn.jpg")&&fs.existsSync("public/images/categories/gifts.jpg"));
+t("fallback is 3 slides",lib.includes("heroRows.length ? [] : DEFAULT_HERO_SLIDES"));
+t("admin disable-all respected",lib.includes("respect")&&home.includes("slides = DEFAULT_HERO_SLIDES")&&!home.includes("input.length ? input"));
+t("empty carousel renders null",carousel.includes("if (!count) return null"));
+t("autoplay 4s",carousel.includes("HERO_CAROUSEL_AUTOPLAY_MS = 4000"));
+t("dots + swipe kept",carousel.includes("شرائح الهيرو")&&carousel.includes("onTouchStart")&&carousel.includes("d <= -40"));
+t("search below hero no overlap",mobile.includes('className="relative z-10 mt-3"')&&!mobile.includes("-mt-6"));
+t("hero bottom padding for dots",carousel.includes('"pb-12"'));
+t("seed script idempotent admin-respecting",seed.includes('count({ where: { showInHero: true } })')&&seed.includes("nothing seeded")&&seed.includes("enabled: true, showInHero: true"));
+t("seed mirrors defaults",seed.includes("/images/categories/newborn.jpg")&&seed.includes("/images/categories/gifts.jpg")&&seed.includes("sortOrder: 2"));
+t("seed npm script",pkg.includes('"seed:hero": "node scripts/seed-hero-slides.mjs"'));
+console.log(`zoma-hero-carousel-seed: ${pass}/${pass+fail}`);process.exit(fail?1:0);
