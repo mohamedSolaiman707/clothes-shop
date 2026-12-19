@@ -557,15 +557,11 @@ async function getShippingEstimatesServerUncached(): Promise<
 export const getShippingEstimatesServer = cache(getShippingEstimatesServerUncached);
 
 async function getFreeShippingThresholdServerUncached(): Promise<number> {
-  try {
-    const setting = await db.storeSetting.findUnique({
-      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
-    });
-    const parsed = setting ? Number(setting.value) : 0;
-    return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
-  } catch {
-    return 0;
-  }
+  // Perf phase 1: aggregated cached settings map, no own query.
+  const { getFreeShippingThresholdSettingServer } = await import(
+    "@/lib/store-settings-server"
+  );
+  return getFreeShippingThresholdSettingServer();
 }
 export const getFreeShippingThresholdServer = cache(getFreeShippingThresholdServerUncached);
 

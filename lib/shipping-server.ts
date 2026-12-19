@@ -12,6 +12,7 @@ import { cache } from "react";
 
 import { db } from "@/lib/db";
 import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
+import { getStoreSettingsMapServer } from "@/lib/store-settings-map";
 import {
   deriveZonePrice,
   isOverridePrice,
@@ -37,14 +38,14 @@ type ZoneRow = {
 // but a single render no longer runs the same 3 queries repeatedly.
 export const getShippingConfigServer = cache(
 async function getShippingConfigServer(): Promise<ShippingConfig> {
-  const [rateRows, zoneRows, setting] = await Promise.all([
+  const [rateRows, zoneRows, settingsMap] = await Promise.all([
     db.shippingRate.findMany() as Promise<RateRow[]>,
     (db.shippingZone.findMany() as Promise<ZoneRow[]>).catch(
       () => [] as ZoneRow[]
     ),
-    db.storeSetting.findUnique({
-      where: { key: FREE_SHIPPING_THRESHOLD_KEY },
-    }),
+    // Perf phase 1: threshold from the aggregated cached settings
+    // map (shared with layout getters), not its own query.
+    getStoreSettingsMapServer(),
   ]);
 
   const rowByGovernorate = new Map(rateRows.map((row) => [row.governorate, row]));
@@ -91,7 +92,7 @@ async function getShippingConfigServer(): Promise<ShippingConfig> {
     };
   });
 
-  const parsedThreshold = setting ? Number(setting.value) : 0;
+  const parsedThreshold = Number(settingsMap[FREE_SHIPPING_THRESHOLD_KEY]);
   return {
     rates,
     zones,

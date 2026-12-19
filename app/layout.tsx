@@ -6,10 +6,13 @@ import { getSiteUrl } from "@/lib/seo";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import { ReactQueryProvider } from "@/providers/ReactQueryProvider";
 import { ToastProvider } from "@/providers/toast-provider";
-import { ClerkProvider } from "@clerk/nextjs";
-import { arSA } from "@clerk/localizations";
+import { DeferredClerkProvider } from "@/providers/clerk-provider";
 
-const cairo = Cairo({ subsets: ["arabic", "latin"] });
+// Perf phase 1: Cairo is a variable font — one file per subset
+// covers every weight (400-900) the UI uses, which is lighter than
+// shipping static weights. Arabic subset has no digits and latin
+// has no Arabic, so both subsets stay; display swap avoids FOIT.
+const cairo = Cairo({ subsets: ["arabic", "latin"], display: "swap" });
 
 // SEO + speed phase: root metadata defaults. metadataBase comes
 // from lib/seo's single base-URL helper (FRONTEND_STORE_URL), so
@@ -139,12 +142,12 @@ export default function RootLayout({
             localization for Clerk's prebuilt sign-in/sign-up UI
             (@clerk/localizations v4, the line that matches
             @clerk/nextjs v7 / Core 3; Arabic ships as arSA). */}
-        <ClerkProvider localization={arSA} afterSignOutUrl="/">
+        <DeferredClerkProvider>
           <ReactQueryProvider>
             <ToastProvider />
             {children}
           </ReactQueryProvider>
-        </ClerkProvider>
+        </DeferredClerkProvider>
       </body>
     </html>
   );

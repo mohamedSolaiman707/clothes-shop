@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { compressImageFiles } from "@/lib/compress-image";
 
 type Category = {
   id: string;
@@ -99,21 +100,24 @@ const AddProduct = () => {
     }
   }, [dataForm.categoryId]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = e.target.files as FileList;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Perf phase 1: web-size photos before upload (original on failure).
+    const selectedFiles = await compressImageFiles(
+      Array.from(e.target.files ?? [])
+    );
     setDataForm((prevData) => ({
       ...prevData,
-      files: [...prevData.files, ...Array.from(selectedFiles)],
+      files: [...prevData.files, ...selectedFiles],
     }));
 
     if (selectedFiles.length > 0) {
-      const imagePreviews: string[] = Array.from(selectedFiles).map(
+      const imagePreviews: string[] = selectedFiles.map(
         (file) => URL.createObjectURL(file) as string
       );
       setImagePreviews((prev) => [...prev, ...imagePreviews]);
       setImageColors((prev) => [
         ...prev,
-        ...Array.from(selectedFiles).map(() => null),
+        ...selectedFiles.map(() => null),
       ]);
     }
   };

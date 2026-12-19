@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
+import { revalidateStoreSettings } from "@/lib/store-settings-map";
 import { db } from "@/lib/db";
 import {
   GIFT_WRAP_FEE_KEY,
@@ -75,6 +76,7 @@ export async function PUT(req: Request) {
 
   try {
     await Promise.all(writes);
+    revalidateStoreSettings();
     const [theme, giftWrapFee] = await Promise.all([
       getStoreThemeServer(),
       getGiftWrapFeeServer(),

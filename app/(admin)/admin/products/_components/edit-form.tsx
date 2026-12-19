@@ -7,6 +7,7 @@ import { DEFAULT_COLOR, variantKey } from "@/lib/variants";
 import { normalizeProductImages, resolveImageUrl } from "@/lib/images";
 import Image from "next/image";
 import axios from "axios";
+import { compressImageFiles } from "@/lib/compress-image";
 
 type VariantRow = { stock: string; price: string; sku: string };
 
@@ -198,18 +199,20 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
     }
   }, [dataForm.categoryId]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = e.target.files as FileList;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = await compressImageFiles(
+      Array.from(e.target.files ?? [])
+    );
     setDataForm((prevData) => ({
       ...prevData,
-      files: [...prevData.files, ...Array.from(selectedFiles)],
+      files: [...prevData.files, ...selectedFiles],
     }));
 
     // Per-color images: newly picked files are APPENDED to the gallery
     // entries (existing images stay listed so their color tags remain
     // editable); each new entry starts as a generic image.
     if (selectedFiles.length > 0) {
-      const newEntries: ImageEntry[] = Array.from(selectedFiles).map(
+      const newEntries: ImageEntry[] = selectedFiles.map(
         (file) => ({
           kind: "new" as const,
           file,

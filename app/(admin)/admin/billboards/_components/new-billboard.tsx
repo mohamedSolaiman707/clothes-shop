@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { compressImageFile } from "@/lib/compress-image";
 
 const NewBillboard = () => {
   const router = useRouter();
@@ -49,8 +50,9 @@ const NewBillboard = () => {
     if (id && data?.imageURL) setImagePreview(`${baseUrl}/${data.imageURL}`);
   }, [id, data?.imageURL]);
 
-  const handleFileChange = (e: any) => {
-    const selectedFile = e.target.files[0];
+  const handleFileChange = async (e: any) => {
+    const picked = e.target.files[0];
+    const selectedFile = picked ? await compressImageFile(picked) : picked;
     setDataForm((prevData) => ({ ...prevData, file: selectedFile || "" }));
 
     if (selectedFile) {

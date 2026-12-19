@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
+import { revalidateStoreSettings } from "@/lib/store-settings-map";
 import { db } from "@/lib/db";
 import { isFashnConfigured } from "@/lib/fashn";
 import { AI_MODEL_PANEL_KEY } from "@/lib/hardening";
@@ -47,6 +48,7 @@ export async function PUT(req: Request) {
         value: body.enabled ? "true" : "false",
       },
     });
+    revalidateStoreSettings();
     return NextResponse.json({ enabled: body.enabled });
   } catch (error) {
     console.error(error);

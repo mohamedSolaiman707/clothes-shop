@@ -74,7 +74,10 @@ ok("no bare Unauthorized", !admin.includes('error: "Unauthorized"'));
 const mw = read("middleware.ts");
 ok("middleware covers api routes", mw.includes('"/(api|trpc)(.*)"'));
 const layout = read("app/layout.tsx");
-ok("ClerkProvider default env naming", layout.includes("<ClerkProvider") && !layout.includes("publishableKey="));
+// Perf phase 1: provider lives in providers/clerk-provider.tsx
+// (lazy localization); default env naming still applies there.
+const clerkProvider = read("providers/clerk-provider.tsx");
+ok("ClerkProvider default env naming", layout.includes("<DeferredClerkProvider") && clerkProvider.includes("<ClerkProvider") && !clerkProvider.includes("publishableKey="));
 
 const page = read("app/(admin)/admin/products/import/page.tsx");
 ok("fresh token skipCache", page.includes("getToken({ skipCache: true })"));
