@@ -97,7 +97,7 @@ export async function getProductRatingFitSummaryServer(
       ratingAvg: number | null;
     } | null>,
     (
-      db.review.groupBy as (args: unknown) => Promise<
+      db.review.groupBy as unknown as (args: unknown) => Promise<
         { sizeFit: string | null; _count: { _all: number } }[]
       >
     )({
@@ -106,7 +106,7 @@ export async function getProductRatingFitSummaryServer(
       _count: { _all: true },
     }).catch(() => [] as { sizeFit: string | null; _count: { _all: number } }[]),
     (
-      db.review.groupBy as (args: unknown) => Promise<
+      db.review.groupBy as unknown as (args: unknown) => Promise<
         { rating: number; _count: { _all: number } }[]
       >
     )({

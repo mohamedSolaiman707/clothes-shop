@@ -269,5 +269,7 @@ check("review moderation maintains rating counters", read("app/api/admin/reviews
 check("backfill script chunked", read("scripts/backfill-scale-counters.mjs").includes("CHUNK"));
 check("env example connection_limit guidance", read(".env.example").includes("connection_limit=5"));
 
+check("groupBy casts go via unknown (real Prisma types)", ![serverData, read("lib/reviews-server.ts")].join("\n").includes(".groupBy as (args: unknown)") && [serverData, read("lib/reviews-server.ts")].join("\n").includes(".groupBy as unknown as (args: unknown)"));
+
 console.log(`zoma-scale: ${passed}/${passed + failed}`);
 if (failed) process.exit(1);

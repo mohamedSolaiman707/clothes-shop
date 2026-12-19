@@ -437,7 +437,7 @@ async function getCatalogFacetsUncached(): Promise<CatalogFacets> {
   const [variantSizes, legacySizes, priceGroups] = await Promise.all([
     // One row per size that has an in-stock variant (grouped in DB).
     (
-      db.productVariant.groupBy as (args: unknown) => Promise<
+      db.productVariant.groupBy as unknown as (args: unknown) => Promise<
         { sizeId: string }[]
       >
     )({
@@ -446,7 +446,7 @@ async function getCatalogFacetsUncached(): Promise<CatalogFacets> {
     }).catch(() => [] as { sizeId: string }[]),
     // Legacy products (no variants) contribute their declared sizes.
     (
-      db.productSize.groupBy as (args: unknown) => Promise<
+      db.productSize.groupBy as unknown as (args: unknown) => Promise<
         { sizeId: string }[]
       >
     )({
@@ -455,7 +455,7 @@ async function getCatalogFacetsUncached(): Promise<CatalogFacets> {
     }).catch(() => [] as { sizeId: string }[]),
     // Price bounds per category from the maintained displayPrice.
     (
-      db.product.groupBy as (args: unknown) => Promise<
+      db.product.groupBy as unknown as (args: unknown) => Promise<
         {
           category: string;
           _min: { displayPrice: number | null };
@@ -817,7 +817,7 @@ async function getCategoriesServerUncached(): Promise<Category[]> {
     }),
     // Counts grouped in the DB — never one row per product.
     (
-      db.product.groupBy as (args: unknown) => Promise<
+      db.product.groupBy as unknown as (args: unknown) => Promise<
         { categoryId: string; _count: { _all: number } }[]
       >
     )({
