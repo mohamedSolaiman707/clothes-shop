@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server"; import {resolveCartLines} from "@/lib/stock"; import {db} from "@/lib/db"; import {checkRateLimit,clientIpFromRequest} from "@/lib/rate-limit-server"; import {alertAdmin,maintenanceResponse} from "@/lib/admin-alert-server";
 export const dynamic="force-dynamic";
-export async function POST(req:Request){if(!(await checkRateLimit("catalogApiPerIp",clientIpFromRequest(req))))return NextResponse.json({error:"محاولات كتير، استني شوية."},{status:429});let body:any;try{body=await req.json();}catch{return NextResponse.json({error:"بيانات السلة غير صالحة."},{status:400});}const raw=Array.isArray(body?.items)?body.items.slice(0,50):[];try{
- const ids=Array.from(new Set(raw.map((i:any)=>String(i.productId??i.id??"")).filter(Boolean)));
+export async function POST(req:Request){if(!(await checkRateLimit("catalogApiPerIp",clientIpFromRequest(req))))return NextResponse.json({error:"محاولات كتير، استني شوية."},{status:429});let body:any;try{body=await req.json();}catch{return NextResponse.json({error:"بيانات السلة غير صالحة."},{status:400});}const raw: any[]=Array.isArray(body?.items)?body.items.slice(0,50):[];try{
+ const ids: string[]=Array.from(new Set<string>(raw.map((i:any)=>String(i.productId??i.id??"")).filter((id:string)=>id.length>0)));
  const products=await db.product.findMany({where:{id:{in:ids}},include:{variants:{include:{size:true}}}});
  const byId=new Map(products.map((p:any)=>[p.id,p]));
  const changes=raw.map((i:any)=>{const p:any=byId.get(String(i.productId??i.id??""));const qty=Math.max(1,Math.floor(Number(i.quantity))||1);if(!p||p.archivedAt)return{productId:String(i.productId??i.id??""),title:String(i.title??"منتج"),quantity:qty,available:false,currentPrice:null,stock:0};

@@ -3,7 +3,7 @@
 // Perf phase 2: cart/checkout stay dynamic — money/stock never ISR.
 export const dynamic = "force-dynamic";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import useCart from "@/hooks/use-cart";
 import CartItem from "./_components/cart-item";
@@ -20,7 +20,7 @@ import {cartChangeMessages} from "@/lib/resilience";
 const CartPage = () => {
   const [isMounted, setIsMounted] = useState(false); const [changes,setChanges]=useState<string[]>([]);
   const cart = useCart();
-  const items = Array.isArray(cart.items) ? cart.items.filter(Boolean) : [];
+  const items = useMemo(() => (Array.isArray(cart.items) ? cart.items.filter(Boolean) : []), [cart.items]);
 
   useEffect(() => { setIsMounted(true); }, []);
   useEffect(()=>{if(!items.length)return;axios.post("/api/cart/validate",{items:items.map(i=>({productId:i.id,title:i.title,color:i.color,size:i.size,quantity:i.quantity}))},{timeoutMs:8000}).then(({data})=>{const byId=new Map(items.map(i=>[i.id,i]));setChanges(cartChangeMessages((data.changes??[]).map((c:any)=>({...c,oldPrice:Number(byId.get(c.productId)?.finalPrice||byId.get(c.productId)?.price||0)}))));}).catch(()=>{});},[items]);
