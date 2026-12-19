@@ -15,6 +15,7 @@ import {
   type UsualFit,
 } from "@/lib/fit-engine";
 import { compareSizeNames } from "@/lib/sizes";
+import { kidsSizeForAge } from "@/lib/kids-theme";
 
 // Fit Engine phase: the shared «مساعد المقاس» form — used by the
 // product-page fit card and by «بياناتي» (/profile). Four paths:
@@ -26,7 +27,7 @@ const MODES: { key: FitProfileMode; label: string }[] = [
   { key: "height_weight", label: "طولي ووزني" },
   { key: "usual_size", label: "مقاسي المعتاد" },
   { key: "body_shape", label: "شكل جسمي" },
-  { key: "kids", label: "للأطفال" },
+  { key: "kids", label: "مقاس طفلي" },
 ];
 
 const COMMON_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "38", "40", "42", "44", "46"];
@@ -123,8 +124,20 @@ export default function FitProfileForm({
   const [bodyShape, setBodyShape] = useState<BodyShape | "">(
     initial?.bodyShape ?? ""
   );
-  const [ageYears, setAgeYears] = useState(
-    initial?.ageYears ? String(initial.ageYears) : ""
+  // Kids-fixes: age entered in months OR years (babies are months).
+  const [kidAgeValue, setKidAgeValue] = useState(
+    initial?.ageMonths != null
+      ? initial.ageMonths < 24
+        ? String(initial.ageMonths)
+        : String(Math.round((initial.ageMonths / 12) * 10) / 10)
+      : initial?.ageYears
+        ? String(initial.ageYears)
+        : ""
+  );
+  const [kidAgeUnit, setKidAgeUnit] = useState<"months" | "years">(
+    initial?.ageMonths != null && initial.ageMonths < 24
+      ? "months"
+      : "years"
   );
   const [kidHeightCm, setKidHeightCm] = useState(
     initial?.kidHeightCm ? String(initial.kidHeightCm) : ""
@@ -163,7 +176,17 @@ export default function FitProfileForm({
     setUsualSize(initial.usualSize ?? "");
     setUsualFit(initial.usualFit ?? "");
     setBodyShape(initial.bodyShape ?? "");
-    setAgeYears(initial.ageYears ? String(initial.ageYears) : "");
+    if (initial.ageMonths != null) {
+      setKidAgeUnit(initial.ageMonths < 24 ? "months" : "years");
+      setKidAgeValue(
+        initial.ageMonths < 24
+          ? String(initial.ageMonths)
+          : String(Math.round((initial.ageMonths / 12) * 10) / 10)
+      );
+    } else if (initial.ageYears) {
+      setKidAgeUnit("years");
+      setKidAgeValue(String(initial.ageYears));
+    }
     setKidHeightCm(initial.kidHeightCm ? String(initial.kidHeightCm) : "");
     setChestCircCm(initial.chestCircCm ? String(initial.chestCircCm) : "");
     setWaistCircCm(initial.waistCircCm ? String(initial.waistCircCm) : "");
@@ -191,7 +214,11 @@ export default function FitProfileForm({
     } else if (mode === "body_shape") {
       candidate.bodyShape = bodyShape || undefined;
     } else {
-      candidate.ageYears = ageYears ? Number(ageYears) : undefined;
+      candidate.ageMonths = kidAgeValue
+        ? Math.round(
+            Number(kidAgeValue) * (kidAgeUnit === "years" ? 12 : 1)
+          )
+        : undefined;
       candidate.kidHeightCm = kidHeightCm ? Number(kidHeightCm) : undefined;
     }
     const checked = validateFitProfile(candidate);
@@ -403,43 +430,82 @@ export default function FitProfileForm({
         ) : null}
 
         {mode === "kids" ? (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="fitKidAge" className="mb-1 block text-sm font-extrabold">
-                عمر الطفل (سنين)
-              </label>
-              <input
-                id="fitKidAge"
-                inputMode="numeric"
-                dir="ltr"
-                placeholder="مثال: 7"
-                className={`${inputClass(errors.ageYears)} text-left`}
-                value={ageYears}
-                onChange={(e) => setAgeYears(e.target.value.replace(/[^\d.]/g, ""))}
-              />
-              <p className="mt-1 text-xs font-semibold text-neutral-500">
-                من سنة لـ16 سنة
-              </p>
-              {errorLine(errors.ageYears)}
+          <div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="fitKidAge" className="mb-1 block text-sm font-extrabold">
+                  عمر طفلك
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="fitKidAge"
+                    inputMode="numeric"
+                    dir="ltr"
+                    placeholder={kidAgeUnit === "months" ? "مثال: 6" : "مثال: 3"}
+                    className={`${inputClass(errors.ageMonths)} text-left`}
+                    value={kidAgeValue}
+                    onChange={(e) =>
+                      setKidAgeValue(e.target.value.replace(/[^\d.]/g, ""))
+                    }
+                  />
+                  <select
+                    aria-label="وحدة العمر"
+                    className="h-12 shrink-0 border-2 border-ink bg-white px-2 font-extrabold"
+                    value={kidAgeUnit}
+                    onChange={(e) =>
+                      setKidAgeUnit(e.target.value as "months" | "years")
+                    }
+                  >
+                    <option value="months">شهور</option>
+                    <option value="years">سنين</option>
+                  </select>
+                </div>
+                <p className="mt-1 text-xs font-semibold text-neutral-500">
+                  من حديثي الولادة لحد 8 سنين
+                </p>
+                {errorLine(errors.ageMonths)}
+              </div>
+              <div>
+                <label htmlFor="fitKidHeight" className="mb-1 block text-sm font-extrabold">
+                  طول طفلك (سم)
+                </label>
+                <input
+                  id="fitKidHeight"
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder="مثال: 68"
+                  className={`${inputClass(errors.kidHeightCm)} text-left`}
+                  value={kidHeightCm}
+                  onChange={(e) => setKidHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
+                />
+                <p className="mt-1 text-xs font-semibold text-neutral-500">
+                  من 40 لـ185 سم
+                </p>
+                {errorLine(errors.kidHeightCm)}
+              </div>
             </div>
-            <div>
-              <label htmlFor="fitKidHeight" className="mb-1 block text-sm font-extrabold">
-                طول الطفل (سم)
-              </label>
-              <input
-                id="fitKidHeight"
-                inputMode="numeric"
-                dir="ltr"
-                placeholder="مثال: 122"
-                className={`${inputClass(errors.kidHeightCm)} text-left`}
-                value={kidHeightCm}
-                onChange={(e) => setKidHeightCm(e.target.value.replace(/[^\d.]/g, ""))}
-              />
-              <p className="mt-1 text-xs font-semibold text-neutral-500">
-                من 70 لـ185 سم
-              </p>
-              {errorLine(errors.kidHeightCm)}
-            </div>
+            {(() => {
+              const months = kidAgeValue
+                ? Number(kidAgeValue) * (kidAgeUnit === "years" ? 12 : 1)
+                : NaN;
+              const rec = Number.isFinite(months)
+                ? kidsSizeForAge(
+                    months,
+                    kidHeightCm ? Number(kidHeightCm) : null
+                  )
+                : null;
+              return rec ? (
+                <p className="mt-3 rounded-2xl bg-[#E3F2E9] px-3 py-2 text-sm font-extrabold text-[#1F7A5C]">
+                  المقاس المرشح لطفلك: {rec.label}
+                  {rec.sizedUpForHeight
+                    ? " — طلعنا مقاس عشان طوله أكبر من المعتاد لعمره"
+                    : ""}
+                  <span className="mt-0.5 block text-xs font-semibold text-neutral-600">
+                    {rec.note}
+                  </span>
+                </p>
+              ) : null;
+            })()}
           </div>
         ) : null}
       </div>

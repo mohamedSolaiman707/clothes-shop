@@ -24,6 +24,7 @@ import {
   crossesFreeShipping,
 } from "@/lib/complete-look";
 import type { Product } from "@/types";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 type SuggestionResponse = {
   suggestion: {
@@ -33,6 +34,7 @@ type SuggestionResponse = {
 };
 
 const LookSuggestion = () => {
+  const copy = useThemeCopy();
   const items = useCart((state) => state.items);
   const addItem = useCart((state) => state.addItem);
   const profile = useFitProfile((state) => state.profile);
@@ -123,12 +125,12 @@ const LookSuggestion = () => {
 
   return (
     <section
-      aria-label="كمّل اللوك"
+      aria-label={copy.completeLook}
       className="mt-6 border-2 border-ink bg-paper p-4 shadow-hard"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold">كمّل اللوك</h2>
+          <h2 className="text-lg font-extrabold">{copy.completeLook}</h2>
           <p className="mt-0.5 text-sm font-bold text-neutral-500">
             قطعة تكمل اللي في سلتك
             {crosses ? (

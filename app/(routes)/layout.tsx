@@ -1,4 +1,5 @@
 import NavBar from "@/components/navbar";
+import { StoreThemeProvider } from "@/components/store-theme-context";
 import NavigationProgress from "@/components/navigation-progress";
 import BottomNav from "@/components/bottom-nav";
 import Marquee from "@/components/marquee";
@@ -34,6 +35,7 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
           below the fold sat on the white body background (visible seam). */}
       {/* Kids theme: data-theme re-skins every design token (see
           globals.css); street is the default and stays unchanged. */}
+      <StoreThemeProvider theme={storeTheme}>
       <div
         data-theme={storeTheme}
         className="min-h-screen w-full bg-paper text-ink"
@@ -65,6 +67,7 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
             in-flow spacer (renders nothing on product/checkout). */}
         <BottomNav />
       </div>
+      </StoreThemeProvider>
     </>
   );
 };

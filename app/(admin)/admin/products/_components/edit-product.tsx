@@ -47,6 +47,7 @@ export type createData = {
   // Kids theme age range in months (absent/null = unknown).
   ageMinMonths?: number | null;
   ageMaxMonths?: number | null;
+  gender?: string | null;
 };
 const EditProduct = () => {
   const params = useParams();
@@ -151,6 +152,7 @@ const EditProduct = () => {
         garmentMeasurements={data.garmentMeasurements}
         ageMinMonths={data.ageMinMonths}
         ageMaxMonths={data.ageMaxMonths}
+        gender={data.gender}
         onSaved={() =>
           queryClient.invalidateQueries({ queryKey: ["product", productId] })
         }

@@ -156,10 +156,244 @@ const KIDS_CATEGORY_HINTS = [
 export function isKidsProduct(product: {
   ageMinMonths?: number | null;
   ageMaxMonths?: number | null;
+  gender?: string | null;
   category?: string | null;
 }): boolean {
   if (product.ageMinMonths != null || product.ageMaxMonths != null)
     return true;
+  if (parseProductGender(product.gender)) return true;
   const category = (product.category ?? "").toLowerCase();
   return KIDS_CATEGORY_HINTS.some((hint) => category.includes(hint));
+}
+
+// --- Gender facet -----------------------------------------------------
+// Kids-fixes phase: بناتي/ولادي used to be a text search over the adult
+// catalog. Product.gender is now a real facet: "girls" | "boys" |
+// "unisex" (null/absent = unset, e.g. adult/street products). A gender
+// filter matches that gender PLUS unisex, and never unset products —
+// guessing an adult piece into بناتي/ولادي is exactly the bug.
+
+export type ProductGender = "girls" | "boys" | "unisex";
+
+export const GENDER_OPTIONS: { id: ProductGender; label: string }[] = [
+  { id: "girls", label: "بناتي" },
+  { id: "boys", label: "ولادي" },
+  { id: "unisex", label: "للجميع" },
+];
+
+export function genderLabel(gender: unknown): string | null {
+  return GENDER_OPTIONS.find((o) => o.id === gender)?.label ?? null;
+}
+
+/** Strict stored-value parse (admin API / URL param). */
+export function parseProductGender(value: unknown): ProductGender | null {
+  return value === "girls" || value === "boys" || value === "unisex"
+    ? value
+    : null;
+}
+
+const GENDER_IMPORT_ALIASES: Record<string, ProductGender> = {
+  "بناتي": "girls",
+  "بنات": "girls",
+  "للبنات": "girls",
+  girls: "girls",
+  girl: "girls",
+  "ولادي": "boys",
+  "أولادي": "boys",
+  "اولادي": "boys",
+  "للولاد": "boys",
+  boys: "boys",
+  boy: "boys",
+  "للجميع": "unisex",
+  "مشترك": "unisex",
+  "يونيسكس": "unisex",
+  unisex: "unisex",
+};
+
+/**
+ * Easy-import «النوع» cell: Arabic or English, case/diacritic tolerant.
+ * Returns null for a filled-but-unknown value (caller raises the Arabic
+ * row error); empty cells are the caller's "leave untouched" signal.
+ */
+export function genderFromImportValue(raw: string): ProductGender | null {
+  const key = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[ً-ٰٟ]/g, "")
+    .replace(/ـ/g, "");
+  return GENDER_IMPORT_ALIASES[key] ?? null;
+}
+
+export interface GenderLike {
+  gender?: string | null;
+}
+
+/** gender=girls matches girls + unisex only; unset never matches. */
+export function productMatchesGender(
+  product: GenderLike,
+  gender: ProductGender | null | undefined
+): boolean {
+  if (!gender) return true;
+  return product.gender === gender || product.gender === "unisex";
+}
+
+const GIRLS_SEARCH_TERMS = ["بناتي", "للبنات", "girls", "girl"];
+const BOYS_SEARCH_TERMS = ["ولادي", "أولادي", "اولادي", "للولاد", "boys", "boy"];
+
+/**
+ * Dialect search: a بناتي/ولادي word in the query means the gender
+ * facet (kids mode), not adult women/men text matches. Returns the
+ * detected gender plus the query with those words removed, so the
+ * remaining words («طقم بناتي قطن» -> «طقم قطن») still search normally.
+ */
+export function detectGenderSearchTerm(query: string): {
+  gender: "girls" | "boys" | null;
+  rest: string;
+} {
+  const tokens = String(query ?? "")
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  let gender: "girls" | "boys" | null = null;
+  const rest: string[] = [];
+  for (const token of tokens) {
+    const key = token.toLowerCase().replace(/[ً-ٰٟ]/g, "");
+    if (GIRLS_SEARCH_TERMS.includes(key)) {
+      if (!gender) gender = "girls";
+      continue;
+    }
+    if (BOYS_SEARCH_TERMS.includes(key)) {
+      if (!gender) gender = "boys";
+      continue;
+    }
+    rest.push(token);
+  }
+  return { gender, rest: rest.join(" ") };
+}
+
+// --- Kids size by age (+ height) --------------------------------------
+// «مقاس طفلي»: mothers know age/height, not size labels. Bands mirror
+// AGE_PRESETS; height only ever bumps UP one band (a tall baby needs
+// the next size; a short one still grows into the age size).
+
+export interface KidsSizeBand {
+  presetId: string;
+  /** Size label as written on kids clothes, e.g. «0-3 شهور». */
+  label: string;
+  minMonths: number;
+  maxMonths: number;
+  /** Typical height ceiling (cm) for the band — above it, size up. */
+  typicalMaxHeightCm: number;
+}
+
+export const KIDS_SIZE_BANDS: KidsSizeBand[] = [
+  { presetId: "newborn", label: "0-3 شهور", minMonths: 0, maxMonths: 3, typicalMaxHeightCm: 62 },
+  { presetId: "3-6m", label: "3-6 شهور", minMonths: 3, maxMonths: 6, typicalMaxHeightCm: 68 },
+  { presetId: "6-12m", label: "6-12 شهر", minMonths: 6, maxMonths: 12, typicalMaxHeightCm: 80 },
+  { presetId: "1-2y", label: "1-2 سنة", minMonths: 12, maxMonths: 24, typicalMaxHeightCm: 92 },
+  { presetId: "2-4y", label: "2-4 سنين", minMonths: 24, maxMonths: 48, typicalMaxHeightCm: 104 },
+  { presetId: "4-8y", label: "4-8 سنين", minMonths: 48, maxMonths: 96, typicalMaxHeightCm: 128 },
+];
+
+export interface KidsSizeRecommendation {
+  label: string;
+  presetId: string;
+  /** True when height pushed the recommendation one band up. */
+  sizedUpForHeight: boolean;
+  /** Honest approximate note shown with the recommendation. */
+  note: string;
+}
+
+const KIDS_SIZE_NOTE =
+  "ده ترشيح تقريبي بالعمر والطول — كل طفل بيكبر بمعدل مختلف، ولو بين مقاسين اختيار الأكبر أأمن عشان يكفيه وهو بيكبر.";
+
+/** Band containing an age in months (boundary age = next band up). */
+export function kidsSizeBandForAgeMonths(
+  ageMonths: number
+): KidsSizeBand | null {
+  if (!Number.isFinite(ageMonths) || ageMonths < 0) return null;
+  return (
+    KIDS_SIZE_BANDS.find(
+      (b) => ageMonths >= b.minMonths && ageMonths < b.maxMonths
+    ) ??
+    (ageMonths >= 96 ? KIDS_SIZE_BANDS[KIDS_SIZE_BANDS.length - 1] : null)
+  );
+}
+
+/** Shop ?age= preset id matching an entered age (hero mini-form). */
+export function agePresetIdForAgeMonths(ageMonths: number): string | null {
+  return kidsSizeBandForAgeMonths(ageMonths)?.presetId ?? null;
+}
+
+export function kidsSizeForAge(
+  ageMonths: number,
+  heightCm?: number | null
+): KidsSizeRecommendation | null {
+  const band = kidsSizeBandForAgeMonths(ageMonths);
+  if (!band) return null;
+  let chosen = band;
+  let sizedUpForHeight = false;
+  if (
+    heightCm != null &&
+    Number.isFinite(heightCm) &&
+    heightCm > band.typicalMaxHeightCm
+  ) {
+    const idx = KIDS_SIZE_BANDS.indexOf(band);
+    if (idx >= 0 && idx < KIDS_SIZE_BANDS.length - 1) {
+      chosen = KIDS_SIZE_BANDS[idx + 1];
+      sizedUpForHeight = true;
+    }
+  }
+  return {
+    label: chosen.label,
+    presetId: chosen.presetId,
+    sizedUpForHeight,
+    note: KIDS_SIZE_NOTE,
+  };
+}
+
+// --- Theme-aware copy --------------------------------------------------
+// Kids mode speaks to the mother (feminine); street copy is unchanged.
+// One helper so every surface picks the same wording.
+
+export interface ThemeCopy {
+  isKids: boolean;
+  storeTitle: string;
+  tagline: string;
+  searchPlaceholder: string;
+  emptyFilters: string;
+  chooseSizeFirst: string;
+  completeLook: string;
+  askQuestion: string;
+  firstReview: string;
+  forYouTitle: string;
+}
+
+export function themeCopy(theme: StoreTheme): ThemeCopy {
+  if (theme === "kids") {
+    return {
+      isKids: true,
+      storeTitle: "حضن الأم | ملابس أطفال وبيبي",
+      tagline: "ملابس أطفال وبيبي بحب… لحد باب بيتك",
+      searchPlaceholder: "بحث بالعامية… طقم بيبي قطن",
+      emptyFilters: "لا توجد منتجات مطابقة — جرّبي تعديل الفلاتر",
+      chooseSizeFirst: "اختاري المقاس أولًا",
+      completeLook: "كمّلي الطقم",
+      askQuestion: "ابعتي سؤالك",
+      firstReview: "كوني أول من يقيّم",
+      forYouTitle: "على ذوق طفلك",
+    };
+  }
+  return {
+    isKids: false,
+    storeTitle: "",
+    tagline: "",
+    searchPlaceholder: "بحث بالعامية… تيشيرت اسود واسع",
+    emptyFilters: "لا توجد منتجات مطابقة — جرّب تعديل الفلاتر",
+    chooseSizeFirst: "اختر المقاس أولًا",
+    completeLook: "كمّل اللوك",
+    askQuestion: "ابعت السؤال",
+    firstReview: "كن أول من يقيّم",
+    forYouTitle: "على ذوقك",
+  };
 }

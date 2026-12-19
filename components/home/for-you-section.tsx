@@ -9,6 +9,7 @@ import useTasteProfile from "@/hooks/use-taste-profile";
 import useFitProfile from "@/hooks/use-fit-profile";
 import { hasEnoughTasteSignal, rankForTaste } from "@/lib/taste-profile";
 import type { Product } from "@/types";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 // Smart package 2: «على ذوقك» — homepage section that learns from
 // what the shopper actually viewed/saved/bought ON THIS DEVICE.
@@ -24,6 +25,7 @@ const ForYouSection = ({
    *  taste rail never repeats them. */
   excludeProductIds?: string[];
 }) => {
+  const copy = useThemeCopy();
   const profile = useTasteProfile((state) => state.profile);
   const clearTaste = useTasteProfile((state) => state.clear);
   const fitProfile = useFitProfile((state) => state.profile);
@@ -52,12 +54,13 @@ const ForYouSection = ({
           <div>
             <h2 className="flex items-center gap-2 text-[22px] font-extrabold lg:text-3xl">
               <Sparkles className="h-7 w-7 text-brand" aria-hidden />
-              على ذوقك
+              {copy.forYouTitle}
             </h2>
             <span className="mt-1.5 block h-1.5 w-12 bg-brand lg:mt-2 lg:w-16" />
             <p className="mt-2 text-sm font-bold text-neutral-500">
-              بناءً على اللي شفته وحفظته على الجهاز ده — من غير حساب،
-              ومفيش حاجة بتتبعت بره.
+              {copy.isKids
+                ? "بناءً على اللي شفتيه وحفظتيه لطفلك على الجهاز ده — من غير حساب، ومفيش حاجة بتتبعت بره."
+                : "بناءً على اللي شفته وحفظته على الجهاز ده — من غير حساب، ومفيش حاجة بتتبعت بره."}
             </p>
           </div>
           <button
@@ -69,7 +72,7 @@ const ForYouSection = ({
             className="flex items-center gap-1 border-2 border-ink bg-white px-3 py-1.5 text-sm font-extrabold shadow-hard transition hover:bg-paper"
           >
             <X className="h-4 w-4" aria-hidden />
-            مش مهتم — امسح ذوقي
+            {copy.isKids ? "مش مهتمة — امسحي ذوقي" : "مش مهتم — امسح ذوقي"}
           </button>
         </div>
       </Reveal>

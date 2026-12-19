@@ -4,6 +4,7 @@ import { Baby, Gift, Heart, Ruler, ShieldCheck, Truck } from "lucide-react";
 import ProductCard from "@/components/ui/product-card";
 import TitleHeader from "@/components/title-header";
 import { AGE_PRESETS } from "@/lib/kids-theme";
+import KidsHeroAgeForm from "./kids-hero-age-form";
 import type { Product } from "@/types";
 
 // Kids theme «حضن الأم» homepage: age-first navigation, the fit
@@ -38,6 +39,7 @@ export function KidsHeroPromise() {
           اختاري بالعمر، وشوفي المقاس المرشح في كل قطعة قبل ما تطلبي —
           دفع عند الاستلام وشحن لكل المحافظات.
         </p>
+        <KidsHeroAgeForm />
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {AGE_PRESETS.map((preset, i) => (
             <Link
@@ -51,13 +53,13 @@ export function KidsHeroPromise() {
         </div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Link
-            href="/shop?q=بناتي"
+            href="/shop?gender=girls"
             className="flex min-h-11 items-center rounded-full bg-[#F8C8D8] px-5 py-2 font-extrabold text-[#8A3B57] shadow-hard transition hover:brightness-95"
           >
             بناتي
           </Link>
           <Link
-            href="/shop?q=ولادي"
+            href="/shop?gender=boys"
             className="flex min-h-11 items-center rounded-full bg-[#BFE0F2] px-5 py-2 font-extrabold text-[#2C5F7C] shadow-hard transition hover:brightness-95"
           >
             ولادي
@@ -96,7 +98,7 @@ export function KidsNewbornBundle({ products }: { products: Product[] }) {
   if (products.length === 0) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 lg:py-14">
-      <TitleHeader title="حزمة المولود" url="/shop?age=newborn" linkLabel="شوف الكل" />
+      <TitleHeader title="حزمة المولود" url="/shop?age=newborn" linkLabel="شوفي الكل" />
       <p className="mt-2 font-semibold text-neutral-600">
         أساسيات أول شهور في مكان واحد — اختاري القطع وكمّلي الحزمة على ذوقك.
       </p>
@@ -124,10 +126,10 @@ export function KidsGiftSection() {
           الطلب — إحنا نجهزها وتوصل جاهزة للإهداء.
         </p>
         <Link
-          href="/shop"
+          href="/shop?age=newborn"
           className="flex min-h-11 items-center rounded-full bg-brand px-6 py-2.5 font-extrabold text-white shadow-hard-brand transition hover:brightness-95"
         >
-          اختاري هدية
+          اختاري هدية مولود
         </Link>
       </div>
     </section>

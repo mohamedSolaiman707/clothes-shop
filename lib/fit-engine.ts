@@ -147,8 +147,10 @@ export interface FitProfile {
   /** Optional real body circumferences (cm) — «دقة أعلى (اختياري)». */
   chestCircCm?: number;
   waistCircCm?: number;
-  /** Kids path. */
+  /** Kids path. ageMonths is primary (babies!); ageYears is the
+   *  legacy field kept in sync for older stored profiles. */
   ageYears?: number;
+  ageMonths?: number;
   kidHeightCm?: number;
   preference: FitPreference;
 }
@@ -229,6 +231,7 @@ export type FitProfileFieldErrors = Partial<
     | "usualFit"
     | "bodyShape"
     | "ageYears"
+    | "ageMonths"
     | "kidHeightCm"
     | "chestCircCm"
     | "waistCircCm"
@@ -311,13 +314,25 @@ export function validateFitProfile(input: unknown):
       profile.bodyShape = raw.bodyShape;
     }
   } else if (mode === "kids") {
-    const ageYears = numInRange(raw.ageYears, 1, 16);
-    const kidHeightCm = numInRange(raw.kidHeightCm, 70, 185);
-    if (ageYears === undefined)
-      fieldErrors.ageYears = "عمر الطفل بالسنين مطلوب (من 1 لـ16).";
-    else profile.ageYears = ageYears;
+    // Kids-fixes: babies count — age in months (0-192) is primary;
+    // a legacy ageYears-only profile still validates and converts.
+    const ageMonthsRaw = numInRange(raw.ageMonths, 0, 192);
+    const ageYearsRaw = numInRange(raw.ageYears, 0, 16);
+    const ageMonths =
+      ageMonthsRaw !== undefined
+        ? Math.round(ageMonthsRaw)
+        : ageYearsRaw !== undefined
+          ? Math.round(ageYearsRaw * 12)
+          : undefined;
+    const kidHeightCm = numInRange(raw.kidHeightCm, 40, 185);
+    if (ageMonths === undefined)
+      fieldErrors.ageMonths = "عمر الطفل مطلوب — بالشهور أو السنين.";
+    else {
+      profile.ageMonths = ageMonths;
+      profile.ageYears = Math.round((ageMonths / 12) * 10) / 10;
+    }
     if (kidHeightCm === undefined)
-      fieldErrors.kidHeightCm = "طول الطفل بالسم مطلوب (من 70 لـ185).";
+      fieldErrors.kidHeightCm = "طول الطفل بالسم مطلوب (من 40 لـ185).";
     else profile.kidHeightCm = kidHeightCm;
   }
 
@@ -359,8 +374,14 @@ export function fitProfileSummary(profile: FitProfile): string {
       } ${pref}`;
     case "body_shape":
       return `شكل جسمك ${profile.bodyShape ? BODY_SHAPE_LABELS[profile.bodyShape] : ""} ${pref}`;
-    case "kids":
-      return `الطفل عمره ${profile.ageYears} سنة وطوله ${profile.kidHeightCm} سم ${pref}`;
+    case "kids": {
+      const months = profile.ageMonths ?? (profile.ageYears ?? 0) * 12;
+      const ageText =
+        months < 24
+          ? `${Math.round(months)} شهر`
+          : `${Math.round((months / 12) * 10) / 10} سنة`;
+      return `الطفل عمره ${ageText} وطوله ${profile.kidHeightCm} سم ${pref}`;
+    }
     default:
       return "";
   }
@@ -1272,8 +1293,26 @@ function recommendFromUsualSize(
   };
 }
 
+/** Usual age-size label («0-3 شهور»…«4-8 سنين») — mirrors
+ *  lib/kids-theme KIDS_SIZE_BANDS; inlined so this pure module stays
+ *  dependency-free for its unit-test loaders. */
+function kidsAgeSizeLabel(ageMonths: number): string {
+  if (ageMonths < 3) return "0-3 شهور";
+  if (ageMonths < 6) return "3-6 شهور";
+  if (ageMonths < 12) return "6-12 شهر";
+  if (ageMonths < 24) return "1-2 سنة";
+  if (ageMonths < 48) return "2-4 سنين";
+  return "4-8 سنين";
+}
+
 /** Typical child height (cm) by age — only to spot tall/short for age. */
 function expectedKidHeightCm(ageYears: number): number {
+  // Babies grow fast then slow: piecewise through typical heights
+  // (0m≈50, 6m≈67, 12m≈75, 24m≈88cm), then the older-kid line.
+  const months = ageYears * 12;
+  if (months <= 6) return 50 + months * (17 / 6);
+  if (months <= 12) return 67 + (months - 6) * (8 / 6);
+  if (months <= 24) return 75 + (months - 12) * (13 / 12);
   return 75 + ageYears * 6.5;
 }
 
@@ -1281,18 +1320,27 @@ function recommendForKids(
   profile: FitProfile,
   orderedSizes: string[]
 ): FitRecommendation {
-  const age = profile.ageYears ?? 0;
+  const ageMonths =
+    profile.ageMonths ?? Math.round((profile.ageYears ?? 0) * 12);
+  const age = ageMonths / 12;
   const height = profile.kidHeightCm ?? 0;
   const heightDelta = height - expectedKidHeightCm(age);
   const tallForAge = heightDelta >= 8;
   const shortForAge = heightDelta <= -8;
+  const ageText =
+    ageMonths < 24
+      ? `${ageMonths} شهر`
+      : `${Math.round(age * 10) / 10} سنة`;
 
-  // Parse each label: age range («6-7 سنوات», «8»), height («128 سم»),
-  // or letter. Height labels win when present (most precise for kids).
+  // Parse each label into MONTHS: «0-3 شهور» / «3-6M» are months,
+  // «1-2 سنة» / «2Y» / «2-4 سنين» are years, «128 سم» is height, a
+  // bare range starting at 0 or topping past 12 («6-12») is months,
+  // other bare ranges («2-4») are years. Height labels win when
+  // present (most precise for kids).
   interface KidSize {
     label: string;
-    minAge?: number;
-    maxAge?: number;
+    minMonths?: number;
+    maxMonths?: number;
     heightCm?: number;
   }
   const parsed: KidSize[] = orderedSizes.map((label) => {
@@ -1300,10 +1348,16 @@ function recommendForKids(
       parseFloat(n.replace(",", "."))
     );
     if (numbers.length === 0) return { label };
-    if (numbers[0] >= 70) return { label, heightCm: numbers[0] };
-    if (numbers.length >= 2)
-      return { label, minAge: numbers[0], maxAge: numbers[1] };
-    return { label, minAge: numbers[0], maxAge: numbers[0] };
+    if (/سم|cm/i.test(label) || numbers[0] >= 70)
+      return { label, heightCm: numbers[0] };
+    const isMonths = /شهر|شهور|months?|\d\s*m\b/i.test(label);
+    const isYears = /سنة|سنين|سنوات|years?|\d\s*y\b/i.test(label);
+    const lo = numbers[0];
+    const hi = numbers.length >= 2 ? numbers[1] : numbers[0];
+    const asMonths =
+      isMonths || (!isYears && (lo === 0 || hi > 12));
+    const factor = asMonths ? 1 : 12;
+    return { label, minMonths: lo * factor, maxMonths: hi * factor };
   });
 
   const byHeight = parsed.filter((p) => p.heightCm !== undefined);
@@ -1333,17 +1387,23 @@ function recommendForKids(
     };
   }
 
-  const byAge = parsed.filter((p) => p.minAge !== undefined);
+  const byAge = parsed.filter((p) => p.minMonths !== undefined);
   if (byAge.length > 0) {
     const sorted = [...byAge].sort(
-      (a, b) => (a.minAge ?? 0) - (b.minAge ?? 0)
+      (a, b) => (a.minMonths ?? 0) - (b.minMonths ?? 0)
     );
     let index = sorted.findIndex(
-      (p) => age >= (p.minAge ?? 0) && age <= (p.maxAge ?? p.minAge ?? 0)
+      (p) =>
+        ageMonths >= (p.minMonths ?? 0) &&
+        ageMonths < (p.maxMonths ?? p.minMonths ?? 0)
     );
     if (index === -1) {
+      // Exact top boundary belongs to that band; past everything = last.
+      index = sorted.findIndex((p) => ageMonths === p.maxMonths);
+    }
+    if (index === -1) {
       index =
-        age < (sorted[0].minAge ?? 0) ? 0 : sorted.length - 1;
+        ageMonths < (sorted[0].minMonths ?? 0) ? 0 : sorted.length - 1;
     }
     let shift = 0;
     if (tallForAge || profile.preference === "loose") shift = 1;
@@ -1356,7 +1416,7 @@ function recommendForKids(
       alternativeSize:
         sorted[target + 1]?.label ?? sorted[target - 1]?.label ?? null,
       confidence: clamped ? 62 : 76,
-      reason: `مقاس ${pick.label} — الطفل عمره ${age} سنة وطوله ${height} سم${
+      reason: `مقاس ${pick.label} — الطفل عمره ${ageText} وطوله ${height} سم${
         tallForAge
           ? "، وهو أطول من المعتاد لعمره فطلعنا مقاس"
           : shortForAge && shift < 0
@@ -1390,7 +1450,7 @@ function recommendForKids(
     size: pick,
     alternativeSize: neighbour(orderedSizes, pick, 1),
     confidence: 55,
-    reason: `مقاس ${pick} تقريبي لعمر ${age} سنة — مقاسات القطعة دي مش مكتوبة بالعمر، فلو فيه تردد اختيار الأكبر أأمن.`,
+    reason: `مقاس ${pick} تقريبي لعمر ${ageText} (مقاس العمر المعتاد: ${kidsAgeSizeLabel(ageMonths)}) — مقاسات القطعة دي مش مكتوبة بالعمر، فلو فيه تردد اختيار الأكبر أأمن.`,
     source: "general",
     basisNote: BASIS_NOTES.general,
   };

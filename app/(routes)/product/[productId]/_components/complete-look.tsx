@@ -38,6 +38,7 @@ import { formatPrice } from "@/lib/format";
 import { effectivePrice } from "@/lib/variants";
 import { quickAddDecision } from "@/lib/storefront-display";
 import type { CompleteLook as CompleteLookData, Product } from "@/types";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 const SimilarCard = ({ product }: { product: Product }) => {
   const cart = useCart();
@@ -120,6 +121,7 @@ const CompleteLook = ({
   onHeroSelectionChange,
 }: Props) => {
   const cart = useCart();
+  const copy = useThemeCopy();
   const profile = useFitProfile((state) => state.profile);
   const source = completeLook?.source ?? (completeLook?.isFallback ? "similar" : "manual");
   const suggested = useMemo(
@@ -274,8 +276,12 @@ const CompleteLook = ({
   const lookLabel =
     hero.ageMaxMonths != null && hero.ageMaxMonths <= 6
       ? "حزمة المولود"
-      : hero.ageMinMonths != null || hero.ageMaxMonths != null
-        ? "كمّل الطقم"
+      : copy.isKids ||
+          hero.ageMinMonths != null ||
+          hero.ageMaxMonths != null
+        ? copy.completeLook === "كمّل اللوك"
+          ? "كمّل الطقم"
+          : copy.completeLook
         : "كمّل اللوك";
   return (
     <section aria-label={lookLabel} className="mt-12 space-y-4 lg:mt-16 lg:space-y-6">
@@ -287,7 +293,9 @@ const CompleteLook = ({
         <p className="mt-2 text-sm font-bold text-neutral-600">
           {heroSizeChosen
             ? "القطع المعلّم عليها هي اللي هتتضاف — إلغاء أي قطعة غير مطلوبة متاح"
-            : "اختار مقاس القطعة الأساسية الأول، وبعدها هنعلّم على اللوك كله — وتقدر تلغي أي قطعة"}
+            : copy.isKids
+              ? "اختاري مقاس القطعة الأساسية الأول، وبعدها هنعلّم على الطقم كله — وتقدري تلغي أي قطعة"
+              : "اختار مقاس القطعة الأساسية الأول، وبعدها هنعلّم على اللوك كله — وتقدر تلغي أي قطعة"}
         </p>
       </div>
 

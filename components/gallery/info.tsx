@@ -31,7 +31,8 @@ import {
 } from "@/lib/variants";
 import { compareSizeNames } from "@/lib/sizes";
 import { isKidsProduct } from "@/lib/fit-engine";
-import { ageRangeLabel } from "@/lib/kids-theme";
+import { ageRangeLabel, genderLabel } from "@/lib/kids-theme";
+import { useThemeCopy } from "@/components/store-theme-context";
 import { formatPrice } from "@/lib/format";
 import { formatDeliveryEstimate } from "@/lib/shipping";
 import { colorHex } from "@/lib/color-map";
@@ -247,6 +248,7 @@ const Info: React.FC<InfoProps> = ({
   shippingCoverageLabel = "شحن داخل مصر",
 }) => {
   const cart = useCart();
+  const copy = useThemeCopy();
 
   // ---------- Phase 1: variant-aware state ----------
   const variants = data.variants ?? [];
@@ -447,11 +449,30 @@ const Info: React.FC<InfoProps> = ({
   };
 
   const ageLabel = ageRangeLabel(data);
-  const ageBadge = ageLabel ? (
-    <p className="mt-2 inline-flex items-center rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-[#1F7A5C]">
-      العمر: {ageLabel}
-    </p>
-  ) : null;
+  const genderText = genderLabel(data.gender);
+  const ageBadge =
+    ageLabel || genderText ? (
+      <p className="mt-2 flex flex-wrap gap-2">
+        {ageLabel && (
+          <span className="inline-flex items-center rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-[#1F7A5C]">
+            العمر: {ageLabel}
+          </span>
+        )}
+        {genderText && (
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-extrabold ${
+              data.gender === "girls"
+                ? "bg-[#FDE8EF] text-[#8A3B57]"
+                : data.gender === "boys"
+                  ? "bg-[#E1F0FA] text-[#2C5F7C]"
+                  : "bg-[#FFF3D6] text-[#8A6414]"
+            }`}
+          >
+            {genderText}
+          </span>
+        )}
+      </p>
+    ) : null;
 
   const fitCard = (
     <FitFinderCard
@@ -654,7 +675,7 @@ const Info: React.FC<InfoProps> = ({
           </div>
           {!size && (
             <p aria-live="polite" className="mt-2 text-sm font-bold text-brand-dark">
-              اختر المقاس أولًا
+              {copy.chooseSizeFirst}
             </p>
           )}
           {deliveryLine}
@@ -852,7 +873,7 @@ const Info: React.FC<InfoProps> = ({
         </div>
         {!selectedVariant && !allOutOfStock && (
           <p aria-live="polite" className="mt-2 text-sm font-bold text-brand-dark">
-            اختر المقاس أولًا
+            {copy.chooseSizeFirst}
           </p>
         )}
         {allOutOfStock && (

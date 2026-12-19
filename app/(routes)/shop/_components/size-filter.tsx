@@ -11,7 +11,7 @@ import { groupSizeNames } from "@/lib/sizes";
 // <Suspense> boundary or the production build fails while prerendering
 // any page that renders this component (dev mode hides it). The default
 // export below is the boundary; the inner component is unchanged.
-const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
+const SizeFilterInner = ({ sizes, kidsMode = false }: { sizes: string[]; kidsMode?: boolean }) => {
   const pathName = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -38,7 +38,17 @@ const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
       </p>
       {/* Grouped letter / waist / EU with headings — a flat mix of
           M, 32 and 42 read as one confusing scale. */}
-      {groupSizeNames(sizes).map((group) => (
+      {(kidsMode
+        ? // Kids-fixes: adult waist (32/34) and EU (36+) groups are
+          // street leftovers — mothers filter by age-size labels.
+          groupSizeNames(sizes)
+            .filter((g) => g.key === "other" || g.key === "letter")
+            .map((g) =>
+              g.key === "other" ? { ...g, label: "مقاس بالعمر" } : g
+            )
+            .sort((a, b) => (a.key === "other" ? -1 : b.key === "other" ? 1 : 0))
+        : groupSizeNames(sizes)
+      ).map((group) => (
         <div key={group.key} className="mt-2.5">
           <p className="text-xs font-black text-neutral-500">{group.label}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -65,7 +75,7 @@ const SizeFilterInner = ({ sizes }: { sizes: string[] }) => {
   );
 };
 
-const SizeFilter = ({ sizes }: { sizes: string[] }) => {
+const SizeFilter = ({ sizes, kidsMode = false }: { sizes: string[]; kidsMode?: boolean }) => {
   if (sizes.length === 0) return null;
   return (
     <Suspense
@@ -75,7 +85,7 @@ const SizeFilter = ({ sizes }: { sizes: string[] }) => {
         </div>
       }
     >
-      <SizeFilterInner sizes={sizes} />
+      <SizeFilterInner sizes={sizes} kidsMode={kidsMode} />
     </Suspense>
   );
 };

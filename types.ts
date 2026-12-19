@@ -133,6 +133,8 @@ export interface Product {
   /** Kids theme: age range in months (null/absent = unknown age). */
   ageMinMonths?: number | null;
   ageMaxMonths?: number | null;
+  /** Kids facet: "girls" | "boys" | "unisex" (null/absent = unset). */
+  gender?: string | null;
   /** Fit-simple: brand weight calibration, attached by product-detail
    *  reads only (null/absent = admin has not calibrated yet). */
   fitCalibration?: import("@/lib/fit-engine").BrandCalibrationEntry[] | null;

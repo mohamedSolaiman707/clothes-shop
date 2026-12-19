@@ -111,6 +111,13 @@ model Product {
   // (pre-phase + adult products) — age chips never guess.
   ageMinMonths        Int?
   ageMaxMonths        Int?
+  // Kids-fixes phase (additive/optional): real gender facet for
+  // بناتي/ولادي browsing — "girls" | "boys" | "unisex". Null/absent =
+  // unset (adult/street products); a gender filter matches that gender
+  // plus unisex and never unset rows (lib/kids-theme
+  // productMatchesGender). Set from one admin select or the easy-import
+  // «النوع» column.
+  gender              String?
   // Easy-import phase (additive/optional): the product code from the
   // Excel + ZIP bulk import, stored UPPERCASE as the update key —
   // re-importing the same code updates this product instead of

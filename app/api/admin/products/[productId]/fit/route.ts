@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { validateGarmentFitInput } from "@/lib/fit-engine";
 import { toInputJson } from "@/lib/prisma-json";
-import { agePresetById } from "@/lib/kids-theme";
+import { agePresetById, parseProductGender } from "@/lib/kids-theme";
 
 // Fit Engine phase («مساعد المقاس»): admin save of one product's fit
 // data — cut type, fabric stretch and real garment measurements per
@@ -73,6 +73,17 @@ export async function PUT(
     return NextResponse.json({ error: "عمر غير معروف" }, { status: 400 });
   }
 
+  // Kids-fixes: optional gender facet ("" clears). Unknown = 400.
+  const genderRaw =
+    typeof body.gender === "string" ? body.gender : undefined;
+  const gender =
+    genderRaw === undefined || genderRaw === ""
+      ? null
+      : parseProductGender(genderRaw);
+  if (genderRaw && !gender) {
+    return NextResponse.json({ error: "نوع غير معروف" }, { status: 400 });
+  }
+
   const checked = validateGarmentFitInput(body, allowedSizes);
   if (!checked.ok) {
     return NextResponse.json({ error: checked.error }, { status: 400 });
@@ -90,6 +101,7 @@ export async function PUT(
             ageMaxMonths: agePreset?.maxMonths ?? null,
           }
         : {}),
+      ...(genderRaw !== undefined ? { gender } : {}),
       // Json field: always cross via toInputJson (lib/prisma-json.ts);
       // null clears stored measurements.
       garmentMeasurements:
@@ -105,6 +117,7 @@ export async function PUT(
       garmentMeasurements: true,
       ageMinMonths: true,
       ageMaxMonths: true,
+      gender: true,
     },
   });
   return NextResponse.json(updated);

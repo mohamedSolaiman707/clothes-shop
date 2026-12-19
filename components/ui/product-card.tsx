@@ -10,6 +10,8 @@ import { DEFAULT_COLOR, priceDisplay } from "@/lib/variants";
 import Link from "next/link";
 import FavoriteButton from "@/components/favorite-button";
 import Stars from "@/components/reviews/stars";
+import { ageRangeLabel, genderLabel } from "@/lib/kids-theme";
+import { useStoreTheme } from "@/components/store-theme-context";
 
 interface ProductCard {
   data: Product;
@@ -18,6 +20,9 @@ interface ProductCard {
 const NEW_BADGE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 const ProductCard: React.FC<ProductCard> = ({ data }) => {
+  const isKidsTheme = useStoreTheme() === "kids";
+  const ageLabel = ageRangeLabel(data);
+  const genderText = genderLabel(data.gender);
   const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
   const router = useRouter();
 
@@ -79,7 +84,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
       onMouseEnter={prefetchProduct}
       onFocus={prefetchProduct}
       onTouchStart={prefetchProduct}
-      className="group self-start cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
+      className="product-card group self-start cursor-pointer bg-white border-2 border-ink rounded-none p-0 overflow-hidden transition-all duration-200 hover:shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5"
     >
       {/* Image — unified 3:4, second image swaps in on hover */}
       <div className="aspect-[3/4] bg-gray-100 relative overflow-hidden border-b-2 border-ink">
@@ -142,7 +147,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             soldOut ? "bg-neutral-500 text-white" : "bg-ink text-paper"
           }`}
         >
-          {soldOut ? "نفدت الكمية" : hasVariants ? "اختر مقاسك" : "عرض المنتج"}
+          {soldOut ? "نفدت الكمية" : hasVariants ? (isKidsTheme ? "اختاري مقاس طفلك" : "اختر مقاسك") : "عرض المنتج"}
         </div>
       </div>
 
@@ -163,6 +168,31 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
               : ""}
           </p>
         </div>
+
+        {/* Kids-fixes: age + gender badges when the data exists —
+            mothers scan by age first. */}
+        {(ageLabel || genderText) && (
+          <div className="flex flex-wrap gap-1.5">
+            {ageLabel && (
+              <span className="rounded-full bg-[#E3F2E9] px-2 py-0.5 text-[11px] font-extrabold text-[#1F7A5C] sm:text-xs">
+                {ageLabel}
+              </span>
+            )}
+            {genderText && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold sm:text-xs ${
+                  data.gender === "girls"
+                    ? "bg-[#FDE8EF] text-[#8A3B57]"
+                    : data.gender === "boys"
+                      ? "bg-[#E1F0FA] text-[#2C5F7C]"
+                      : "bg-[#FFF3D6] text-[#8A6414]"
+                }`}
+              >
+                {genderText}
+              </span>
+            )}
+          </div>
+        )}
 
         {dotColors.length > 0 && (
           <div className="flex items-center gap-1.5">

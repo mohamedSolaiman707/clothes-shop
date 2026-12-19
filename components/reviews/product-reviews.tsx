@@ -12,6 +12,7 @@ import {
   type PublicReview,
   type RatingSummary,
 } from "@/lib/reviews";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 // Reviews phase: storefront reviews section. Data arrives server-side
 // (approved only); this component only sorts and votes. Zero approved
@@ -28,6 +29,7 @@ export default function ProductReviews({
   fitCounts?: FitCounts | null;
   reviews: PublicReview[];
 }) {
+  const copy = useThemeCopy();
   const [sort, setSort] = useState<"newest" | "helpful">("newest");
   const [helpful, setHelpful] = useState<Record<string, number>>({});
   const [voted, setVoted] = useState<Record<string, boolean>>(() => {
@@ -82,7 +84,7 @@ export default function ProductReviews({
         <div className="mt-5 border-2 border-ink bg-white p-6 text-center shadow-hard">
           <p className="font-extrabold">لسه مفيش تقييمات للقطعة دي</p>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
-            كن أول من يقيّم بعد الاستلام — التقييمات عندنا من عملاء استلموا
+            {copy.firstReview} بعد الاستلام — التقييمات عندنا من عملاء استلموا
             فعلًا بس.
           </p>
         </div>

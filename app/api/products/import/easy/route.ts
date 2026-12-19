@@ -549,6 +549,7 @@ async function commitImport(context: ImportContext) {
               : null,
             ageMinMonths: product.ageMinMonths ?? null,
             ageMaxMonths: product.ageMaxMonths ?? null,
+            gender: product.gender ?? null,
             imageURLs: mergedImages.map((i) => i.url),
             images: mergedImages,
             colors,
@@ -601,6 +602,10 @@ async function commitImport(context: ImportContext) {
                   ageMinMonths: product.ageMinMonths,
                   ageMaxMonths: product.ageMaxMonths ?? null,
                 }
+              : {}),
+            // Kids-fixes: «النوع» filled = replace, empty = untouched.
+            ...(product.gender !== undefined
+              ? { gender: product.gender }
               : {}),
             ...(product.garmentMeasurements !== undefined
               ? {

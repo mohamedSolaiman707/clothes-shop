@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { MessageCircleQuestion } from "lucide-react";
 
 import type { PublicQuestion } from "@/lib/reviews";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 // Q&A phase: answered questions (server-side, approved only) + ask
 // form. A new question shows here only after the admin answers it —
@@ -18,6 +19,7 @@ export default function ProductQa({
   productId: string;
   questions: PublicQuestion[];
 }) {
+  const copy = useThemeCopy();
   const [askerName, setAskerName] = useState("");
   const [question, setQuestion] = useState("");
   const [phone, setPhone] = useState("");
@@ -55,7 +57,7 @@ export default function ProductQa({
 
       {questions.length === 0 ? (
         <p className="mt-4 font-semibold text-neutral-600">
-          لسه مفيش أسئلة عن القطعة دي — اسأل وهنرد عليك هنا.
+          لسه مفيش أسئلة عن القطعة دي — {copy.isKids ? "اسألي وهنرد عليكي هنا" : "اسأل وهنرد عليك هنا"}.
         </p>
       ) : (
         <ul className="mt-5 space-y-4">
@@ -132,7 +134,7 @@ export default function ProductQa({
             onClick={submit}
             className="mt-3 border-2 border-ink bg-brand px-6 py-2.5 font-extrabold text-white shadow-hard transition hover:bg-ink disabled:opacity-60"
           >
-            {sending ? "جارٍ الإرسال…" : "ابعت السؤال"}
+            {sending ? "جارٍ الإرسال…" : copy.askQuestion}
           </button>
         </div>
       )}

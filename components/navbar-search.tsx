@@ -5,12 +5,14 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Skeleton from "./ui/skeleton";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { searchSuggestions } from "@/lib/smart-search";
+import { useThemeCopy } from "@/components/store-theme-context";
 
 // Suspense-fix phase (Next 15): useSearchParams() must sit inside a
 // <Suspense> boundary or the production build fails while prerendering
 // any page that renders this component (dev mode hides it). The default
 // export below is the boundary; the inner component is unchanged.
 const NavbarSearchInner = () => {
+  const copy = useThemeCopy();
   const [search, setSearch] = useState<string>("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [catalog, setCatalog] = useState<
@@ -66,7 +68,7 @@ const NavbarSearchInner = () => {
       <Input
         size={35}
         className="pl-12 outline-none rounded-xl max-md:text-white bg-transparent"
-        placeholder="بحث بالعامية… تيشيرت اسود واسع"
+        placeholder={copy.searchPlaceholder}
         onChange={(e) => {
           typingRef.current = true;
           setSearch(e.target.value);

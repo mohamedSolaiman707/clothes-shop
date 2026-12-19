@@ -10,6 +10,8 @@ import {
   WHATSAPP_NUMBER,
 } from "@/lib/brand";
 import { Banknote, Instagram, Mail, MessageCircle, RefreshCcw, Truck } from "lucide-react";
+import { themeCopy } from "@/lib/kids-theme";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
 
 const shopLinks = [
   { label: "الرئيسية", href: "/" },
@@ -48,14 +50,19 @@ const columnTitle = (text: string) => (
 // Design phase: full ink-black footer with a big wordmark.
 // Quick-fixes phase: organized link columns + a real contact block
 // (brand.ts constants) instead of the empty black area.
-const Footer = () => {
+const Footer = async () => {
+  // Kids-fixes: slogan + giant wordmark follow the identity — kids
+  // mode drops «ستايل الشارع» and the shouty ZAYY outline for a
+  // smaller pastel «حضن الأم». Street footer is unchanged.
+  const theme = await getStoreThemeServer();
+  const isKids = theme === "kids";
   return (
     <footer className="bg-ink text-paper border-t-2 border-ink mt-0">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5 md:py-10 md:gap-8 lg:py-12">
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:gap-8 lg:grid-cols-4">
           <div className="col-span-2 flex flex-col items-start gap-2 md:col-span-1 md:gap-3">
             <Wordmark light className="text-2xl md:text-4xl" />
-            <p className="text-sm font-semibold text-paper/70">{STORE_TAGLINE}</p>
+            <p className="text-sm font-semibold text-paper/70">{isKids ? themeCopy(theme).tagline : STORE_TAGLINE}</p>
             <div className="mt-0.5 flex flex-row flex-wrap gap-x-4 gap-y-1.5 md:mt-1 md:flex-col md:gap-2">
               {notes.map(({ icon: Icon, label }) => (
                 <span key={label} className="flex items-center gap-1.5 font-bold text-xs md:gap-2 md:text-sm">
@@ -132,15 +139,26 @@ const Footer = () => {
       </div>
 
       {/* Homepage-wow phase: giant outlined wordmark closing the page. */}
-      <div
-        dir="ltr"
-        aria-hidden="true"
-        className="select-none overflow-hidden px-4 pb-2 text-center"
-      >
-        <span className="text-outline-paper block text-[13vw] font-black leading-[0.85] md:text-[20vw] tracking-tight opacity-40 lg:text-[15rem]">
-          {STORE_NAME_LATIN}
-        </span>
-      </div>
+      {isKids ? (
+        <div
+          aria-hidden="true"
+          className="select-none overflow-hidden px-4 pb-4 text-center"
+        >
+          <span className="block text-[10vw] font-extrabold leading-[1.1] tracking-tight text-[#F8C8D8] opacity-70 md:text-[7vw] lg:text-[6rem]">
+            حضن الأم
+          </span>
+        </div>
+      ) : (
+        <div
+          dir="ltr"
+          aria-hidden="true"
+          className="select-none overflow-hidden px-4 pb-2 text-center"
+        >
+          <span className="text-outline-paper block text-[13vw] font-black leading-[0.85] md:text-[20vw] tracking-tight opacity-40 lg:text-[15rem]">
+            {STORE_NAME_LATIN}
+          </span>
+        </div>
+      )}
     </footer>
   );
 };

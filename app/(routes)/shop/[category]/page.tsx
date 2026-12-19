@@ -14,6 +14,9 @@ import {
   getCategoryProductsServer,
 } from "@/lib/server-data";
 import { Product } from "@/types";
+import { themeCopy } from "@/lib/kids-theme";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
+import FacetChips from "../_components/facet-chips";
 import { type Metadata } from "next";
 
 // SEO + speed phase: direct Prisma reads, always fresh so admin
@@ -46,11 +49,16 @@ const SearchPage = async (props: {
 }) => {
   const params = await props.params;
   const searchParams = await props.searchParams;
-  const data = await getCategoryProductsServer(params.category);
+  const [data, storeTheme] = await Promise.all([
+    getCategoryProductsServer(params.category),
+    getStoreThemeServer(),
+  ]);
 
   // Always through filteredData: even with no params it partitions
   // sold-out products last in the default order.
-  const products = filteredData(searchParams, data ?? []);
+  const products = filteredData(searchParams, data ?? [], {
+    theme: storeTheme,
+  });
   const categoryName = decodeURIComponent(params.category);
 
   return (
@@ -76,10 +84,21 @@ const SearchPage = async (props: {
         </p>
       </div>
 
+      {/* Kids-fixes: age/gender chips persist inside a category too
+          (kids mode only — street category page is unchanged). */}
+      {storeTheme === "kids" && (
+        <FacetChips
+          basePath={`/shop/${encodeURIComponent(decodeURIComponent(params.category))}`}
+          searchParams={searchParams}
+          resultCount={products.length}
+          showGender
+        />
+      )}
+
       {products.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-lg font-bold text-neutral-600">
-            لا توجد منتجات مطابقة — جرّب تعديل الفلاتر
+            {themeCopy(storeTheme).emptyFilters}
           </p>
           <Link
             href={`/shop/${encodeURIComponent(categoryName)}`}

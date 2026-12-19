@@ -4,7 +4,14 @@ import { compareByBestSelling } from "@/lib/best-selling";
 import { smartSearch } from "@/lib/smart-search";
 import { partitionSoldOutLast } from "@/lib/hardening";
 import { priceDisplay } from "@/lib/variants";
-import { agePresetById, productMatchesAgePreset } from "@/lib/kids-theme";
+import {
+  agePresetById,
+  detectGenderSearchTerm,
+  parseProductGender,
+  productMatchesAgePreset,
+  productMatchesGender,
+  type StoreTheme,
+} from "@/lib/kids-theme";
 
 /** Quick-fixes phase: is this product buyable in the given size?
  *  Variant products need an in-stock variant of that size; legacy
@@ -21,7 +28,11 @@ export const productAvailableInSize = (
   return (product.productSizes ?? []).some((ps) => ps.name === sizeName);
 };
 
-const filteredData = (params: any, data: Product[]) => {
+const filteredData = (
+  params: any,
+  data: Product[],
+  options?: { theme?: StoreTheme }
+) => {
   // Card price = min in-stock variant price (lib/variants), so sort
   // and the price filter agree with what the card actually shows.
   const getPriceForSorting = (product: Product) =>
@@ -73,6 +84,31 @@ const filteredData = (params: any, data: Product[]) => {
     }
   }
 
+  // Kids-fixes: ?gender=girls|boys — real facet (that gender +
+  // unisex; unset/adult products never match). In kids mode a
+  // بناتي/ولادي search word means the same facet, so ولادي can never
+  // return adult menswear; the word is stripped from the text search
+  // and the rest («طقم قطن») still searches normally. Street mode
+  // search is untouched.
+  const isKidsTheme = options?.theme === "kids";
+  let searchQuery = params.q ? String(params.q) : "";
+  let genderFilter = parseProductGender(
+    typeof params.gender === "string" ? params.gender : null
+  );
+  if (isKidsTheme && searchQuery) {
+    const detected = detectGenderSearchTerm(searchQuery);
+    if (detected.gender) {
+      if (!genderFilter) genderFilter = detected.gender;
+      searchQuery = detected.rest;
+    }
+  }
+  if (genderFilter) {
+    const gender = genderFilter;
+    result = result.filter((product: Product) =>
+      productMatchesGender(product, gender)
+    );
+  }
+
   if (params.rating) {
     const minAverage = Number(params.rating);
     if (Number.isFinite(minAverage) && minAverage > 0) {
@@ -94,12 +130,12 @@ const filteredData = (params: any, data: Product[]) => {
     );
   }
 
-  if (params.q) {
+  if (searchQuery) {
     // Smart package 2: dialect/intent search («تيشرت اسود واسع»,
     // «حاجه للصيف») with spelling correction, ranked by attribute
     // match. An explicit sort above already ordered the list; when
     // the shopper picked a sort, search only filters, never re-ranks.
-    const { results } = smartSearch(result, String(params.q));
+    const { results } = smartSearch(result, searchQuery);
     if (params.sort) {
       const matched = new Set(results.map((product) => product.id));
       result = result.filter((product) => matched.has(product.id));

@@ -134,6 +134,19 @@
 [data-theme="kids"] .font-black {
   font-weight: 800;
 }
+/* Kids-fixes: product cards get rounded pastel borders in kids mode
+   (street cards stay square ink-bordered). */
+[data-theme="kids"] .product-card {
+  border-radius: 1.5rem;
+  border-color: #f3d9e2;
+  box-shadow: 0 6px 18px rgba(39, 65, 86, 0.08);
+}
+[data-theme="kids"] .product-card > div:first-child {
+  border-bottom-color: #f3d9e2;
+}
+[data-theme="kids"] .product-card:hover {
+  border-color: #bfe3d2;
+}
 
 /* Homepage-wow phase: scroll-reveal (components/reveal.tsx).
    Progressive enhancement — content is visible by default; the .reveal

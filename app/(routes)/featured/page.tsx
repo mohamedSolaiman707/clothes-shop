@@ -6,6 +6,9 @@ import { Product } from "@/types";
 import ProductCard from "@/components/ui/product-card";
 import Link from "next/link";
 import { buildMetadata } from "@/lib/seo";
+import { themeCopy } from "@/lib/kids-theme";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
+import FacetChips from "../shop/_components/facet-chips";
 
 // SEO + speed phase: direct Prisma read, always fresh.
 export const dynamic = "force-dynamic";
@@ -23,11 +26,16 @@ const FeaturedPage = async (props: {
   }>;
 }) => {
   const searchParams = await props.searchParams;
-  const data = await getFeaturedProductsServer();
+  const [data, storeTheme] = await Promise.all([
+    getFeaturedProductsServer(),
+    getStoreThemeServer(),
+  ]);
 
   // Always through filteredData: even with no params it partitions
   // sold-out products last in the default order.
-  const products = filteredData(searchParams, data ?? []);
+  const products = filteredData(searchParams, data ?? [], {
+    theme: storeTheme,
+  });
 
   return (
     <Container>
@@ -43,10 +51,19 @@ const FeaturedPage = async (props: {
           </p>
         </div>
 
+        {storeTheme === "kids" && (
+          <FacetChips
+            basePath="/featured"
+            searchParams={searchParams}
+            resultCount={products.length}
+            showGender
+          />
+        )}
+
         {products.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-lg font-bold text-neutral-600">
-              لا توجد منتجات مطابقة — جرّب تعديل الفلاتر
+              {themeCopy(storeTheme).emptyFilters}
             </p>
             <Link
               href="/featured"

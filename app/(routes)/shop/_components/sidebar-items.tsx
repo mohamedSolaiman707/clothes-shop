@@ -9,7 +9,7 @@ import { ChangeEvent, Suspense } from "react";
 // to the previous listing. Category names are compared decoded, so
 // Arabic/spaced names highlight correctly and the mobile select
 // always shows the current category.
-const PRESERVED_PARAMS = ["sort", "price", "size", "rating", "age"];
+const PRESERVED_PARAMS = ["sort", "price", "size", "rating", "age", "gender"];
 
 const SidebarItemsInner = ({ category }: any) => {
   const pathName = usePathname();

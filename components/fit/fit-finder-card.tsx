@@ -18,6 +18,7 @@ import {
   type GarmentFitData,
 } from "@/lib/fit-engine";
 import type { FitCounts } from "@/lib/reviews";
+import { useStoreTheme } from "@/components/store-theme-context";
 
 // Fit Engine phase: «المقاس المناسب؟» card above the size
 // selector. A saved profile (account or guest localStorage) auto-
@@ -46,6 +47,10 @@ export default function FitFinderCard({
   onClearRecommendation,
 }: FitFinderCardProps) {
   const { isLoaded, isSignedIn, user } = useUser();
+  // Kids-fixes: in kids theme «مقاس طفلي» is ALWAYS available and the
+  // default tab — even when this product has no age data yet.
+  const isKidsTheme = useStoreTheme() === "kids";
+  const showKidsTab = isKids || isKidsTheme;
   const storedProfile = useFitProfile((state) => state.profile);
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -170,11 +175,15 @@ export default function FitFinderCard({
           <Ruler size={20} strokeWidth={2.6} aria-hidden />
         </span>
         <span className="flex-1">
-          <span className="block font-extrabold">المقاس المناسب؟</span>
+          <span className="block font-extrabold">
+            {isKidsTheme ? "مقاس طفلي؟" : "المقاس المناسب؟"}
+          </span>
           <span className="block text-sm font-bold text-neutral-600">
             {recommendation
-              ? `مقاسك المرشّح: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
-              : "سؤالين بس لترشيح المقاس الأنسب في القطعة دي"}
+              ? `${isKidsTheme ? "مقاس طفلك المرشّح" : "مقاسك المرشّح"}: ${recommendation.size} — ${CONFIDENCE_LEVEL_LABELS[confidenceLevel(recommendation.confidence)]}`
+              : isKidsTheme
+                ? "قوليلنا عمر طفلك وطوله ونرشح لك مقاسه في القطعة دي"
+                : "سؤالين بس لترشيح المقاس الأنسب في القطعة دي"}
           </span>
         </span>
         <ChevronDown
@@ -295,8 +304,8 @@ export default function FitFinderCard({
             sizeOptions={garment.sizes}
             submitLabel="حساب المقاس"
             showSaveToggle
-            showKidsTab={isKids}
-            defaultMode={isKids ? "kids" : undefined}
+            showKidsTab={showKidsTab}
+            defaultMode={showKidsTab ? "kids" : undefined}
             onFormChange={markStale}
             onSubmit={handleSubmit}
           />

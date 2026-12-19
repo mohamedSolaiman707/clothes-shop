@@ -18,7 +18,12 @@ import {
   type GarmentFitType,
   type GarmentMeasurement,
 } from "@/lib/fit-engine";
-import { AGE_PRESETS, agePresetIdForRange } from "@/lib/kids-theme";
+import {
+  AGE_PRESETS,
+  GENDER_OPTIONS,
+  agePresetIdForRange,
+  parseProductGender,
+} from "@/lib/kids-theme";
 
 // Fit-simple phase («مساعد المقاس»): the admin answers ONE question
 // here — «تلبيس الموديل ده؟» صغير / مظبوط / واسع — because the brand
@@ -39,6 +44,7 @@ type Props = {
   garmentMeasurements?: GarmentMeasurement[] | null;
   ageMinMonths?: number | null;
   ageMaxMonths?: number | null;
+  gender?: string | null;
   onSaved?: () => void;
 };
 
@@ -82,6 +88,7 @@ const FitMeasurementsPanel = ({
   garmentMeasurements,
   ageMinMonths,
   ageMaxMonths,
+  gender: initialGender,
   onSaved,
 }: Props) => {
   const orderedSizes = useMemo(
@@ -119,6 +126,9 @@ const FitMeasurementsPanel = ({
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [agePresetId, setAgePresetId] = useState(
     agePresetIdForRange(ageMinMonths, ageMaxMonths)
+  );
+  const [gender, setGender] = useState<string>(
+    parseProductGender(initialGender) ?? ""
   );
   const [saving, setSaving] = useState(false);
   // Draft protection: refetches (after saving the main form, which may
@@ -201,6 +211,7 @@ const FitMeasurementsPanel = ({
         fabricStretch: stretch,
         deviation,
         agePresetId,
+        gender,
         measurements: rows.map((row) => ({
           size: row.size,
           chestCm: row.chestCm ? Number(row.chestCm) : null,
@@ -282,6 +293,26 @@ const FitMeasurementsPanel = ({
       </select>
       <p className="mt-2 text-sm font-semibold text-neutral-600">
         بيظهر في تصفح «حسب العمر» ومساعد المقاس بيفتح على تبويب الأطفال.
+      </p>
+
+      {/* Kids-fixes: one gender select — بناتي/ولادي is a real facet,
+          not a text search. «للجميع» shows in both. */}
+      <h3 className="mt-5 font-black">النوع (للأطفال)</h3>
+      <select
+        aria-label="النوع"
+        value={gender}
+        onChange={(e) => { dirtyRef.current = true; setGender(e.target.value); }}
+        className="mt-2 min-h-11 w-full border-2 border-ink bg-white px-3 py-2 font-bold sm:w-64"
+      >
+        <option value="">مش منتج أطفال / غير محدد</option>
+        {GENDER_OPTIONS.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <p className="mt-2 text-sm font-semibold text-neutral-600">
+        بيظهر في تصفح «بناتي / ولادي» — و«للجميع» بيظهر في الاتنين.
       </p>
 
       {/* Advanced: cut / stretch / manual measurements, collapsed */}

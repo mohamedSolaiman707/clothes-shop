@@ -18,7 +18,11 @@
 // case-insensitive on the code.
 
 import { cleanSizeName, normalizeSizeName } from "./sizes";
-import { cleanAgeRange } from "./kids-theme";
+import {
+  cleanAgeRange,
+  genderFromImportValue,
+  type ProductGender,
+} from "./kids-theme";
 import {
   validateGarmentMeasurements,
   type FabricStretch,
@@ -61,6 +65,9 @@ export type EasyImportProduct = {
   // Kids theme (optional columns): age range in months.
   ageMinMonths?: number;
   ageMaxMonths?: number;
+  // Kids-fixes (optional «النوع» column): undefined = absent/empty, an
+  // update then leaves the stored gender untouched (same as age).
+  gender?: ProductGender;
 };
 
 export type EasyImportParseResult = {
@@ -119,6 +126,8 @@ const HEADER_ALIASES: Record<string, string[]> = {
   // Kids theme «حضن الأم» optional age columns (months).
   ageMinMonths: ["العمر من (شهر)", "العمر من", "age_min_months", "age_min"],
   ageMaxMonths: ["العمر إلى (شهر)", "العمر إلى", "العمر لحد", "age_max_months", "age_max"],
+  // Kids-fixes optional gender column (بناتي/ولادي/للجميع).
+  gender: ["النوع", "نوع", "الجنس", "gender"],
 };
 
 function normalizeHeader(raw: string): string {
@@ -414,6 +423,19 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       }
     }
 
+    let gender: ProductGender | undefined;
+    const genderRaw = get(cells, "gender");
+    if (genderRaw) {
+      const parsedGender = genderFromImportValue(genderRaw);
+      if (!parsedGender) {
+        reasons.push(
+          "النوع غير مفهوم — اكتب: بناتي أو ولادي أو للجميع"
+        );
+      } else {
+        gender = parsedGender;
+      }
+    }
+
     if (reasons.length > 0 || "error" in stock) {
       errors.push({ row: rowNumber, reason: reasons.join("؛ ") });
       return;
@@ -438,6 +460,7 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       garmentMeasurements,
       ageMinMonths,
       ageMaxMonths,
+      gender,
     });
   });
 

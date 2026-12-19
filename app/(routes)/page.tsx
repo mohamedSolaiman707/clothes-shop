@@ -57,11 +57,25 @@ import { Billboard as BillboardSlide, Category, Product } from "@/types";
 // page is force-dynamic so admin edits show on the next request.
 export const dynamic = "force-dynamic";
 
-export const metadata = buildMetadata({
-  title: STORE_TAGLINE,
-  description: STORE_DESCRIPTION,
-  path: "/",
-});
+export async function generateMetadata() {
+  const theme = await getStoreThemeServer();
+  if (theme === "kids") {
+    return {
+      ...buildMetadata({
+        title: "حضن الأم | ملابس أطفال وبيبي",
+        description:
+          "حضن الأم — ملابس أطفال وبيبي قطن ناعم، اختاري بالعمر والنوع ومقاس طفلك مرشح قبل ما تطلبي، شحن لكل المحافظات ودفع عند الاستلام.",
+        path: "/",
+      }),
+      title: { absolute: "حضن الأم | ملابس أطفال وبيبي" },
+    };
+  }
+  return buildMetadata({
+    title: STORE_TAGLINE,
+    description: STORE_DESCRIPTION,
+    path: "/",
+  });
+}
 
 const sectionClass = "mx-auto max-w-7xl px-4";
 const sectionPadClass = `${sectionClass} py-8 lg:py-14`;

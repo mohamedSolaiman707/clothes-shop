@@ -7,6 +7,7 @@ import PriceInput from "./price-input";
 import SizeFilter from "./size-filter";
 import { Product } from "@/types";
 import { compareSizeNames } from "@/lib/sizes";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
 
 // Sizes actually buyable somewhere in the catalog, in logical
 // wearing order (lib/sizes: letter, then numeric ascending).
@@ -29,9 +30,10 @@ const availableSizes = (products: Product[]): string[] => {
 };
 
 const SidebarProducts = async () => {
-  const [category, data] = await Promise.all([
+  const [category, data, storeTheme] = await Promise.all([
     getCategoriesServer(),
     getAllProductsServer(),
+    getStoreThemeServer(),
   ]);
 
   return (
@@ -41,7 +43,7 @@ const SidebarProducts = async () => {
         <span className="mt-1.5 block h-1 w-10 bg-brand" />
       </p>
       <SidebarItems category={category} />
-      <SizeFilter sizes={availableSizes(data)} />
+      <SizeFilter sizes={availableSizes(data)} kidsMode={storeTheme === "kids"} />
       <PriceInput data={data} />
     </div>
   );

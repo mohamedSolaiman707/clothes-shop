@@ -6,17 +6,34 @@ import { getAllProductsServer } from "@/lib/server-data";
 import { smartSearch, removeConceptFromQuery } from "@/lib/smart-search";
 import { realCategorySuggestions } from "@/lib/hardening";
 import Link from "next/link";
-import { AGE_PRESETS, agePresetById } from "@/lib/kids-theme";
+import {
+  detectGenderSearchTerm,
+  genderLabel,
+  themeCopy,
+} from "@/lib/kids-theme";
+import { getStoreThemeServer } from "@/lib/store-settings-server";
+import FacetChips from "./_components/facet-chips";
 
 // SEO + speed phase: direct Prisma read, always fresh.
 export const dynamic = "force-dynamic";
 
-export const metadata = buildMetadata({
-  title: "المتجر",
-  description:
-    "تسوّق أحدث ملابس الستريت وير من زيّ — هوديز وتيشيرتات وبنطلونات بمقاسات واضحة، شحن داخل مصر ودفع عند الاستلام.",
-  path: "/shop",
-});
+export async function generateMetadata() {
+  const theme = await getStoreThemeServer();
+  if (theme === "kids") {
+    return buildMetadata({
+      title: "المتجر",
+      description:
+        "تسوّقي ملابس أطفال وبيبي من حضن الأم — اختاري بالعمر والنوع، مقاس طفلك مرشح في كل قطعة، شحن داخل مصر ودفع عند الاستلام.",
+      path: "/shop",
+    });
+  }
+  return buildMetadata({
+    title: "المتجر",
+    description:
+      "تسوّق أحدث ملابس الستريت وير من زيّ — هوديز وتيشيرتات وبنطلونات بمقاسات واضحة، شحن داخل مصر ودفع عند الاستلام.",
+    path: "/shop",
+  });
+}
 
 const ShopPage = async (props: {
   searchParams: Promise<{
@@ -24,16 +41,26 @@ const ShopPage = async (props: {
   }>;
 }) => {
   const searchParams = await props.searchParams;
-  const data = await getAllProductsServer();
+  const [data, storeTheme] = await Promise.all([
+    getAllProductsServer(),
+    getStoreThemeServer(),
+  ]);
+  const copy = themeCopy(storeTheme);
+  const isKidsTheme = storeTheme === "kids";
 
   // Always through filteredData: even with no params it partitions
   // sold-out products last in the default order.
-  const products = filteredData(searchParams, data ?? []);
+  const products = filteredData(searchParams, data ?? [], {
+    theme: storeTheme,
+  });
 
   // Smart package 2: show what the dialect search understood, as
   // removable chips, plus the spelling correction when one applied.
   const query = typeof searchParams.q === "string" ? searchParams.q : "";
-  const smart = query ? smartSearch(data, query) : null;
+  const detectedGender =
+    isKidsTheme && query ? detectGenderSearchTerm(query) : null;
+  const smartQuery = detectedGender?.gender ? detectedGender.rest : query;
+  const smart = smartQuery ? smartSearch(data, smartQuery) : null;
   const intentChips = smart?.intent.concepts ?? [];
   const removeChipHref = (concept: (typeof intentChips)[number]) => {
     const rest = removeConceptFromQuery(query, concept);
@@ -61,42 +88,36 @@ const ShopPage = async (props: {
         </p>
       </div>
 
-      {/* Kids theme: age-first chips (?age=preset). Active chip
-          clears back to all ages; other filters are preserved. */}
-      <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="التسوق حسب العمر">
-        <span className="text-sm font-extrabold text-neutral-500">حسب العمر:</span>
-        {AGE_PRESETS.map((preset) => {
-          const active = searchParams.age === preset.id;
-          const params = new URLSearchParams();
-          for (const [key, value] of Object.entries(searchParams)) {
-            if (key !== "age" && typeof value === "string") params.set(key, value);
-          }
-          if (!active) params.set("age", preset.id);
-          const qs = params.toString();
-          return (
-            <Link
-              key={preset.id}
-              href={qs ? `/shop?${qs}` : "/shop"}
-              aria-pressed={active}
-              className={`flex min-h-11 items-center border-2 border-ink px-3 py-1.5 text-sm font-extrabold shadow-hard transition ${
-                active ? "bg-brand text-white" : "bg-white hover:bg-paper"
-              }`}
-            >
-              {preset.label}
-              {active ? " ✕" : ""}
-            </Link>
-          );
-        })}
-        {agePresetById(searchParams.age) && products.length === 0 && (
-          <span className="text-sm font-bold text-neutral-500">
-            لسه مفيش قطع مسجلة للعمر ده
-          </span>
-        )}
-      </div>
+      {/* Kids-fixes: gender + age facet chips persist with search
+          and every other filter (shared with category/featured). */}
+      <FacetChips
+        basePath="/shop"
+        searchParams={searchParams}
+        resultCount={products.length}
+        showGender={isKidsTheme}
+      />
 
-      {query && intentChips.length > 0 && (
+      {query && (intentChips.length > 0 || detectedGender?.gender) && (
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <span className="text-sm font-extrabold text-neutral-500">فهمنا:</span>
+          {detectedGender?.gender && (
+            <Link
+              href={(() => {
+                const params = new URLSearchParams();
+                for (const [key, value] of Object.entries(searchParams)) {
+                  if (key !== "q" && typeof value === "string")
+                    params.set(key, value);
+                }
+                if (detectedGender.rest) params.set("q", detectedGender.rest);
+                const qs = params.toString();
+                return qs ? `/shop?${qs}` : "/shop";
+              })()}
+              className="border-2 border-ink bg-white px-2.5 py-1 text-sm font-extrabold shadow-hard transition hover:bg-paper"
+              title="شيل الشرط ده"
+            >
+              {genderLabel(detectedGender.gender)} ✕
+            </Link>
+          )}
           {intentChips.map((concept) => (
             <Link
               key={concept.id}
@@ -107,9 +128,14 @@ const ShopPage = async (props: {
               {concept.label} ✕
             </Link>
           ))}
-          {smart?.intent.correction && (
+          {smart?.intent.correction && products.length > 0 && (
             <span className="text-sm font-bold text-brand-dark">
-              قصدك: {smart.intent.correction.to}؟ عرضنا نتايجها
+              قصدك: {smart.intent.correction.to}؟ دي نتايجها
+            </span>
+          )}
+          {smart?.intent.correction && products.length === 0 && (
+            <span className="text-sm font-bold text-brand-dark">
+              قصدك: {smart.intent.correction.to}؟
             </span>
           )}
           {smart?.relaxed && products.length > 0 && (
@@ -124,8 +150,8 @@ const ShopPage = async (props: {
         <div className="py-16 text-center">
           <p className="text-lg font-bold text-neutral-600">
             {query
-              ? `لا توجد منتجات مطابقة لـ "${query}"`
-              : "لا توجد منتجات مطابقة — جرّب تعديل الفلاتر"}
+              ? `لا توجد منتجات مطابقة لـ "${query}"${isKidsTheme ? " — جرّبي تعديل الفلاتر" : ""}`
+              : copy.emptyFilters}
           </p>
           {/* Suggestions are ONLY real categories from the catalog —
               never garments the store may not sell. */}
