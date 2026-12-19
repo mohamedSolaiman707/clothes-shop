@@ -22,6 +22,7 @@ import {
   type CatalogScope,
 } from "@/lib/catalog-query";
 import { smartSearch } from "@/lib/smart-search";
+import { normalizeHeroSlides, type HeroSlide } from "@/lib/hero-carousel";
 import { detectGenderSearchTerm } from "@/lib/kids-theme";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import { getShippingConfigServer } from "@/lib/shipping-server";
@@ -903,13 +904,15 @@ export const getCategoryByNameServer = cache(getCategoryByNameServerUncached);
 /** Billboards oldest-first (hero slide order), same as apiCalls sorted. */
 async function getBillboardsServerUncached(): Promise<BillboardRecord[]> {
   const rows = await db.billboard.findMany({
-    orderBy: { createdAt: "asc" },
-    select: { id: true, billboard: true, imageURL: true, createdAt: true, updatedAt: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, billboard: true, imageURL: true, subtitle: true, ctaLabel: true, ctaHref: true, sortOrder: true, enabled: true, showInHero: true, createdAt: true, updatedAt: true },
   });
   return serialize<BillboardRecord[]>(rows);
 }
 const getBillboardsCached = unstable_cache(getBillboardsServerUncached, ["catalog-billboards"], { revalidate: 3600, tags: [CATALOG_CACHE_TAG] });
 export const getBillboardsServer = cache(async (): Promise<BillboardRecord[]> => getBillboardsCached());
+/** Enabled hero slides in admin order; current hero is the fallback. */
+export const getHeroSlidesServer = cache(async (): Promise<HeroSlide[]> => normalizeHeroSlides(await getBillboardsServer()));
 
 /**
  * Admin-configured free-shipping threshold (0 = no free shipping).

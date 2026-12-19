@@ -176,6 +176,12 @@ export interface BillboardRecord {
   id: string;
   billboard: string;
   imageURL: string;
+  subtitle?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  sortOrder?: number;
+  enabled?: boolean;
+  showInHero?: boolean;
   createdAt: string;
   updatedAt: string;
 }

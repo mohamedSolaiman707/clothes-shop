@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 let passed=0; const check=(n,c)=>{assert.ok(c,n);passed+=1;};
-const nav=read("components/navbar.tsx"), bottom=read("components/bottom-nav.tsx"), hero=read("components/home/zoma-mobile-hero.tsx"), card=read("components/ui/product-card.tsx"), shop=read("app/(routes)/shop/_components/mobile-shop-controls.tsx"), css=read("app/globals.css");
+const nav=read("components/navbar.tsx"), bottom=read("components/bottom-nav.tsx"), hero=read("components/home/zoma-mobile-hero.tsx")+read("components/home/zoma-hero-carousel.tsx"), card=read("components/ui/product-card.tsx"), shop=read("app/(routes)/shop/_components/mobile-shop-controls.tsx"), css=read("app/globals.css");
 check("header 60 mobile 76 desktop",nav.includes("h-[60px]")&&nav.includes("md:h-[76px]"));
 check("logo smaller mobile",nav.includes('logoClassName="h-9'));
 check("bottom nav slimmer icons20",bottom.includes("min-h-14")&&bottom.includes('className="h-5 w-5"')&&bottom.includes("3.5rem"));

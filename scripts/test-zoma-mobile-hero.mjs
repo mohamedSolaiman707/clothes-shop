@@ -9,6 +9,8 @@ const sections = readFileSync(
   new URL("../components/home/zoma-home-sections.tsx", import.meta.url),
   "utf8",
 );
+const carousel = readFileSync(new URL("../components/home/zoma-hero-carousel.tsx", import.meta.url),"utf8");
+const heroLib = readFileSync(new URL("../lib/hero-carousel.ts", import.meta.url),"utf8");
 const form = readFileSync(
   new URL("../components/home/kids-hero-age-form.tsx", import.meta.url),
   "utf8",
@@ -22,11 +24,11 @@ function check(name, condition) {
 
 check("mobile only", mobile.includes('className="md:hidden"'));
 check("desktop hero unchanged block", sections.includes("hidden max-w-7xl") && sections.includes("md:block"));
-check("mother baby photo", mobile.includes("/images/hero/mother-baby.jpg"));
-check("photo priority", mobile.includes("priority"));
-check("headline overlay", mobile.includes("ZOMA_HERO_HEADLINE") && mobile.includes("bg-gradient-to-t"));
-check("cta shop", mobile.includes("تسوقي الآن") && mobile.includes('href="/shop"'));
-check("trust row", mobile.includes("الدفع عند الاستلام") && mobile.includes("فرع طنطا"));
+check("mother baby photo", heroLib.includes("/images/hero/mother-baby.jpg"));
+check("photo priority", carousel.includes("priority={i === 0}"));
+check("headline overlay", heroLib.includes("ZOMA_HERO_HEADLINE") && carousel.includes("bg-gradient-to-t"));
+check("cta shop", heroLib.includes("تسوقي الآن") && heroLib.includes('ctaHref: "/shop"'));
+check("trust row", carousel.includes("الدفع عند الاستلام") && carousel.includes("فرع طنطا"));
 check("search below hero", mobile.includes('role="search"') && mobile.includes("/shop?q="));
 check("age circles scroll", mobile.includes("overflow-x-auto") && mobile.includes("rounded-full"));
 check("age links", mobile.includes("/shop?age=${chip.id}"));

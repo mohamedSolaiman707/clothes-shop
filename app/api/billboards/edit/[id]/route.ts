@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "@/lib/admin";
 import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { parseHeroSlideInput } from "@/lib/hero-carousel";
+import { isValidStoredImagePath } from "@/lib/images";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -67,9 +69,8 @@ export async function PUT(
     const formData = await req.formData();
 
     const file: File | null = formData.get("file") as File;
-    const requestData = formData.get("billboard") as string;
-    const productInfo = JSON.parse(requestData);
-    const title = productInfo;
+    const input = parseHeroSlideInput(formData.get("billboard") as string);
+    const title = input.billboard;
 
     let fileName: string | undefined;
 
@@ -79,23 +80,24 @@ export async function PUT(
       fileName = await uploadFileToS3(buffer, imageName);
     }
 
-    if (!title || title.length < 4) {
+    if (!title || title.length < 3) {
       return NextResponse.json(
         { error: "Missing required fields." },
         { status: 400 }
       );
     }
 
-    const updateData: {
-      billboard: string;
-      imageURL?: string;
-    } = {
+    const updateData: any = {
       billboard: title,
+      subtitle: input.subtitle,
+      ctaLabel: input.ctaLabel,
+      ctaHref: input.ctaHref,
+      sortOrder: input.sortOrder,
+      enabled: input.enabled,
+      showInHero: input.showInHero,
     };
-
-    if (fileName) {
-      updateData.imageURL = fileName;
-    }
+    if (fileName) updateData.imageURL = fileName;
+    else if (isValidStoredImagePath(input.existingImageURL)) updateData.imageURL = input.existingImageURL;
     const product = await db.billboard.update({
       where: {
         id: id,

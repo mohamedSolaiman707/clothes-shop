@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const mobile = readFileSync(
-  new URL("../components/home/zoma-mobile-hero.tsx", import.meta.url),
+  new URL("../components/home/zoma-hero-carousel.tsx", import.meta.url),
   "utf8",
 );
 let passed = 0;
@@ -11,7 +11,7 @@ function check(name, condition) {
   passed += 1;
 }
 
-check("hero container full width", mobile.includes("relative h-[25rem] w-full overflow-hidden"));
+check("hero container full width", mobile.includes("relative w-full overflow-hidden")&&mobile.includes("h-[25rem]"));
 check("no dark hero backdrop", !mobile.includes("bg-[#23404D]"));
 check(
   "image fills container cover center",

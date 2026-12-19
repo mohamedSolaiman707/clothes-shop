@@ -8,162 +8,54 @@ import { useParams, useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { compressImageFile } from "@/lib/compress-image";
+import { resolveImageUrl } from "@/lib/images";
 
-const NewBillboard = () => {
-  const router = useRouter();
-  const params = useParams();
-  const { id } = params;
+const S3 = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
+const initial = { billboard: "", subtitle: "", ctaLabel: "تسوقي الآن", ctaHref: "/shop", sortOrder: 0, enabled: true, showInHero: true, existingImageURL: "", file: null as File | null };
 
-  const initialState = {
-    billboard: "",
-    file: null,
-  };
-
-  const [dataForm, setDataForm] = useState(initialState);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [errors, setErrors] = useState({
-    billboard: "",
-    image: "",
-  });
-
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
-
-  const { data } = useQuery({
-    // Per-id key: a constant key showed the previous billboard's data.
-    queryKey: ["billboard", id],
-    enabled: Boolean(id),
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/billboards/edit/${id}`);
-      if (id) setDataForm(data);
-      return data;
-    },
-  });
-
-  useEffect(() => {
-    setDataForm(initialState);
-    setImagePreview(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  useEffect(() => {
-    if (id && data?.imageURL) setImagePreview(`${baseUrl}/${data.imageURL}`);
-  }, [id, data?.imageURL]);
-
-  const handleFileChange = async (e: any) => {
-    const picked = e.target.files[0];
-    const selectedFile = picked ? await compressImageFile(picked) : picked;
-    setDataForm((prevData) => ({ ...prevData, file: selectedFile || "" }));
-
-    if (selectedFile) {
-      const imageUrl = URL.createObjectURL(selectedFile);
-      setImagePreview(imageUrl);
-    } else {
-      setImagePreview(null);
-    }
-  };
-
-  const submitHandler = async (e: React.FormEvent<HTMLFormElement>) => {
+export default function NewBillboard() {
+  const router = useRouter(); const { id } = useParams();
+  const [form, setForm] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const { data } = useQuery({ queryKey: ["billboard", id], enabled: Boolean(id), queryFn: async () => (await axios.get(`/api/billboards/edit/${id}`)).data });
+  const { data: media } = useQuery({ queryKey: ["billboards-media"], queryFn: async () => (await axios.get("/api/billboards")).data });
+  useEffect(() => { setForm(initial); setPreview(null); }, [id]);
+  useEffect(() => { if (id && data) { setForm({ ...initial, ...data, subtitle: data.subtitle ?? "", ctaLabel: data.ctaLabel ?? "تسوقي الآن", ctaHref: data.ctaHref ?? "/shop", sortOrder: data.sortOrder ?? 0, enabled: data.enabled !== false, showInHero: data.showInHero === true, existingImageURL: data.imageURL ?? "", file: null }); setPreview(resolveImageUrl(data.imageURL)); } }, [id, data]);
+  const set = (patch: Partial<typeof initial>) => setForm((v) => ({ ...v, ...patch }));
+  const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => { const picked = e.target.files?.[0]; const file = picked ? await compressImageFile(picked) : null; set({ file, existingImageURL: "" }); setPreview(file ? URL.createObjectURL(file) : null); };
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrors({
-      billboard: "",
-      image: "",
-    });
-
-    if (
-      (!dataForm.file && !id) ||
-      !dataForm.billboard ||
-      dataForm.billboard.length < 3
-    ) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        image: !dataForm.file && !id ? "الصورة مطلوبة" : "",
-        billboard:
-          dataForm.billboard.length < 4
-            ? "يجب أن يكون اسم اللوحة 4 أحرف على الأقل"
-            : "",
-      }));
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", dataForm.file!);
-    formData.append("billboard", JSON.stringify(dataForm.billboard));
-
-    setIsLoading(true);
-    try {
-      if (id) {
-        const res = await axios.put(`/api/billboards/edit/${id}`, formData);
-        toast.success("تم التعديل بنجاح");
-        router.push("/admin/billboards");
-      } else {
-        const res = await axios.post("/api/billboards", formData);
-        setIsLoading(false);
-        toast.success("تم إنشاء اللوحة.");
-        router.push("/admin/billboards");
-      }
-    } catch (error) {
-      toast.error("حدث خطأ.");
-    }
+    if (form.billboard.trim().length < 3) return setError("عنوان الشريحة 3 أحرف على الأقل");
+    if (!form.file && !form.existingImageURL) return setError("اختاري أو ارفعي صورة الشريحة");
+    const fd = new FormData(); if (form.file) fd.append("file", form.file);
+    fd.append("billboard", JSON.stringify({ ...form, file: undefined }));
+    setLoading(true);
+    try { if (id) await axios.put(`/api/billboards/edit/${id}`, fd); else await axios.post("/api/billboards", fd); toast.success(id ? "تم تعديل الشريحة" : "تمت إضافة الشريحة"); router.push("/admin/billboards"); }
+    catch { toast.error("حدث خطأ أثناء الحفظ"); } finally { setLoading(false); }
   };
-
-  return (
-    <>
-      <form onSubmit={submitHandler}>
-        <div className="flex gap-4 flex-col">
-          <div className="flex gap-y-2 flex-col">
-            <label htmlFor="file" className="font-semibold">
-              صورة الخلفية
-            </label>
-            {imagePreview && (
-              <Image
-                src={imagePreview}
-                alt="Preview"
-                width={100}
-                height={100}
-                sizes="100px"
-                className="rounded-sm"
-              />
-            )}
-            <Input
-              type="file"
-              id="file"
-              name="file"
-              onChange={handleFileChange}
-              className="w-2/6 max-md:w-full"
-            />
-            {errors.image && <p className="text-red-500">{errors.image}</p>}
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <label htmlFor="bilboard" className="font-semibold">
-              اسم اللوحة
-            </label>
-            <Input
-              type="text"
-              name="bilboard"
-              value={dataForm?.billboard}
-              size={30}
-              onChange={(e) =>
-                setDataForm({ ...dataForm, billboard: e.target.value })
-              }
-              className="w-2/6 max-md:w-full"
-            />
-            {errors.billboard && (
-              <p className="text-red-500">{errors.billboard}</p>
-            )}
-          </div>
-        </div>
-        <Button
-          disabled={isLoading}
-          type="submit"
-          className="mt-4 px-7 bg-green-600"
-          variant="default"
-        >
-          {id ? "تعديل" : "إنشاء"}
-        </Button>
-      </form>
-    </>
-  );
-};
-
-export default NewBillboard;
+  return <form onSubmit={submit} className="max-w-3xl space-y-4">
+    <div><label className="font-semibold">صورة الشريحة</label>
+      {preview && <div className="relative mt-2 aspect-[16/10] max-w-xl overflow-hidden rounded-2xl bg-[#DDEEE5]"><Image src={preview} alt="معاينة شريحة الهيرو" fill sizes="576px" className="object-cover" /></div>}
+      <Input type="file" accept="image/*" onChange={pickFile} className="mt-2 max-w-xl" />
+      <p className="mt-1 text-sm text-neutral-500">ارفعي صورة جديدة، أو اختاري بصريًا من صور البانرات الحالية:</p>
+      <div className="mt-2 grid max-w-xl grid-cols-4 gap-2" aria-label="مكتبة صور البانرات">
+        {(media ?? []).filter((m: any) => m.imageURL).slice(0, 12).map((m: any) => <button key={m.id} type="button" aria-label={`اختيار صورة ${m.billboard}`} onClick={() => { set({ existingImageURL: m.imageURL, file: null }); setPreview(`${S3}/${String(m.imageURL).replace(/^\/+/, "")}`); }} className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 ${form.existingImageURL === m.imageURL ? "border-green-600" : "border-transparent"}`}><Image src={`${S3}/${String(m.imageURL).replace(/^\/+/, "")}`} alt={m.billboard} fill sizes="140px" className="object-cover" /></button>)}
+      </div>
+    </div>
+    <label className="block"><span className="font-semibold">عنوان الشريحة</span><Input value={form.billboard} onChange={(e) => set({ billboard: e.target.value })} placeholder="كل احتياجاتك انتي والبيبي في مكان واحد" /></label>
+    <label className="block"><span className="font-semibold">العنوان الفرعي</span><Input value={form.subtitle} onChange={(e) => set({ subtitle: e.target.value })} placeholder="لبس ومستلزمات وعربيات وهدايا…" /></label>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <label><span className="font-semibold">نص الزر</span><Input value={form.ctaLabel} onChange={(e) => set({ ctaLabel: e.target.value })} /></label>
+      <label><span className="font-semibold">رابط الزر</span><Input value={form.ctaHref} onChange={(e) => set({ ctaHref: e.target.value })} placeholder="/shop?age=newborn" dir="ltr" /></label>
+      <label><span className="font-semibold">الترتيب</span><Input type="number" min={0} value={form.sortOrder} onChange={(e) => set({ sortOrder: Number(e.target.value) || 0 })} /></label>
+    </div>
+    <div className="flex flex-wrap gap-5">
+      <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" checked={form.showInHero} onChange={(e) => set({ showInHero: e.target.checked })} /> تظهر في كاروسيل الهيرو</label>
+      <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> مفعّلة</label>
+    </div>
+    {error && <p className="text-red-600">{error}</p>}
+    <Button disabled={loading} type="submit" className="bg-green-600 px-7">{id ? "حفظ التعديل" : "إضافة شريحة"}</Button>
+  </form>;
+}

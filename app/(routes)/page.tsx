@@ -20,6 +20,7 @@ import {
   getBillboardsServer,
   getCategoriesServer,
   getHomeProductsServer,
+  getHeroSlidesServer,
 } from "@/lib/server-data";
 import {
   freshRailProducts,
@@ -131,6 +132,7 @@ const HomePage = async () => {
     allCategories,
     home,
     billboardRows,
+    heroSlides,
     exchangeDays,
     shippingCoverage,
     storeTheme,
@@ -138,6 +140,7 @@ const HomePage = async () => {
     getCategoriesServer(),
     getHomeProductsServer(),
     getBillboardsServer().catch(() => []),
+    getHeroSlidesServer().catch(() => []),
     getExchangeDaysServer(),
     getShippingCoverageServer(),
     getStoreThemeServer(),
@@ -249,7 +252,7 @@ const HomePage = async () => {
       )}
       {isZomaTheme ? (
         <>
-          <ZomaHero />
+          <ZomaHero slides={heroSlides} />
           <ZomaTrustStrip />
           <ZomaCategoryEntries />
         </>

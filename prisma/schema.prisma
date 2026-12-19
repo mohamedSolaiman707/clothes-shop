@@ -279,9 +279,20 @@ model Billboard {
   id        String @id @default(cuid()) @map("_id")
   billboard String
   imageURL  String
+  // ZOMA hero carousel (additive): a billboard becomes a homepage
+  // hero slide only when showInHero+enabled; legacy/category
+  // billboards default false so nothing changes until admin opts in.
+  subtitle   String?
+  ctaLabel   String?
+  ctaHref    String?
+  sortOrder  Int     @default(0)
+  enabled    Boolean @default(true)
+  showInHero Boolean @default(false)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([showInHero, enabled, sortOrder])
 }
 
 model Size {

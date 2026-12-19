@@ -4,6 +4,8 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { revalidateCatalog } from "@/lib/revalidate-catalog";
+import { parseHeroSlideInput } from "@/lib/hero-carousel";
+import { isValidStoredImagePath } from "@/lib/images";
 
 async function uploadFileToS3(file: any, fileName: any) {
   const fileBuffer = file;
@@ -31,20 +33,17 @@ export async function POST(req: Request) {
   try {
     const formData = await req.formData();
     const file: File | null = formData.get("file") as File;
-
-    if (!file) {
-      return NextResponse.json({ error: "File is required" }, { status: 400 });
+    const input = parseHeroSlideInput(formData.get("billboard") as string);
+    const title = input.billboard;
+    let fileName = isValidStoredImagePath(input.existingImageURL) ? input.existingImageURL : "";
+    if (file && file instanceof File && file.name && file.size > 0) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      fileName = await uploadFileToS3(buffer, file.name);
     }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    const fileName = await uploadFileToS3(buffer, file.name);
-
-    const requestData = formData.get("billboard") as string;
-    const productInfo = JSON.parse(requestData);
-    const title = productInfo;
-
-    if (!title || title.length < 4) {
+    if (!fileName) {
+      return NextResponse.json({ error: "الصورة مطلوبة" }, { status: 400 });
+    }
+    if (!title || title.length < 3) {
       return NextResponse.json(
         { error: "Missing required fields." },
         { status: 400 }
@@ -55,6 +54,12 @@ export async function POST(req: Request) {
       data: {
         billboard: title,
         imageURL: fileName,
+        subtitle: input.subtitle,
+        ctaLabel: input.ctaLabel,
+        ctaHref: input.ctaHref,
+        sortOrder: input.sortOrder,
+        enabled: input.enabled,
+        showInHero: input.showInHero,
       },
     });
     revalidateCatalog();
@@ -66,7 +71,7 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const category = await db.billboard.findMany();
+    const category = await db.billboard.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
     return NextResponse.json(category);
   } catch (error) {
     return NextResponse.json({ error: "Error getting billboards." }, { status: 500 });

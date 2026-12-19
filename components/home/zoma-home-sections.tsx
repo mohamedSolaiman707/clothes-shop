@@ -12,13 +12,13 @@ import {
 
 import KidsHeroAgeForm from "./kids-hero-age-form";
 import ZomaMobileHero from "./zoma-mobile-hero";
+import ZomaHeroCarousel from "./zoma-hero-carousel";
+import { DEFAULT_HERO_SLIDE, type HeroSlide } from "@/lib/hero-carousel";
 import { ZomaLogo, ZomaMascot } from "@/components/zoma-brand";
 import {
   ZOMA_ADDRESS,
   ZOMA_AGE_CHIPS,
   ZOMA_CATEGORY_ENTRIES,
-  ZOMA_HERO_HEADLINE,
-  ZOMA_HERO_SUB,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
   ZOMA_WHATSAPP_NUMBER,
@@ -49,52 +49,28 @@ const CATEGORY_PHOTOS: { src: string; alt: string }[] = [
   { src: "/images/categories/all.jpg", alt: "تشكيلة ملابس أطفال ناعمة" },
 ];
 
-export function ZomaHero() {
+export function ZomaHero({ slides: input = [DEFAULT_HERO_SLIDE] }: { slides?: HeroSlide[] }) {
+  const slides = input.length ? input : [DEFAULT_HERO_SLIDE];
   return (
     <>
-      <ZomaMobileHero />
+      <ZomaMobileHero slides={slides} />
       <section className="mx-auto hidden max-w-7xl px-4 pt-6 md:block lg:pt-10">
-      <div className="rounded-[2rem] bg-[#E3F2E9] px-5 py-7 text-center shadow-hard sm:px-8 lg:py-10">
-        <div className="flex items-center justify-center">
-          <ZomaLogo variant="full" className="h-32 w-auto sm:h-36" />
+        <ZomaHeroCarousel slides={slides} variant="desktop" />
+        <div className="mt-4 rounded-[2rem] bg-[#E3F2E9] px-5 py-5 text-center shadow-hard sm:px-8">
+          <div className="mb-3 flex justify-center"><ZomaLogo variant="full" className="h-20 w-auto" /></div>
+          <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-brand-dark">
+            <Baby size={16} aria-hidden />
+            مش عارفة مقاس طفلك؟ قوليلنا عمره وطوله وإحنا نرشح لك
+          </p>
+          <KidsHeroAgeForm />
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {ZOMA_AGE_CHIPS.map((chip, i) => (
+              <Link key={chip.id} href={`/shop?age=${chip.id}`} className={`flex min-h-11 items-center rounded-full px-4 py-2 font-extrabold shadow-hard transition hover:brightness-95 ${AGE_CHIP_STYLES[i % AGE_CHIP_STYLES.length]}`}>{chip.label}</Link>
+            ))}
+            <Link href="/shop?gender=girls" className="flex min-h-11 items-center rounded-full bg-[#F8C8D8] px-5 py-2 font-extrabold text-[#8A3B57] shadow-hard transition hover:brightness-95">بناتي</Link>
+            <Link href="/shop?gender=boys" className="flex min-h-11 items-center rounded-full bg-[#BFE0F2] px-5 py-2 font-extrabold text-[#2C5F7C] shadow-hard transition hover:brightness-95">ولادي</Link>
+          </div>
         </div>
-        <h1 className="mx-auto mt-5 max-w-2xl text-2xl font-extrabold leading-snug lg:text-4xl">
-          {ZOMA_HERO_HEADLINE}
-        </h1>
-        <p className="mx-auto mt-3 max-w-xl font-semibold leading-relaxed text-neutral-600">
-          {ZOMA_HERO_SUB}
-        </p>
-        <p className="mx-auto mt-3 flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-brand-dark">
-          <Baby size={16} aria-hidden />
-          مش عارفة مقاس طفلك؟ قوليلنا عمره وطوله وإحنا نرشح لك
-        </p>
-        <KidsHeroAgeForm />
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {ZOMA_AGE_CHIPS.map((chip, i) => (
-            <Link
-              key={chip.id}
-              href={`/shop?age=${chip.id}`}
-              className={`flex min-h-11 items-center rounded-full px-4 py-2 font-extrabold shadow-hard transition hover:brightness-95 ${AGE_CHIP_STYLES[i % AGE_CHIP_STYLES.length]}`}
-            >
-              {chip.label}
-            </Link>
-          ))}
-        </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <Link
-            href="/shop?gender=girls"
-            className="flex min-h-11 items-center rounded-full bg-[#F8C8D8] px-5 py-2 font-extrabold text-[#8A3B57] shadow-hard transition hover:brightness-95"
-          >
-            بناتي
-          </Link>
-          <Link
-            href="/shop?gender=boys"
-            className="flex min-h-11 items-center rounded-full bg-[#BFE0F2] px-5 py-2 font-extrabold text-[#2C5F7C] shadow-hard transition hover:brightness-95"
-          >
-            ولادي
-          </Link>
-        </div>
-      </div>
       </section>
     </>
   );

@@ -4,11 +4,13 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, MapPin, Ruler, Search, ShieldCheck, Tag } from "lucide-react";
+import { ChevronDown, Ruler, Search } from "lucide-react";
 
 import KidsHeroAgeForm from "./kids-hero-age-form";
 import { LiveSearchDropdown, useLiveSearch } from "@/components/live-search-suggestions";
-import { ZOMA_AGE_CHIPS, ZOMA_HERO_HEADLINE } from "@/lib/zoma-preset";
+import { ZOMA_AGE_CHIPS } from "@/lib/zoma-preset";
+import ZomaHeroCarousel from "./zoma-hero-carousel";
+import { DEFAULT_HERO_SLIDE, type HeroSlide } from "@/lib/hero-carousel";
 
 const AGE_PHOTOS = [
   { src: "/images/categories/newborn.jpg", alt: "طفل حديث الولادة" },
@@ -21,7 +23,7 @@ const AGE_PHOTOS = [
 // Concept 2 (photo first), mobile only: the mother/baby photo carries
 // the first screen, then search + age circles; the size helper stays
 // collapsed behind one button instead of a huge form stack.
-export default function ZomaMobileHero() {
+export default function ZomaMobileHero({ slides = [DEFAULT_HERO_SLIDE] }: { slides?: HeroSlide[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sizeOpen, setSizeOpen] = useState(false);
@@ -30,49 +32,7 @@ export default function ZomaMobileHero() {
 
   return (
     <section className="md:hidden" aria-label="متجر ZOMA للأطفال والبيبي">
-      <div className="relative h-[25rem] w-full overflow-hidden bg-[#DDEEE5]">
-        <Image
-          src="/images/hero/mother-baby.jpg"
-          alt="أم بتحضن طفلها حديث الولادة"
-          fill
-          priority
-          sizes="100vw"
-          className="h-full w-full object-cover object-center"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-[#173F35]/95 via-[#173F35]/45 to-transparent"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-4 pb-10 text-white">
-          <p className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold backdrop-blur">
-            من حديثي الولادة لحد 3 سنين
-          </p>
-          <h1 className="mt-3 max-w-[19rem] text-[30px] font-extrabold leading-[1.25]">
-            {ZOMA_HERO_HEADLINE}
-          </h1>
-          <p className="mt-2 max-w-[20rem] text-sm font-semibold leading-relaxed text-white/90">
-            لبس ومستلزمات وعربيات وهدايا، والأسعار واضحة على كل قطعة.
-          </p>
-          <Link
-            href="/shop"
-            className="mt-3 flex min-h-11 w-fit items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-extrabold text-white shadow-hard-brand transition active:scale-[0.98]"
-          >
-            تسوقي الآن
-            <span aria-hidden>←</span>
-          </Link>
-          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs font-extrabold text-white/95">
-            <li className="flex items-center gap-1">
-              <ShieldCheck size={15} aria-hidden /> الدفع عند الاستلام
-            </li>
-            <li className="flex items-center gap-1">
-              <Tag size={15} aria-hidden /> أسعار واضحة
-            </li>
-            <li className="flex items-center gap-1">
-              <MapPin size={15} aria-hidden /> فرع طنطا
-            </li>
-          </ul>
-        </div>
-      </div>
+      <ZomaHeroCarousel slides={slides} variant="mobile" />
 
       <div className="px-4">
         <form

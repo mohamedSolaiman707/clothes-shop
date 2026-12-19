@@ -80,7 +80,7 @@ const brand = src("components/zoma-brand.tsx");
 check("original wordmark letters/colors", brand.includes('"#35B26F"') && brand.includes('"#F97316"') && brand.includes('"#EC4899"') && brand.includes('"#3B82F6"'));
 check("mascot is inline SVG, no asset copy", brand.includes("<svg") && !brand.includes("/logo") && !brand.includes("http"));
 const home = src("app/(routes)/page.tsx");
-check("homepage zoma hero + branch", home.includes("<ZomaHero />") && home.includes("<ZomaBranchSection />") && home.includes("مختارات ZOMA"));
+check("homepage zoma hero + branch", home.includes("<ZomaHero slides={heroSlides} />") && home.includes("<ZomaBranchSection />") && home.includes("مختارات ZOMA"));
 const footer = src("components/footer.tsx");
 check("footer zoma contact", footer.includes("ZOMA_WHATSAPP_NUMBER") && footer.includes("ZOMA_ADDRESS") && footer.includes("ZOMA_HOURS"));
 const css = src("app/globals.css");
