@@ -75,6 +75,7 @@ export interface OrderTotals {
   discountedSubtotal: number;
   isFreeShipping: boolean;
   shippingCost: number;
+  giftWrapFee: number;
   total: number;
 }
 
@@ -92,6 +93,9 @@ export function computeOrderTotals(input: {
   discountAmount: number;
   shippingPrice: number;
   freeShippingThreshold: number;
+  /** Kids theme: server-read gift wrap fee (0 when not chosen/free).
+   *  Added after shipping; never counts toward free-shipping. */
+  giftWrapFee?: number;
 }): OrderTotals {
   const discountedSubtotal = roundMoney(
     Math.max(0, input.subtotal - Math.max(0, input.discountAmount))
@@ -102,11 +106,13 @@ export function computeOrderTotals(input: {
   const shippingCost = isFreeShipping
     ? 0
     : roundMoney(Math.max(0, input.shippingPrice));
+  const giftWrapFee = roundMoney(Math.max(0, input.giftWrapFee ?? 0));
   return {
     discountedSubtotal,
     isFreeShipping,
     shippingCost,
-    total: roundMoney(discountedSubtotal + shippingCost),
+    giftWrapFee,
+    total: roundMoney(discountedSubtotal + shippingCost + giftWrapFee),
   };
 }
 
@@ -140,6 +146,8 @@ export interface PlacedOrderSummary {
   // Coupons phase: snapshot shown on the confirmation page.
   couponCode: string | null;
   discountAmount: number;
+  giftWrap: boolean;
+  giftWrapFee: number;
   items: Array<{
     productName: string;
     color: string | null;
@@ -165,6 +173,8 @@ export function toPlacedOrderSummary(order: any): PlacedOrderSummary {
     total: Number(order.total ?? 0),
     couponCode: order.couponCode ?? null,
     discountAmount: Number(order.discountAmount ?? 0),
+    giftWrap: Boolean(order.giftWrap),
+    giftWrapFee: Number(order.giftWrapFee ?? 0),
     items: (order.orderItems ?? []).map((item: any) => ({
       productName: item.productName,
       color: item.color ?? null,

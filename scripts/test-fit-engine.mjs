@@ -30,7 +30,7 @@ function transpile(name) {
   writeFileSync(modulePath, rewritten);
   return modulePath;
 }
-for (const name of ["fit-engine", "exchange", "sizes", "easy-import"]) {
+for (const name of ["fit-engine", "exchange", "sizes", "kids-theme", "easy-import"]) {
   transpile(name);
 }
 const fit = await import(pathToFileURL(join(dir, "fit-engine.mjs")).href);

@@ -18,6 +18,7 @@
 // case-insensitive on the code.
 
 import { cleanSizeName, normalizeSizeName } from "./sizes";
+import { cleanAgeRange } from "./kids-theme";
 import {
   validateGarmentMeasurements,
   type FabricStretch,
@@ -57,6 +58,9 @@ export type EasyImportProduct = {
   fitType?: GarmentFitType;
   fabricStretch?: FabricStretch;
   garmentMeasurements?: GarmentMeasurement[];
+  // Kids theme (optional columns): age range in months.
+  ageMinMonths?: number;
+  ageMaxMonths?: number;
 };
 
 export type EasyImportParseResult = {
@@ -112,6 +116,9 @@ const HEADER_ALIASES: Record<string, string[]> = {
     "القياسات",
     "measurements",
   ],
+  // Kids theme «حضن الأم» optional age columns (months).
+  ageMinMonths: ["العمر من (شهر)", "العمر من", "age_min_months", "age_min"],
+  ageMaxMonths: ["العمر إلى (شهر)", "العمر إلى", "العمر لحد", "age_max_months", "age_max"],
 };
 
 function normalizeHeader(raw: string): string {
@@ -390,6 +397,23 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       else garmentMeasurements = parsed.measurements;
     }
 
+    let ageMinMonths: number | undefined;
+    let ageMaxMonths: number | undefined;
+    const ageMinRaw = get(cells, "ageMinMonths");
+    const ageMaxRaw = get(cells, "ageMaxMonths");
+    if (ageMinRaw || ageMaxRaw) {
+      const cleaned = cleanAgeRange(
+        ageMinRaw ? parseNumber(ageMinRaw) : null,
+        ageMaxRaw ? parseNumber(ageMaxRaw) : null
+      );
+      if (cleaned.ageMinMonths == null || cleaned.ageMaxMonths == null) {
+        reasons.push("العمر غير صالح — اكتب العمر من وإلى بالشهور، مثل 0 و 3");
+      } else {
+        ageMinMonths = cleaned.ageMinMonths;
+        ageMaxMonths = cleaned.ageMaxMonths;
+      }
+    }
+
     if (reasons.length > 0 || "error" in stock) {
       errors.push({ row: rowNumber, reason: reasons.join("؛ ") });
       return;
@@ -412,6 +436,8 @@ export function parseEasyImportSheet(rows: string[][]): EasyImportParseResult {
       fitType,
       fabricStretch,
       garmentMeasurements,
+      ageMinMonths,
+      ageMaxMonths,
     });
   });
 

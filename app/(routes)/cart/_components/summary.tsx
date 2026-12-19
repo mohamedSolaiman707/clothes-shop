@@ -161,6 +161,7 @@ const Summary = () => {
         </div>
         <p className="text-sm font-semibold text-neutral-500">
           الدفع عند الاستلام — الإجمالي النهائي بيتأكد وقت تأكيد الطلب.
+          تغليف الهدية وكارت الإهداء متاحين عند إتمام الطلب.
         </p>
       </div>
       <Button

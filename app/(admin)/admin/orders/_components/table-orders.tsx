@@ -95,6 +95,9 @@ type Order = {
   subtotal?: number;
   couponCode?: string | null;
   discountAmount?: number;
+  giftWrap?: boolean;
+  giftWrapFee?: number;
+  giftMessage?: string | null;
   shippingCost?: number;
   total?: number;
   paymentMethod?: string;
@@ -597,6 +600,17 @@ const TableOrders = () => {
                             {order.notes ? (
                               <p className="text-sm text-gray-700">
                                 ملاحظات العميل: {order.notes}
+                              </p>
+                            ) : null}
+                            {order.giftWrap ? (
+                              <p className="text-sm font-bold text-gray-700">
+                                🎁 تغليف هدية
+                                {order.giftWrapFee
+                                  ? ` (${order.giftWrapFee} ج.م)`
+                                  : " (مجاني)"}
+                                {order.giftMessage
+                                  ? ` — رسالة الكارت: ${order.giftMessage}`
+                                  : ""}
                               </p>
                             ) : null}
                             <p className="text-sm text-gray-700">

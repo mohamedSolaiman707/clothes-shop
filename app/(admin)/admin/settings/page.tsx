@@ -3,6 +3,7 @@ import { UserProfile } from "@clerk/nextjs";
 
 import FitCalibrationPanel from "./_components/fit-calibration-panel";
 import AiPanelToggle from "./_components/ai-panel-toggle";
+import StoreThemePanel from "./_components/store-theme-panel";
 
 // Hardening Group C: one settings hub — every store setting is
 // reachable from here (shipping + exchange days live on the shipping
@@ -12,6 +13,11 @@ const settingLinks = [
     href: "/admin/shipping",
     title: "الشحن والمحافظات",
     hint: "أسعار الشحن لكل محافظة، الشحن المجاني، وأيام استبدال المقاس",
+  },
+  {
+    href: "#store-theme",
+    title: "هوية المتجر",
+    hint: "شبابي أو أطفال «حضن الأم»، ورسوم تغليف الهدية",
   },
   {
     href: "#fit-calibration",
@@ -53,6 +59,9 @@ const SettingsPage = () => {
       </nav>
       {/* Fit-simple: brand size calibration first — it powers the
           storefront size recommendation for every product. */}
+      <section id="store-theme" className="w-full scroll-mt-20">
+        <StoreThemePanel />
+      </section>
       <section id="fit-calibration" className="w-full scroll-mt-20">
         <FitCalibrationPanel />
       </section>

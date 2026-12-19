@@ -86,6 +86,11 @@ const CheckoutPage = () => {
   // WhatsApp reminder if she does not finish. Unchecked by default;
   // nothing is stored until she ticks it with a valid mobile.
   const [recoveryConsent, setRecoveryConsent] = useState(false);
+  // Kids theme: gift wrap + card. Fee is display-only here (from
+  // /api/shipping); the server re-reads the setting at submit.
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftMessage, setGiftMessage] = useState("");
+  const [giftWrapFee, setGiftWrapFee] = useState(0);
   // Saved-address phase: saved delivery details (account mirror or
   // guest localStorage) prefill the form. Fields the customer has
   // already touched in this session are never overwritten, even if
@@ -133,6 +138,7 @@ const CheckoutPage = () => {
       .then(({ data }) => {
         setRates(data.rates ?? []);
         setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
+        setGiftWrapFee(Math.max(0, Number(data.giftWrapFee) || 0));
         setRatesLoaded(true);
       })
       .catch((error) => console.error("Error getting shipping rates", error));
@@ -191,7 +197,8 @@ const CheckoutPage = () => {
     : isFreeShipping
     ? 0
     : selectedRate.price;
-  const grandTotal = discountedSubtotal + shippingCost;
+  const grandTotal =
+    discountedSubtotal + shippingCost + (giftWrap ? giftWrapFee : 0);
 
   const cartItemsPayload = () =>
     items.map((item) => ({
@@ -307,6 +314,8 @@ const CheckoutPage = () => {
         notes: form.notes.trim(),
         paymentMethod: "cod",
         couponCode: appliedCoupon?.code ?? null,
+        giftWrap,
+        giftMessage: giftWrap ? giftMessage.trim() : "",
         idempotencyKey: idempotencyKeyRef.current,
         items: items.map((item) => ({
           productId: item.id,
@@ -656,6 +665,38 @@ const CheckoutPage = () => {
                 ) : null}
               </div>
 
+              {/* Kids theme: gift-ready wrap + card message. */}
+              <div className="mt-5 border-2 border-ink bg-paper p-4 shadow-hard">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 font-extrabold">
+                  <input
+                    type="checkbox"
+                    checked={giftWrap}
+                    onChange={(e) => setGiftWrap(e.target.checked)}
+                    className="h-5 w-5 accent-[#2FA37C]"
+                  />
+                  تغليف هدية وكارت إهداء
+                  <span className="text-sm font-bold text-neutral-500">
+                    {giftWrapFee > 0 ? `+${formatPrice(giftWrapFee)}` : "مجاني"}
+                  </span>
+                </label>
+                {giftWrap && (
+                  <div className="mt-3">
+                    <label htmlFor="giftMessage" className="font-bold">
+                      رسالة الكارت
+                    </label>
+                    <textarea
+                      id="giftMessage"
+                      maxLength={200}
+                      rows={2}
+                      value={giftMessage}
+                      onChange={(e) => setGiftMessage(e.target.value)}
+                      placeholder="اكتبي رسالة قصيرة توصل مع الهدية…"
+                      className="mt-1 w-full border-2 border-ink bg-white px-3 py-2 font-semibold"
+                    />
+                  </div>
+                )}
+              </div>
+
               <div className="mt-5 space-y-3">
                 <div className="flex items-center justify-between font-bold">
                   <span>المجموع الفرعي</span>
@@ -682,6 +723,14 @@ const CheckoutPage = () => {
                     <span>{formatPrice(shippingCost)}</span>
                   )}
                 </div>
+                {giftWrap && (
+                  <div className="flex items-center justify-between font-bold">
+                    <span>تغليف هدية</span>
+                    <span>
+                      {giftWrapFee > 0 ? formatPrice(giftWrapFee) : "مجاني"}
+                    </span>
+                  </div>
+                )}
                 <FreeShippingProgress
                   threshold={freeShippingThreshold}
                   subtotal={discountedSubtotal}

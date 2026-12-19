@@ -236,6 +236,16 @@ const ConfirmationPage = () => {
                       : formatPrice(order.shippingCost)}
                   </span>
                 </div>
+                {order.giftWrap ? (
+                  <div className="flex items-center justify-between">
+                    <span>تغليف هدية وكارت</span>
+                    <span>
+                      {order.giftWrapFee > 0
+                        ? formatPrice(order.giftWrapFee)
+                        : "مجاني"}
+                    </span>
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between">
                   <span>طريقة الدفع</span>
                   <span>

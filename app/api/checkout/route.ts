@@ -43,6 +43,8 @@ import {
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit-server";
 import { sweepStalePendingOrdersBestEffort } from "@/lib/order-release-server";
+import { cleanGiftMessage } from "@/lib/kids-theme";
+import { getGiftWrapFeeServer } from "@/lib/store-settings-server";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -107,6 +109,10 @@ export async function POST(req: Request) {
     address: typeof body?.address === "string" ? body.address.trim() : "",
     notes: typeof body?.notes === "string" ? body.notes.trim() : "",
   };
+  // Kids theme: gift wrap choice + card text. The FEE is never taken
+  // from the browser — it is re-read from the admin setting below.
+  const giftWrap = body?.giftWrap === true;
+  const giftMessage = giftWrap ? cleanGiftMessage(body?.giftMessage) : null;
 
   const fieldErrors = validateCheckoutCustomer(customer);
   if (
@@ -250,11 +256,13 @@ export async function POST(req: Request) {
     // the checkout preview shows the same rule before submitting.
     // Hardening Group C: math lives in pure computeOrderTotals
     // (lib/checkout, unit-tested); rate is already proven priced above.
+    const giftWrapFee = giftWrap ? await getGiftWrapFeeServer() : 0;
     const { shippingCost, total } = computeOrderTotals({
       subtotal,
       discountAmount,
       shippingPrice: Number(rate?.price ?? 0),
       freeShippingThreshold,
+      giftWrapFee,
     });
 
     // Hardening: DB-backed abuse limits (per phone/day, per IP/hour),
@@ -317,6 +325,9 @@ export async function POST(req: Request) {
             subtotal,
             shippingCost,
             total,
+            giftWrap,
+            giftWrapFee,
+            giftMessage,
             couponId: coupon?.id ?? null,
             couponCode: coupon?.code ?? null,
             discountAmount,

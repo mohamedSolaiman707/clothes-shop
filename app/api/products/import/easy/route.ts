@@ -547,6 +547,8 @@ async function commitImport(context: ImportContext) {
             garmentMeasurements: product.garmentMeasurements?.length
               ? toInputJson(product.garmentMeasurements)
               : null,
+            ageMinMonths: product.ageMinMonths ?? null,
+            ageMaxMonths: product.ageMaxMonths ?? null,
             imageURLs: mergedImages.map((i) => i.url),
             images: mergedImages,
             colors,
@@ -593,6 +595,12 @@ async function commitImport(context: ImportContext) {
               : {}),
             ...(product.fabricStretch !== undefined
               ? { fabricStretch: product.fabricStretch }
+              : {}),
+            ...(product.ageMinMonths !== undefined
+              ? {
+                  ageMinMonths: product.ageMinMonths,
+                  ageMaxMonths: product.ageMaxMonths ?? null,
+                }
               : {}),
             ...(product.garmentMeasurements !== undefined
               ? {

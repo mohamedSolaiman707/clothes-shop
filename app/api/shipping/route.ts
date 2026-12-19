@@ -5,7 +5,10 @@ import { FREE_SHIPPING_THRESHOLD_KEY, GOVERNORATES } from "@/lib/governorates";
 import { zoneByKey } from "@/lib/shipping";
 import { getShippingConfigServer } from "@/lib/shipping-server";
 import { EXCHANGE_DAYS_KEY } from "@/lib/hardening";
-import { getExchangeDaysServer } from "@/lib/store-settings-server";
+import {
+  getExchangeDaysServer,
+  getGiftWrapFeeServer,
+} from "@/lib/store-settings-server";
 
 // Phase 2: shipping rates per governorate + free-shipping threshold.
 // GET is public (the storefront cart needs it). PUT is admin-only.
@@ -26,11 +29,12 @@ function validPrice(value: unknown): number | null {
 
 export async function GET() {
   try {
-    const [data, exchangeDays] = await Promise.all([
+    const [data, exchangeDays, giftWrapFee] = await Promise.all([
       getShippingConfigServer(),
       getExchangeDaysServer(),
+      getGiftWrapFeeServer(),
     ]);
-    return NextResponse.json({ ...data, exchangeDays });
+    return NextResponse.json({ ...data, exchangeDays, giftWrapFee });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
