@@ -12,7 +12,9 @@
 // bigger page payload. Alerts use indexed, capped queries (take: 20
 // + a count), never full scans into the UI.
 
+import { unstable_cache } from "next/cache";
 import { db } from "./db";
+import { ADMIN_CACHE_TAG } from "./revalidate-catalog";
 import { NOT_ARCHIVED_WHERE } from "./hardening";
 import {
   bucketByDay,
@@ -37,7 +39,7 @@ export const LOW_STOCK_THRESHOLD = Number(
   process.env.ADMIN_LOW_STOCK_THRESHOLD ?? 3
 );
 
-export async function getDashboardData(period: AnalyticsPeriod) {
+async function getDashboardDataUncached(period: AnalyticsPeriod) {
   const now = new Date();
   const start = periodStart(period, now);
 
@@ -85,9 +87,16 @@ export async function getDashboardData(period: AnalyticsPeriod) {
   };
 }
 
+// Admin-speed: 45s cache per period (tag-invalidated on mutations).
+export const getDashboardData = unstable_cache(
+  getDashboardDataUncached,
+  ["admin-dashboard-data"],
+  { revalidate: 45, tags: [ADMIN_CACHE_TAG] }
+);
+
 export type AdminAlerts = {
-  pendingOld: { count: number; orders: { id: string; orderNumber: string; customerName: string; total: number; createdAt: Date }[] };
-  shippedOld: { count: number; orders: { id: string; orderNumber: string; customerName: string; total: number; since: Date }[] };
+  pendingOld: { count: number; orders: { id: string; orderNumber: string; customerName: string; total: number; createdAt: string }[] };
+  shippedOld: { count: number; orders: { id: string; orderNumber: string; customerName: string; total: number; since: string }[] };
   lowStock: {
     count: number;
     variants: { id: string; productId: string; productTitle: string; color: string; sizeName: string; stock: number }[];
@@ -96,7 +105,7 @@ export type AdminAlerts = {
   totalCount: number;
 };
 
-export async function getAdminAlerts(): Promise<AdminAlerts> {
+async function getAdminAlertsUncached(): Promise<AdminAlerts> {
   const now = Date.now();
   const pendingCutoff = new Date(now - PENDING_ALERT_HOURS * 3600_000);
   const shippedCutoff = new Date(now - SHIPPED_ALERT_DAYS * 24 * 3600_000);
@@ -179,7 +188,13 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
   );
 
   const alerts: AdminAlerts = {
-    pendingOld: { count: pendingCount, orders: pendingRows },
+    pendingOld: {
+      count: pendingCount,
+      orders: pendingRows.map((o: (typeof pendingRows)[number]) => ({
+        ...o,
+        createdAt: o.createdAt.toISOString(),
+      })),
+    },
     shippedOld: {
       count: shippedOldAll.length,
       orders: shippedOldAll.slice(0, 20).map((o: (typeof shippedOldAll)[number]) => ({
@@ -187,7 +202,7 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
         orderNumber: o.orderNumber,
         customerName: o.customerName,
         total: o.total,
-        since: o.since,
+        since: o.since.toISOString(),
       })),
     },
     lowStock: {
@@ -214,6 +229,14 @@ export async function getAdminAlerts(): Promise<AdminAlerts> {
     alerts.featuredOutOfStock.count;
   return alerts;
 }
+
+// Admin-speed: 30s cache (tag-invalidated on mutations). Dates are
+// ISO strings so the cached payload serializes losslessly.
+export const getAdminAlerts = unstable_cache(
+  getAdminAlertsUncached,
+  ["admin-alerts"],
+  { revalidate: 30, tags: [ADMIN_CACHE_TAG] }
+);
 
 /** Sidebar badge count only — same rules as getAdminAlerts, counts only. */
 export async function getAdminAlertCount(): Promise<number> {

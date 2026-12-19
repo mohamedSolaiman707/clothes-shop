@@ -140,6 +140,8 @@ model Product {
   questions Question[]
 
   @@index([importCode])
+  @@index([archivedAt, createdAt])
+  @@index([featured, archivedAt])
 }
 
 // Wishlist phase: one saved product on a signed-in customer's account.
@@ -212,6 +214,7 @@ model ProductVariant {
   @@unique([productId, color, sizeId])
   @@index([productId])
   @@index([sizeId])
+  @@index([stock])
 }
 
 model Category {
@@ -406,6 +409,8 @@ model Order {
   updatedAt  DateTime    @updatedAt
 
   @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 // Phase 2: shipping price per Egyptian governorate (Arabic name, unique).

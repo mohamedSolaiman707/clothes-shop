@@ -188,7 +188,10 @@ const NavItem = () => {
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+    // Admin-speed: counters fetch once per admin session, not on
+    // every navigation (server caches them 30s + tag invalidation).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onClickHandler = (href: string) => {
     router.push(href);
@@ -239,6 +242,8 @@ const NavItem = () => {
             return (
               <Button
                 onClick={() => onClickHandler(route.href)}
+                onMouseEnter={() => router.prefetch(route.href)}
+                onFocus={() => router.prefetch(route.href)}
                 key={route.href}
                 size="sm"
                 variant="ghost"

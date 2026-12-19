@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateAdmin } from "@/lib/revalidate-catalog";
 
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -45,6 +46,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: checked.error }, { status: 400 });
   }
   await saveForecastSettingsServer(checked.settings);
+  revalidateAdmin();
   return NextResponse.json({ settings: checked.settings });
 }
 
@@ -92,5 +94,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "المنتج مش موجود" }, { status: 404 });
   }
   await db.product.update({ where: { id: productId }, data });
+  revalidateAdmin();
   return NextResponse.json({ ok: true, saved: Object.keys(data) });
 }

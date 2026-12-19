@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
+import { ADMIN_CACHE_TAG } from "@/lib/revalidate-catalog";
 import { NOT_ARCHIVED_WHERE } from "@/lib/hardening";
 import {
   forecastProduct,
@@ -54,14 +56,26 @@ export interface SmartAdminData {
   missingCopy: MissingCopyRow[];
 }
 
-export async function getSmartAdminDataServer(): Promise<SmartAdminData> {
-  const settings = await getForecastSettingsServer();
+async function getSmartAdminDataUncached(): Promise<SmartAdminData> {
   const since = new Date(Date.now() - 30 * DAY);
-  const [products, items] = await Promise.all([
+  const [settings, products, items] = await Promise.all([
+    getForecastSettingsServer(),
     db.product.findMany({
       // Hardening: archived products need no forecast/reorder/copy.
       where: NOT_ARCHIVED_WHERE as never,
-      include: { variants: { include: { size: true } } },
+      // Admin-speed: only fields forecast/copy actually read.
+      select: {
+        id: true, title: true, category: true, imageURLs: true,
+        colors: true, price: true, finalPrice: true, discount: true,
+        fitType: true, fabricStretch: true, fitDeviation: true,
+        description: true, seoTitle: true, seoDescription: true,
+        variants: {
+          select: {
+            id: true, color: true, stock: true,
+            size: { select: { name: true } },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     }),
     db.orderItem.findMany({
@@ -151,3 +165,11 @@ export async function getSmartAdminDataServer(): Promise<SmartAdminData> {
     missingCopy,
   };
 }
+
+// Admin-speed: 45s cache (tag-invalidated on catalog/order/settings
+// mutations) — sidebar badge + dashboard cards + smart page share it.
+export const getSmartAdminDataServer = unstable_cache(
+  getSmartAdminDataUncached,
+  ["admin-smart-data"],
+  { revalidate: 45, tags: [ADMIN_CACHE_TAG] }
+);

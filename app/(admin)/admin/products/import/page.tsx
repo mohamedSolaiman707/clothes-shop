@@ -69,7 +69,10 @@ function formatMb(bytes: number): string {
  * photo catalog uploads fast and stays under limits. Any failure
  * returns the original file untouched.
  */
-async function compressZipImages(file: File): Promise<File> {
+async function compressZipImages(
+  file: File,
+  onProgress?: (done: number, total: number) => void
+): Promise<File> {
   try {
     const JSZip = (await import("jszip")).default;
     const zip = await JSZip.loadAsync(file);
@@ -77,7 +80,15 @@ async function compressZipImages(file: File): Promise<File> {
     let changed = false;
 
     const entries = Object.values(zip.files).filter((f) => !f.dir);
+    let done = 0;
     for (const entry of entries) {
+      done += 1;
+      onProgress?.(done, entries.length);
+      // Admin-speed: yield to the UI every few images so the page
+      // stays responsive (progress text paints, no frozen tab).
+      if (done % 3 === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
       const isImage = /\.(jpe?g|png|webp)$/i.test(entry.name);
       if (!isImage || entry.name.includes("__MACOSX")) {
         out.file(entry.name, await entry.async("blob"));
@@ -195,7 +206,9 @@ const ImportProductsPage = () => {
       let prepared = preparedZip;
       if (!prepared) {
         setStatus("جاري ضغط الصور في المتصفح...");
-        prepared = await compressZipImages(zipFile);
+        prepared = await compressZipImages(zipFile, (done, total) =>
+          setStatus(`جاري تجهيز الصور ${done}/${total}...`)
+        );
         setPreparedZip(prepared);
         if (prepared.size !== zipFile.size) {
           setStatus(

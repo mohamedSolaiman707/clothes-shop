@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
+import { ADMIN_CACHE_TAG, revalidateAdmin } from "@/lib/revalidate-catalog";
 import { effectivePrice } from "@/lib/variants";
 import {
   isSavedCartStatus,
@@ -22,14 +24,22 @@ import {
 //          admin's own WhatsApp (free constraint — no auto-send).
 // Admin-guarded on every handler; phones only ever leave through here.
 
+// Admin-speed: sidebar badge counts cached 30s (full queue page
+// still reads fresh). Tag-invalidated on recovery decisions.
+const getRecoveryCounts = unstable_cache(
+  async () => (await buildRecoveryQueue()).counts,
+  ["admin-recovery-counts"],
+  { revalidate: 30, tags: [ADMIN_CACHE_TAG] }
+);
+
 export async function GET(req: Request) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
   try {
-    const queue = await buildRecoveryQueue();
     if (new URL(req.url).searchParams.get("summary") === "1") {
-      return NextResponse.json({ counts: queue.counts });
+      return NextResponse.json({ counts: await getRecoveryCounts() });
     }
+    const queue = await buildRecoveryQueue();
     return NextResponse.json(queue);
   } catch (error) {
     console.error("[ADMIN_RECOVERY_GET]", error);
@@ -112,6 +122,7 @@ export async function PATCH(req: Request) {
     } else {
       return NextResponse.json({ error: "بيانات غير صالحة." }, { status: 400 });
     }
+    revalidateAdmin();
     return NextResponse.json(await buildRecoveryQueue());
   } catch (error) {
     console.error("[ADMIN_RECOVERY_PATCH]", error);

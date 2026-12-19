@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { revalidateAdmin } from "@/lib/revalidate-catalog";
 import type { OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
@@ -118,6 +119,7 @@ export async function PATCH(
         where: { id },
         include: { orderItems: { include: { product: true } } },
       });
+      revalidateAdmin();
       return NextResponse.json(cancelledOrder);
     }
     if (
@@ -228,6 +230,7 @@ export async function PATCH(
         where: { id },
         include: { orderItems: { include: { product: true } } },
       });
+      revalidateAdmin();
       return NextResponse.json(order);
     }
 

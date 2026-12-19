@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import TitleHeader from "../_components/title-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
@@ -71,16 +72,47 @@ const Empty = ({ text }: { text: string }) => (
   <p className="text-sm text-muted-foreground py-4 text-center">{text}</p>
 );
 
+async function SmartCards() {
+  const smart = await getSmartAdminDataServer().catch(() => null);
+  if (!smart || (smart.urgentCount === 0 && smart.missingCopy.length === 0)) {
+    return null;
+  }
+  return (
+      
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 mt-4">
+          {smart.urgentCount > 0 && (
+            <Link href="/admin/smart-admin" className="block">
+              <Kpi
+                title="المخزون الذكي — اطلب دلوقتي"
+                value={`${smart.urgentCount} منتج`}
+                hint="هيخلص قبل ما التوريد يوصل — دوس للتفاصيل والطلبية"
+              />
+            </Link>
+          )}
+          {smart.missingCopy.length > 0 && (
+            <Link href="/admin/smart-admin" className="block">
+              <Kpi
+                title="منتجات ناقصها وصف"
+                value={`${smart.missingCopy.length} منتج`}
+                hint="الوصف جاهز للمراجعة والاعتماد بضغطة"
+              />
+            </Link>
+          )}
+        </div>
+  );
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
   const period = parsePeriod((await searchParams).period);
-  const [data, alerts, smart] = await Promise.all([
+  // Admin-speed: smart-admin cards stream in behind Suspense so the
+  // KPI grid never waits on the forecast query.
+  const [data, alerts] = await Promise.all([
     getDashboardData(period),
     getAdminAlerts(),
-    getSmartAdminDataServer().catch(() => null),
   ]);
   const m = data.metrics;
   const maxGross = Math.max(1, ...data.chart.map((d) => d.gross));
@@ -142,28 +174,9 @@ export default async function AdminPage({
         />
       </div>
 
-      {smart && (smart.urgentCount > 0 || smart.missingCopy.length > 0) && (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 mt-4">
-          {smart.urgentCount > 0 && (
-            <Link href="/admin/smart-admin" className="block">
-              <Kpi
-                title="المخزون الذكي — اطلب دلوقتي"
-                value={`${smart.urgentCount} منتج`}
-                hint="هيخلص قبل ما التوريد يوصل — دوس للتفاصيل والطلبية"
-              />
-            </Link>
-          )}
-          {smart.missingCopy.length > 0 && (
-            <Link href="/admin/smart-admin" className="block">
-              <Kpi
-                title="منتجات ناقصها وصف"
-                value={`${smart.missingCopy.length} منتج`}
-                hint="الوصف جاهز للمراجعة والاعتماد بضغطة"
-              />
-            </Link>
-          )}
-        </div>
-      )}
+      <Suspense fallback={null}>
+        <SmartCards />
+      </Suspense>
 
       <Section
         title={`المبيعات اليومية${data.chartCappedTo30 ? " (آخر 30 يوم)" : ""}`}
@@ -212,7 +225,7 @@ export default async function AdminPage({
                     <li key={o.id}>
                       {o.orderNumber} — {o.customerName || "عميل"} —{" "}
                       {formatPrice(o.total)} —{" "}
-                      {o.createdAt.toLocaleDateString("ar-EG")}
+                      {new Date(o.createdAt).toLocaleDateString("ar-EG")}
                     </li>
                   ))}
                 </ul>
@@ -232,7 +245,7 @@ export default async function AdminPage({
                     <li key={o.id}>
                       {o.orderNumber} — {o.customerName || "عميل"} —{" "}
                       {formatPrice(o.total)} — من{" "}
-                      {o.since.toLocaleDateString("ar-EG")}
+                      {new Date(o.since).toLocaleDateString("ar-EG")}
                     </li>
                   ))}
                 </ul>
