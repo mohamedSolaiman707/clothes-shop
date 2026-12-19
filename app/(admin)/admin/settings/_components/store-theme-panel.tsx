@@ -42,7 +42,7 @@ const StoreThemePanel = () => {
       setGiftFee(String(res.data?.giftWrapFee ?? 0));
       toast.success(
         nextTheme === "zoma"
-          ? "هوية ZOMA شغالة — نسخة عرض والطلبات متوقفة لحد الاتفاق"
+          ? "هوية ZOMA شغالة — المتجر جاهز للتشغيل واستقبال الطلبات"
           : "اتفعّلت هوية أطفال «حضن الأم» كخيار متقدم"
       );
     } catch {
@@ -66,10 +66,9 @@ const StoreThemePanel = () => {
         هوية المتجر — ZOMA
       </h2>
       <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600">
-        المتجر بهوية ZOMA افتراضيًا: «تصور مقترح لمتجر ZOMA — نسخة
-        عرض» ظاهرة دايمًا، والطلبات متوقفة لحد الاتفاق. مفيش هوية
-        تانية للواجهة؛ أي قيمة قديمة محفوظة بتتحول لـZOMA تلقائيًا.
-        المنتجات والطلبات ما بتتغيرش.
+        المتجر بهوية ZOMA افتراضيًا وجاهز للتشغيل واستقبال الطلبات
+        والدفع عند الاستلام. مفيش هوية تانية للواجهة؛ أي قيمة قديمة
+        محفوظة بتتحول لـZOMA تلقائيًا. المنتجات والطلبات ما بتتغيرش.
       </p>
       <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="هوية المتجر">
         <button
@@ -85,8 +84,9 @@ const StoreThemePanel = () => {
       </div>
       {theme === "zoma" && (
         <p className="mt-3 border-2 border-dashed border-brand bg-[#E3F2E9] px-3 py-2 text-sm font-bold leading-relaxed">
-          وضع ZOMA شغال دلوقتي: اللينك بيوري متجر أطفال بهوية ZOMA
-          وبيانات فرع طنطا، والطلبات متوقفة لحد الاتفاق.
+          وضع ZOMA شغال دلوقتي: متجر أطفال حقيقي بهوية ZOMA وبيانات
+          فرع طنطا، جاهز لاستقبال الطلبات. قبل الإطلاق سعّري شحن كل
+          المحافظات من إعدادات الشحن واعملي طلب تجريبي.
         </p>
       )}
       <details className="mt-4 border-t-2 border-dashed border-neutral-200 pt-3">

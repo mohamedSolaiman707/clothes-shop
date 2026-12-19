@@ -104,7 +104,7 @@ const ConfirmationPage = () => {
               <CheckCircle2 className="mx-auto h-16 w-16 text-green-600" />
               <h1 className="mt-4 text-3xl font-extrabold">تم استلام طلبك 🎉</h1>
               <p className="mt-2 font-semibold text-neutral-600">
-                هنتصل بيك لتأكيد الطلب قبل الشحن، فخلي موبايلك قريب منك.
+                هنتصل بيكي من ZOMA لتأكيد الطلب قبل الشحن، فخلي موبايلك قريب منك.
               </p>
               <p className="mt-5 text-sm font-bold text-neutral-500">
                 رقم الطلب
@@ -280,7 +280,7 @@ const ConfirmationPage = () => {
                   rel="noreferrer"
                 >
                   <MessageCircle className="ms-2 h-5 w-5" />
-                  كلمنا واتساب
+                  كلمي ZOMA واتساب
                 </a>
               </Button>
             </div>

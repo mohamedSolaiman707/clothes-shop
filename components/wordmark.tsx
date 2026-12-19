@@ -14,7 +14,7 @@ const Wordmark = ({
   /** Render in paper/white for dark (ink) backgrounds, e.g. the footer. */
   light?: boolean;
   className?: string;
-  /** ZOMA demo preset swaps in the recreated multicolor wordmark. */
+  /** ZOMA identity swaps in the recreated multicolor wordmark. */
   theme?: StoreTheme;
 }) => {
   if (theme === "zoma") {

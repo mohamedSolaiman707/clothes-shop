@@ -13,7 +13,6 @@ import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
 import { ZomaLetters } from "@/components/zoma-brand";
 import {
   ZOMA_ADDRESS,
-  ZOMA_DEMO_BANNER,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
   ZOMA_SLOGAN,
@@ -166,7 +165,7 @@ const Footer = async () => {
 
         <p className="border-t border-paper/20 pt-3 text-xs font-semibold text-paper/60 md:pt-5 md:text-sm">
           {isZoma
-            ? `${ZOMA_DEMO_BANNER} — © ${new Date().getFullYear()} ZOMA`
+            ? `© ${new Date().getFullYear()} ZOMA — جميع الحقوق محفوظة`
             : `© ${new Date().getFullYear()} ${themeCopy(theme).storeName} — جميع الحقوق محفوظة`}
         </p>
       </div>

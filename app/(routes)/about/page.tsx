@@ -9,7 +9,6 @@ import {
 } from "@/lib/store-settings-server";
 import {
   ZOMA_ADDRESS,
-  ZOMA_DEMO_BANNER,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
   ZOMA_WHATSAPP_NUMBER,
@@ -26,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 // ZOMA-ready: the about page tells the ZOMA story and names the real
 // branch (address / WhatsApp / hours from lib/zoma-preset.ts), under
-// the same demo strip as the rest of the storefront.
+// operational storefront.
 const AboutPage = async () => {
   const [exchangeDays, coverage] = await Promise.all([
     getExchangeDaysServer(),
@@ -36,9 +35,6 @@ const AboutPage = async () => {
     <div>
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
-          <p className="mb-4 w-fit rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-brand-dark">
-            {ZOMA_DEMO_BANNER}
-          </p>
           <div className="flex items-center gap-3">
             <ZomaMascot className="h-12 w-12" />
             <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">

@@ -23,7 +23,7 @@ import {
   ZOMA_WHATSAPP_NUMBER,
 } from "@/lib/zoma-preset";
 
-// ZOMA brand-demo homepage sections. Rendered ONLY when
+// ZOMA live homepage sections. Rendered ONLY when
 // store_theme=zoma (the default/only storefront); the generic
 // kids fallback homepage is separate. Facts (branch, phone, hours, age range) come from the
 // brand's public Facebook page; the demo banner above the header keeps

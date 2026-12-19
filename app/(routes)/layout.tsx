@@ -1,6 +1,5 @@
 import NavBar from "@/components/navbar";
 import { StoreThemeProvider } from "@/components/store-theme-context";
-import { ZomaDemoBanner } from "@/components/zoma-brand";
 import NavigationProgress from "@/components/navigation-progress";
 import BottomNav from "@/components/bottom-nav";
 import Marquee from "@/components/marquee";
@@ -49,7 +48,6 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
         >
           تخطَّ إلى المحتوى
         </a>
-        {storeTheme === "zoma" && <ZomaDemoBanner />}
         <Marquee
           freeShippingThreshold={freeShippingThreshold}
           exchangeDays={exchangeDays}

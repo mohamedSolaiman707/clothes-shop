@@ -44,11 +44,7 @@ import {
 } from "@/lib/rate-limit-server";
 import { sweepStalePendingOrdersBestEffort } from "@/lib/order-release-server";
 import { cleanGiftMessage } from "@/lib/kids-theme";
-import {
-  getGiftWrapFeeServer,
-  getStoreThemeServer,
-} from "@/lib/store-settings-server";
-import { checkoutDemoBlock } from "@/lib/zoma-preset";
+import { getGiftWrapFeeServer } from "@/lib/store-settings-server";
 
 // Checkout COD phase (3A): real guest checkout with cash on delivery.
 // This replaces the old dummy Stripe session flow entirely — no customer
@@ -81,17 +77,6 @@ async function findOrderByIdempotencyKey(idempotencyKey: string) {
 }
 
 export async function POST(req: Request) {
-  // ZOMA brand-demo preset: no real order may ever be placed under
-  // the brand's name in demo mode. Checked first, before any parsing,
-  // stock reservation, or idempotency replay.
-  const demoBlock = checkoutDemoBlock(await getStoreThemeServer());
-  if (demoBlock) {
-    return NextResponse.json(
-      { error: demoBlock, demo: true },
-      { status: 403 }
-    );
-  }
-
   let body: any;
   try {
     body = await req.json();

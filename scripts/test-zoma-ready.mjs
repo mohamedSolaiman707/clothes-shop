@@ -56,8 +56,7 @@ check("legacy street -> zoma", k.parseStoreTheme("street") === "zoma");
 check("garbage -> zoma", k.parseStoreTheme("x") === "zoma");
 check("kids fallback survives", k.parseStoreTheme("kids") === "kids");
 check("zoma copy identity", k.themeCopy("zoma").storeName === "ZOMA" && k.themeCopy("zoma").storeTitle === "ZOMA | New Baby..New Life" && k.themeCopy("street").storeName === "ZOMA");
-check("demo strip exact", z.ZOMA_DEMO_BANNER === "تصور مقترح لمتجر ZOMA — نسخة عرض");
-check("orders blocked in demo (all non-kids)", ["zoma", "street", undefined, "x"].every((t) => typeof z.checkoutDemoBlock(t) === "string"));
+check("live: no demo strip/block exports", z.ZOMA_DEMO_BANNER === undefined && z.checkoutDemoBlock === undefined);
 check("branch facts exact", z.ZOMA_ADDRESS === "طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله" && z.ZOMA_PHONE_DISPLAY === "01014724372" && z.ZOMA_HOURS === "يوميًا 9 صباحًا–11 مساءً");
 check("brand constants ZOMA + no email", brand.STORE_NAME === "ZOMA" && brand.STORE_TAGLINE === "New Baby..New Life" && brand.CONTACT_EMAIL === "" && brand.CONTACT_PHONE_DISPLAY === "01014724372" && brand.WHATSAPP_NUMBER === "201014724372");
 
@@ -132,7 +131,7 @@ const homHits = storefrontFiles.filter(
 );
 check("grep audit: حضن الأم only in kids fallback", homHits.length === 0);
 if (homHits.length) console.error("  hits:", homHits.join(", "));
-check("footer © ZOMA + demo strip", src("components/footer.tsx").includes("© ${new Date().getFullYear()} ZOMA") && src("app/(routes)/layout.tsx").includes("<ZomaDemoBanner />"));
+check("footer © ZOMA, no demo strip", src("components/footer.tsx").includes("© ${new Date().getFullYear()} ZOMA") && !src("app/(routes)/layout.tsx").includes("ZomaDemoBanner"));
 check("about/contact branch consistent", src("app/(routes)/about/page.tsx").includes("ZOMA_ADDRESS") && src("app/(routes)/contact/page.tsx").includes("ZOMA_HOURS") && !src("app/(routes)/contact/page.tsx").includes("mailto"));
 check("admin title ZOMA + no street option", src("app/(admin)/admin/layout.tsx").includes("لوحة تحكم ZOMA") && !src("app/(admin)/admin/settings/_components/store-theme-panel.tsx").includes('save("street")'));
 

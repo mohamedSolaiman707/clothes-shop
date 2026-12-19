@@ -29,12 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
         template: "%s | ZOMA",
       },
       description:
-        "تصور مقترح لمتجر ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
+        "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
       applicationName: "ZOMA",
       openGraph: {
         title: "ZOMA | New Baby..New Life",
         description:
-          "تصور مقترح لمتجر ZOMA — نسخة عرض، كل احتياجات البيبي في مكان واحد.",
+          "ZOMA — كل احتياجات البيبي في مكان واحد، شحن داخل مصر ودفع عند الاستلام.",
         url: "/",
         siteName: "ZOMA",
         locale: "ar_EG",
@@ -44,10 +44,14 @@ export async function generateMetadata(): Promise<Metadata> {
       twitter: {
         card: "summary_large_image",
         title: "ZOMA | New Baby..New Life",
-        description: "تصور مقترح لمتجر ZOMA — نسخة عرض.",
+        description: "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد.",
         images: ["/logo.png"],
       },
-      robots: { index: false, follow: false },
+      robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    },
       icons: [{ url: "/logo.png", href: "/logo.png" }],
     };
   }
@@ -79,10 +83,10 @@ export async function generateMetadata(): Promise<Metadata> {
         images: ["/logo.png"],
       },
       robots: {
-        index: true,
-        follow: true,
-        googleBot: { index: true, follow: true },
-      },
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    },
       icons: [{ url: "/logo.png", href: "/logo.png" }],
     };
   }
@@ -110,7 +114,11 @@ export async function generateMetadata(): Promise<Metadata> {
       description: STORE_DESCRIPTION,
       images: ["/logo.png"],
     },
-    robots: { index: false, follow: false },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true },
+    },
     icons: [{ url: "/logo.png", href: "/logo.png" }],
   };
 }

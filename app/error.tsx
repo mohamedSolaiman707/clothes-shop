@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ZomaDemoBanner, ZomaWordmark } from "@/components/zoma-brand";
+import { ZomaWordmark } from "@/components/zoma-brand";
 
 // ZOMA-ready: branded Arabic error boundary with recovery actions —
 // never a dead English stack page, and never another brand's name.
@@ -44,9 +44,6 @@ export default function ErrorPage({
         >
           الصفحة الرئيسية
         </Link>
-      </div>
-      <div className="mt-10 w-full max-w-md overflow-hidden rounded-full">
-        <ZomaDemoBanner />
       </div>
     </main>
   );

@@ -1,13 +1,10 @@
 import Link from "next/link";
 
-import { ZOMA_DEMO_BANNER } from "@/lib/zoma-preset";
 import { cn } from "@/lib/utils";
 
-// ZOMA brand-demo preset identity, recreated from scratch: multicolor
-// styled wordmark (Z green / O orange / M pink / A blue) + an original
-// simple green one-eyed monster mascot drawn as SVG. Their actual logo
-// asset is never copied or downloaded — this is a concept mockup for
-// the pitch, labelled as a demo everywhere it appears.
+// ZOMA live store identity, recreated from scratch: multicolor styled
+// wordmark (Z green / O orange / M pink / A blue) + an original simple
+// green one-eyed monster mascot drawn as SVG.
 
 export function ZomaMascot({ className }: { className?: string }) {
   return (
@@ -102,15 +99,5 @@ export function ZomaWordmark({
         </span>
       </span>
     </Link>
-  );
-}
-
-/** Always-visible demo strip in ZOMA mode — never mistaken for the
- *  brand's real store. Rendered by the routes layout only. */
-export function ZomaDemoBanner() {
-  return (
-    <div className="flex min-h-8 items-center justify-center bg-[#23404D] px-4 py-1 text-center text-[13px] font-extrabold text-white">
-      {ZOMA_DEMO_BANNER}
-    </div>
   );
 }

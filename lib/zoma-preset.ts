@@ -1,13 +1,8 @@
-// ZOMA brand-preset phase: a switchable *demo* identity for presenting
-// the store to the ZOMA baby/kids brand (Tanta). Pure constants/helpers
-// (no DB/React) so unit tests can load this file directly.
-//
-// Honesty contract: this is a proposed-concept demo, never ZOMA's real
-// store. The demo banner is always visible in this mode and checkout is
-// blocked both in the UI and on the server (checkoutDemoBlock below) so
-// no real order can ever be placed under their name before an agreement.
-// The wordmark/mascot are recreated as original styled text + SVG in
-// components/zoma-brand.tsx — no ZOMA logo asset is copied/downloaded.
+// ZOMA live store identity (Tanta baby/kids brand). Pure
+// constants/helpers (no DB/React) so unit tests can load this file
+// directly. The store is operational: browsing, cart, checkout and
+// COD orders all run for real. The wordmark/mascot are recreated as
+// original styled text + SVG in components/zoma-brand.tsx.
 // Branch facts come from their public Facebook page research.
 
 export const ZOMA_NAME = "ZOMA";
@@ -21,10 +16,6 @@ export const ZOMA_ADDRESS =
 export const ZOMA_PHONE_DISPLAY = "01014724372";
 export const ZOMA_WHATSAPP_NUMBER = "201014724372";
 export const ZOMA_HOURS = "يوميًا 9 صباحًا–11 مساءً";
-
-export const ZOMA_DEMO_BANNER = "تصور مقترح لمتجر ZOMA — نسخة عرض";
-export const ZOMA_DEMO_ORDER_MESSAGE =
-  "دي نسخة عرض لتصور متجر ZOMA، والطلبات متوقفة فيها — للطلب الحقيقي تواصلي مع الفرع على واتساب 01014724372.";
 
 /** Age chips emphasised in the ZOMA hero: newborn up to 3 years. */
 export const ZOMA_AGE_CHIPS: { id: string; label: string }[] = [
@@ -73,15 +64,4 @@ export function isZomaTheme(theme: unknown): boolean {
   // ZOMA-only: absent/garbage/legacy "street" all resolve to ZOMA;
   // only the explicit kids fallback is not ZOMA.
   return theme !== "kids";
-}
-
-/**
- * Server checkout guard: in the ZOMA demo every order is rejected
- * with the Arabic demo message — orders stay blocked until an
- * agreement. Absent/garbage/legacy "street" resolve to ZOMA and are
- * blocked too; only the explicit kids fallback lets orders flow.
- * Pure so the guard is unit-tested directly.
- */
-export function checkoutDemoBlock(theme: unknown): string | null {
-  return theme === "kids" ? null : ZOMA_DEMO_ORDER_MESSAGE;
 }

@@ -3,7 +3,6 @@ import Footer from "@/components/footer";
 import { buildMetadata } from "@/lib/seo";
 import {
   ZOMA_ADDRESS,
-  ZOMA_DEMO_BANNER,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
   ZOMA_WHATSAPP_NUMBER,
@@ -12,7 +11,7 @@ import {
 export const metadata = buildMetadata({
   title: "تواصل معنا",
   description:
-    "تصور مقترح لمتجر ZOMA — فرع طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله، واتساب 01014724372، يوميًا 9 صباحًا–11 مساءً.",
+    "ZOMA — فرع طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله، واتساب 01014724372، يوميًا 9 صباحًا–11 مساءً.",
   path: "/contact",
 });
 
@@ -27,9 +26,6 @@ const ContactPage = async () => {
       <Container>
         <div className="px-4 py-10 sm:px-6 lg:px-16 max-w-3xl">
           <h1 className="text-2xl font-bold text-gray-900 lg:text-3xl">تواصل معنا</h1>
-          <p className="mt-4 w-fit rounded-full bg-[#E3F2E9] px-3 py-1 text-sm font-extrabold text-brand-dark">
-            {ZOMA_DEMO_BANNER}
-          </p>
           <p className="text-gray-700 leading-8 mt-6">
             كل احتياجاتك انتي والبيبي في مكان واحد — من حديثي الولادة
             لحد 3 سنين. للاستفسار عن منتج أو مقاس، كلمي الفرع واتساب

@@ -76,7 +76,7 @@ export async function generateMetadata() {
       ...buildMetadata({
         title: "ZOMA | New Baby..New Life",
         description:
-          "تصور مقترح لمتجر ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
+          "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد، من حديثي الولادة لحد 3 سنين، والأسعار واضحة على كل قطعة.",
         path: "/",
       }),
       title: { absolute: "ZOMA | New Baby..New Life" },

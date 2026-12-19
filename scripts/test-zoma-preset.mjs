@@ -1,7 +1,7 @@
 // ZOMA brand-preset unit checks — run: node scripts/test-zoma-preset.mjs
-// Theme parsing/kids inheritance, demo checkout guard, branch facts,
+// Theme parsing/kids inheritance, live checkout, branch facts,
 // category entries, and source guards for the wiring (admin third
-// option, demo banner, original wordmark, server guard before parsing).
+// option, no demo banner/block, original wordmark, indexable metadata).
 import { readFileSync, writeFileSync, mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import { join, dirname } from "path";
@@ -42,11 +42,8 @@ check("zoma copy feminine kids", zomaCopy.isKids && zomaCopy.chooseSizeFirst ===
 check("kids copy unchanged", k.themeCopy("kids").storeTitle === "حضن الأم | ملابس أطفال وبيبي");
 check("legacy street copy is ZOMA", k.themeCopy("street").isKids === true && k.themeCopy("street").storeName === "ZOMA");
 
-// --- Demo checkout guard (pure) ---
-check("zoma blocks orders", typeof z.checkoutDemoBlock("zoma") === "string" && z.checkoutDemoBlock("zoma").includes("نسخة عرض"));
-check("kids orders flow", z.checkoutDemoBlock("kids") === null);
-check("legacy street orders blocked (ZOMA demo)", typeof z.checkoutDemoBlock("street") === "string");
-check("garbage orders blocked (ZOMA demo)", typeof z.checkoutDemoBlock(undefined) === "string" && typeof z.checkoutDemoBlock("x") === "string");
+// --- Live checkout: no demo guard exists ---
+check("no demo checkout guard exported", z.checkoutDemoBlock === undefined && z.ZOMA_DEMO_BANNER === undefined && z.ZOMA_DEMO_ORDER_MESSAGE === undefined);
 check("isZomaTheme", z.isZomaTheme("zoma") && !z.isZomaTheme("kids") && z.isZomaTheme(null) && z.isZomaTheme("street"));
 
 // --- Branch facts (public Facebook research) ---
@@ -56,8 +53,6 @@ check("hero newborn to 3y + prices visible", z.ZOMA_HERO_SUB.includes("حديث�
 check("address Tanta branch", z.ZOMA_ADDRESS === "طنطا، شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله");
 check("phone display/intl match", z.ZOMA_PHONE_DISPLAY === "01014724372" && z.ZOMA_WHATSAPP_NUMBER === "201014724372");
 check("hours", z.ZOMA_HOURS.includes("9 صباحًا") && z.ZOMA_HOURS.includes("11 مساءً"));
-check("demo banner exact", z.ZOMA_DEMO_BANNER === "تصور مقترح لمتجر ZOMA — نسخة عرض");
-check("demo order message has branch whatsapp", z.ZOMA_DEMO_ORDER_MESSAGE.includes("01014724372"));
 
 // --- Age chips + category entries ---
 check("age chips newborn..2-3", z.ZOMA_AGE_CHIPS.length === 5 && z.ZOMA_AGE_CHIPS[0].id === "newborn" && z.ZOMA_AGE_CHIPS[4].label === "2-3 سنين");
@@ -76,11 +71,11 @@ check("admin kids advanced fallback only", panel.includes("خيارات متقد
 const api = src("app/api/admin/store-theme/route.ts");
 check("admin API accepts zoma, rejects street", api.includes('body.theme !== "zoma"') && !api.includes('body.theme !== "street"'));
 const layout = src("app/(routes)/layout.tsx");
-check("demo banner in layout zoma only", layout.includes('storeTheme === "zoma" && <ZomaDemoBanner />'));
+check("no demo banner in layout", !layout.includes("ZomaDemoBanner") && !layout.includes("تصور مقترح"));
 const checkoutApi = src("app/api/checkout/route.ts");
-check("server guard before body parse", checkoutApi.indexOf("checkoutDemoBlock") < checkoutApi.indexOf("await req.json()") && checkoutApi.includes("status: 403"));
+check("checkout API has no demo block, parses order", !checkoutApi.includes("checkoutDemoBlock") && !checkoutApi.includes("demo: true") && checkoutApi.includes("await req.json()"));
 const checkoutPage = src("app/(routes)/checkout/page.tsx");
-check("checkout submit disabled in demo", checkoutPage.includes("disabled={isZomaDemo || submitting") && checkoutPage.includes("نسخة عرض — الطلبات متوقفة"));
+check("checkout submit live (submitting/shipping only)", checkoutPage.includes("disabled={submitting || !shippingReady}") && checkoutPage.includes("تأكيد الطلب") && !checkoutPage.includes("isZomaDemo"));
 const brand = src("components/zoma-brand.tsx");
 check("original wordmark letters/colors", brand.includes('"#35B26F"') && brand.includes('"#F97316"') && brand.includes('"#EC4899"') && brand.includes('"#3B82F6"'));
 check("mascot is inline SVG, no asset copy", brand.includes("<svg") && !brand.includes("/logo") && !brand.includes("http"));
@@ -91,7 +86,7 @@ check("footer zoma contact", footer.includes("ZOMA_WHATSAPP_NUMBER") && footer.i
 const css = src("app/globals.css");
 check("css zoma tokens + shared kids surfaces", css.includes('[data-theme="zoma"]') && css.includes(':is([data-theme="kids"], [data-theme="zoma"])'));
 const rootLayout = src("app/layout.tsx");
-check("root title zoma + noindex demo", rootLayout.includes("ZOMA | New Baby..New Life") && rootLayout.includes("index: false"));
+check("root title zoma + indexable live", rootLayout.includes("ZOMA | New Baby..New Life") && rootLayout.includes("index: true") && !rootLayout.includes("index: false") && !rootLayout.includes("تصور مقترح"));
 
 console.log(`zoma-preset: ${passed}/${passed + failed} passed`);
 if (failed > 0) process.exit(1);

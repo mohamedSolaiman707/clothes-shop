@@ -271,6 +271,21 @@ export function organizationJsonLd(): Record<string, unknown> {
     description: STORE_DESCRIPTION,
     // No confirmed ZOMA email: omit instead of publishing a wrong one.
     ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "شارع الأشرف، مول إعمار الدلتا، الدور التاني فوق فتح الله",
+      addressLocality: "طنطا",
+      addressCountry: "EG",
+    },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: [
+        "Monday", "Tuesday", "Wednesday", "Thursday",
+        "Friday", "Saturday", "Sunday",
+      ],
+      opens: "09:00",
+      closes: "23:00",
+    },
     contactPoint: {
       "@type": "ContactPoint",
       telephone: `+${WHATSAPP_NUMBER}`,
