@@ -33,7 +33,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
 
   return (
     <li className="flex py-6 border-b-2 border-ink/15">
-      <div className="relative h-24 w-24 overflow-hidden sm:h-48 sm:w-48 border-2 border-ink bg-white shrink-0">
+      <div className="relative h-24 w-24 overflow-hidden rounded-3xl sm:h-48 sm:w-48 border border-[#BFE3D2] bg-white shrink-0">
         {image ? (
           <Image
             fill
@@ -62,7 +62,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
               {data.title || "منتج ZOMA"}
             </p>
             <p className="mt-1 text-sm text-gray-500">
-              {data.category
+              {typeof data.category === "string" && data.category
                 ? data.category[0].toUpperCase() + data.category.slice(1)
                 : "ZOMA"}{" "}
               / {data.size || "—"}
@@ -89,7 +89,7 @@ const CartItem: React.FC<CartItemProps> = ({ data }) => {
               )}
             </p>
             <div className="flex max-md:justify-end w-full">
-              <div className="border-2 border-ink bg-white w-28 p-2 gap-2 flex justify-between items-center font-extrabold">
+              <div className="rounded-full border border-[#BFE3D2] bg-[#F3FBF7] w-28 p-2 gap-2 flex justify-between items-center font-extrabold">
                 <button type="button" onClick={onRemove} aria-label="تقليل الكمية">
                   <RemoveIcon />
                 </button>

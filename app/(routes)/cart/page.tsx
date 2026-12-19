@@ -13,6 +13,7 @@ import Summary from "./_components/summary";
 const CartPage = () => {
   const [isMounted, setIsMounted] = useState(false);
   const cart = useCart();
+  const items = Array.isArray(cart.items) ? cart.items.filter(Boolean) : [];
 
   useEffect(() => {
     setIsMounted(true);
@@ -46,7 +47,7 @@ const CartPage = () => {
               </button>
             </div>
           ) : null}
-          {cart.items.length === 0 && (
+          {items.length === 0 && (
             <div className="flex flex-col items-center justify-center py-40">
               <ShoppingCartIcon style={{ fontSize: "10rem" }} />
               <p className="text-neutral-500">سلة التسوق فارغة.</p>
@@ -55,14 +56,14 @@ const CartPage = () => {
           <div className="lg:grid lg:grid-cols-12 lg:items-start gap-x-12">
             <div className="lg:col-span-7">
               <ul>
-                {cart.items.map((item, index) => (
+                {items.map((item, index) => (
                   <CartItem key={index} data={item} />
                 ))}
               </ul>
-              {cart.items.length > 0 && <LookSuggestion />}
-              {cart.items.length > 0 && <SaveCartBox />}
+              {items.length > 0 && <LookSuggestion />}
+              {items.length > 0 && <SaveCartBox />}
             </div>
-            {cart.items.length > 0 && <Summary />}
+            {items.length > 0 && <Summary />}
           </div>
         </div>
       </div>

@@ -3,6 +3,12 @@ import { toast } from "react-hot-toast";
 import { persist, createJSONStorage } from "zustand/middleware";
 import axios from "axios";
 
+import {
+  FAVORITES_STORAGE_VERSION,
+  migrateFavoritesState,
+  sanitizeFavoriteIds,
+} from "@/lib/favorites-storage";
+
 // Wishlist phase: «المفضلة» — product-level favorites.
 //
 // - Guest: product IDs live in browser localStorage on this device
@@ -35,8 +41,11 @@ const useFavorites = create(
       ids: [],
       ownerId: null,
 
-      toggle: (productId: string) => {
-        const { ids, ownerId } = get();
+      toggle: (rawProductId: string) => {
+        const productId = sanitizeFavoriteIds([rawProductId])[0];
+        if (!productId) return;
+        const ownerId = get().ownerId;
+        const ids = sanitizeFavoriteIds(get().ids);
         const isSaved = ids.includes(productId);
         const previousIds = ids;
 
@@ -69,13 +78,16 @@ const useFavorites = create(
       },
 
       setAccountList: (userId: string, ids: string[]) =>
-        set({ ownerId: userId, ids: Array.from(new Set(ids)) }),
+        set({
+          ownerId: typeof userId === "string" && userId ? userId : null,
+          ids: sanitizeFavoriteIds(ids),
+        }),
 
       clearForSignOut: () => set({ ownerId: null, ids: [] }),
 
       prune: (existingIds: string[]) => {
-        const keep = new Set(existingIds);
-        const { ids } = get();
+        const keep = new Set(sanitizeFavoriteIds(existingIds));
+        const ids = sanitizeFavoriteIds(get().ids);
         const pruned = ids.filter((id) => keep.has(id));
         if (pruned.length !== ids.length) set({ ids: pruned });
       },
@@ -83,6 +95,17 @@ const useFavorites = create(
     {
       name: "favorites-storage",
       storage: createJSONStorage(() => localStorage),
+      version: FAVORITES_STORAGE_VERSION,
+      migrate: (persisted, version) =>
+        migrateFavoritesState(persisted, version) as FavoritesStore,
+      // Same-version corrupted storage bypasses migrate — sanitize
+      // ids/owner on every rehydrate so /favorites can never crash
+      // on a stale shape.
+      merge: (persisted, current) =>
+        ({
+          ...current,
+          ...migrateFavoritesState(persisted, FAVORITES_STORAGE_VERSION),
+        }) as FavoritesStore,
     }
   )
 );

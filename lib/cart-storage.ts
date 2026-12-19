@@ -34,7 +34,7 @@ function isAdultCategoryName(name: string): boolean {
   return ADULT_CATEGORY_SET.has(normalized);
 }
 
-export const CART_STORAGE_VERSION = 2;
+export const CART_STORAGE_VERSION = 3;
 
 export const CART_SANITIZE_NOTICE =
   "شيلنا من سلتك منتجات مبقتش متاحة في متجر ZOMA، عشان تكمّلي تسوّقك من غير مشاكل.";
@@ -60,11 +60,41 @@ function isValidImagePath(raw: unknown): raw is string {
   });
 }
 
+function textValue(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return textValue(record.name ?? record.category ?? record.title);
+  }
+  return "";
+}
+
+function stringList(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+  return Array.from(new Set(raw.map(textValue).filter(Boolean)));
+}
+
+function safeVariants(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const variant = entry as Record<string, unknown>;
+    const stock = Number(variant.stock);
+    const price = Number(variant.price);
+    return [{
+      ...variant,
+      color: textValue(variant.color),
+      sizeId: textValue(variant.sizeId),
+      stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,
+      price: Number.isFinite(price) && price >= 0 ? price : null,
+    }];
+  });
+}
+
 /** Valid image paths carried by a cart line (either representation). */
 export function cartLineImages(line: Record<string, unknown>): string[] {
-  const fromUrls = Array.isArray(line.imageURLs)
-    ? line.imageURLs.filter(isValidImagePath)
-    : [];
+  const fromUrls = stringList(line.imageURLs).filter(isValidImagePath);
   const fromImages = Array.isArray(line.images)
     ? line.images
         .map((img) =>
@@ -87,10 +117,9 @@ export function sanitizeCartLine(
 ): Record<string, unknown> | null {
   if (!value || typeof value !== "object") return null;
   const line = value as Record<string, unknown>;
-  const id = typeof line.id === "string" ? line.id.trim() : "";
-  const title = typeof line.title === "string" ? line.title.trim() : "";
-  const category =
-    typeof line.category === "string" ? line.category.trim() : "";
+  const id = textValue(line.id ?? line.productId);
+  const title = textValue(line.title ?? line.name);
+  const category = textValue(line.category);
   if (!id || !title || !category) return null;
   // Deleted/adult product from the old storefront: never resurrect it
   // in ZOMA — drop the line, the notice explains why.
@@ -116,16 +145,47 @@ export function sanitizeCartLine(
           isValidImagePath((img as { url?: unknown }).url)
       )
     : [];
+  const stock = Number(line.stock);
+  const discount = Number(line.discount);
   return {
-    ...line,
     id,
     title,
     category,
+    description: textValue(line.description),
     price,
+    finalPrice:
+      Number.isFinite(finalPrice) && finalPrice > 0 && finalPrice < price
+        ? finalPrice
+        : null,
+    discount: Number.isFinite(discount) && discount > 0 ? discount : null,
+    featured: line.featured === true,
     imageURLs: images,
-    images: embedded,
-    size: typeof line.size === "string" ? line.size : "",
-    color: typeof line.color === "string" ? line.color : "",
+    images: embedded.map((img) => ({
+      url: (img as { url: string }).url,
+      color: textValue((img as { color?: unknown }).color) || null,
+    })),
+    colors: stringList(line.colors),
+    variants: safeVariants(line.variants),
+    productSizes: Array.isArray(line.productSizes)
+      ? line.productSizes.filter(
+          (entry) => entry && typeof entry === "object"
+        )
+      : [],
+    size: textValue(line.size),
+    color: textValue(line.color),
+    variantId: textValue(line.variantId) || undefined,
+    stock:
+      Number.isFinite(stock) && stock >= 0 ? Math.floor(stock) : undefined,
+    categoryId: textValue(line.categoryId) || undefined,
+    ageMinMonths:
+      Number.isFinite(Number(line.ageMinMonths)) && line.ageMinMonths != null
+        ? Number(line.ageMinMonths)
+        : null,
+    ageMaxMonths:
+      Number.isFinite(Number(line.ageMaxMonths)) && line.ageMaxMonths != null
+        ? Number(line.ageMaxMonths)
+        : null,
+    gender: textValue(line.gender) || null,
     quantity,
     totalPrice: Math.round(unitPrice * quantity * 100) / 100,
   };

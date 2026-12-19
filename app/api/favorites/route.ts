@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { effectivePrice } from "@/lib/variants";
 import { isPriceDrop } from "@/lib/smart-recovery";
+import { isAdultCategoryName } from "@/lib/kids-theme";
 
 // Wishlist phase: account favorites («المفضلة») for signed-in customers.
 // Guests keep favorites in browser localStorage (hooks/use-favorites.tsx)
@@ -80,11 +81,27 @@ async function listFavorites(userId: string) {
 
   // Hardening: archived products hide from favorites (the row stays,
   // so restoring the product brings the favorite back).
-  const alive = rows.filter(
-    (row) =>
-      row.product &&
-      !(row.product as { archivedAt?: Date | null }).archivedAt
-  );
+  const alive = rows.filter((row) => {
+    const product = row.product as
+      | {
+          id?: unknown;
+          title?: unknown;
+          category?: unknown;
+          price?: unknown;
+          archivedAt?: Date | null;
+        }
+      | null;
+    return Boolean(
+      product &&
+        typeof product.id === "string" &&
+        product.id &&
+        typeof product.title === "string" &&
+        product.title &&
+        Number.isFinite(Number(product.price)) &&
+        !product.archivedAt &&
+        !isAdultCategoryName(product.category)
+    );
+  });
   const orphanIds = rows
     .filter((row) => !row.product)
     .map((row) => row.productId);

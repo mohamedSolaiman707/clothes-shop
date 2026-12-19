@@ -48,23 +48,31 @@ const FavoritesPage = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
-        if (data.alertOptIns && typeof data.alertOptIns === "object") {
+        if (data.alertOptIns && typeof data.alertOptIns === "object" && !Array.isArray(data.alertOptIns)) {
           setAlertOptIns(data.alertOptIns);
           setOptInLoaded(true);
         }
         if (!Array.isArray(data.priceDrops)) return;
         setPriceDrops(
           new Map(
-            data.priceDrops.map(
-              (drop: {
-                productId: string;
-                priceAtAdd: number;
-                currentPrice: number;
-              }) => [
-                drop.productId,
-                { priceAtAdd: drop.priceAtAdd, currentPrice: drop.currentPrice },
-              ]
-            )
+            data.priceDrops
+              .filter(
+                (drop: { productId?: unknown; priceAtAdd?: unknown; currentPrice?: unknown }) =>
+                  drop &&
+                  typeof drop.productId === "string" &&
+                  Number.isFinite(Number(drop.priceAtAdd)) &&
+                  Number.isFinite(Number(drop.currentPrice))
+              )
+              .map(
+                (drop: {
+                  productId: string;
+                  priceAtAdd: number;
+                  currentPrice: number;
+                }) => [
+                  drop.productId,
+                  { priceAtAdd: Number(drop.priceAtAdd), currentPrice: Number(drop.currentPrice) },
+                ]
+              )
           )
         );
       })
@@ -79,7 +87,14 @@ const FavoritesPage = () => {
     getAllProducts()
       .then((data) => {
         if (cancelled) return;
-        const products: Product[] = Array.isArray(data) ? data : [];
+        const products: Product[] = (Array.isArray(data) ? data : []).filter(
+          (product) =>
+            product &&
+            typeof product.id === "string" &&
+            product.id &&
+            typeof product.title === "string" &&
+            Number.isFinite(Number(product.price))
+        );
         setCatalog(products);
         // Drop saved IDs whose products were deleted from the catalog.
         prune(products.map((product) => product.id));
@@ -116,7 +131,7 @@ const FavoritesPage = () => {
   const favorites = useMemo(() => {
     if (!catalog) return [];
     const byId = new Map(catalog.map((product) => [product.id, product]));
-    return ids
+    return (Array.isArray(ids) ? ids : [])
       .map((id) => byId.get(id))
       .filter((product): product is Product => Boolean(product));
   }, [catalog, ids]);
@@ -143,7 +158,7 @@ const FavoritesPage = () => {
             ))}
           </div>
         ) : loadFailed ? (
-          <div className="flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
+          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#BFE3D2] bg-white px-6 py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
             <Heart className="h-14 w-14" />
             <h2 className="text-2xl font-extrabold">
               معرفناش نحمّل المفضلة دلوقتي
@@ -154,13 +169,13 @@ const FavoritesPage = () => {
             </p>
             <Button
               onClick={() => window.location.reload()}
-              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 rounded-full bg-[#2FA37C] px-8 font-extrabold text-white hover:bg-[#1F7A5C]"
             >
               حدّث الصفحة
             </Button>
           </div>
         ) : favorites.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 border-2 border-ink bg-white px-6 py-16 text-center shadow-hard">
+          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-[#BFE3D2] bg-white px-6 py-16 text-center shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
             <Heart className="h-14 w-14" />
             <h2 className="text-2xl font-extrabold">لسه محفظتش أي قطعة</h2>
             <p className="max-w-md font-semibold text-neutral-600">
@@ -169,7 +184,7 @@ const FavoritesPage = () => {
             </p>
             <Button
               asChild
-              className="h-12 border-2 border-ink bg-ink px-8 font-extrabold text-paper shadow-hard hover:bg-brand hover:text-white"
+              className="h-12 rounded-full bg-[#2FA37C] px-8 font-extrabold text-white hover:bg-[#1F7A5C]"
             >
               <Link href="/shop">تسوّق الآن</Link>
             </Button>
@@ -181,7 +196,7 @@ const FavoritesPage = () => {
               return (
                 <div key={product.id} className="relative">
                   {drop && (
-                    <span className="absolute start-2 top-2 z-10 -rotate-3 border-2 border-ink bg-brand px-2 py-0.5 text-xs font-black text-white shadow-hard">
+                    <span className="absolute start-2 top-2 z-10 -rotate-3 rounded-full bg-[#2FA37C] px-2.5 py-1 text-xs font-black text-white shadow-sm">
                       نزل سعره 🎉
                     </span>
                   )}
@@ -194,7 +209,7 @@ const FavoritesPage = () => {
                         onChange={(e) =>
                           toggleAlertOptIn(product.id, e.target.checked)
                         }
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF4D00]"
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#2FA37C]"
                       />
                       <span>علّمني واتساب لو سعرها نزل</span>
                     </label>

@@ -45,9 +45,14 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   };
 
   // ---------- Design phase: badges, dots and stock state ----------
-  const variants = data.variants ?? [];
+  const variants = (Array.isArray(data.variants) ? data.variants : []).filter(
+    (variant) => variant && typeof variant === "object"
+  );
   const hasVariants = variants.length > 0;
-  const totalStock = variants.reduce((sum, v) => sum + (v.stock ?? 0), 0);
+  const totalStock = variants.reduce(
+    (sum, v) => sum + (Number.isFinite(Number(v.stock)) ? Number(v.stock) : 0),
+    0
+  );
   const soldOut = hasVariants && totalStock <= 0;
 
   const isNew = (() => {
@@ -64,14 +69,15 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
   const hasDiscount = display.discountPercent !== null && display.discountPercent > 0;
 
   const dotColors = (() => {
-    const fromField = (data.colors ?? []).filter(
-      (c) => c && c !== DEFAULT_COLOR
+    const fromField = (Array.isArray(data.colors) ? data.colors : []).filter(
+      (c): c is string => typeof c === "string" && Boolean(c) && c !== DEFAULT_COLOR
     );
     const names =
       fromField.length > 0
         ? fromField
         : Array.from(new Set(variants.map((v) => v.color))).filter(
-            (c) => c && c !== DEFAULT_COLOR
+            (c): c is string =>
+              typeof c === "string" && Boolean(c) && c !== DEFAULT_COLOR
           );
     return names.slice(0, 6);
   })();
@@ -177,7 +183,7 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
             {data.title}
           </Link>
           <p className="text-xs font-semibold text-neutral-500">
-            {data.category
+            {typeof data.category === "string" && data.category
               ? data.category[0].toUpperCase() + data.category.slice(1)
               : ""}
           </p>
@@ -222,7 +228,9 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
         )}
 
         {/* Reviews phase: stars ONLY from real approved reviews. */}
-        {data.ratingSummary && data.ratingSummary.count > 0 ? (
+        {data.ratingSummary &&
+        Number.isFinite(Number(data.ratingSummary.average)) &&
+        Number(data.ratingSummary.count) > 0 ? (
           <div className="flex items-center gap-1.5">
             <Stars value={data.ratingSummary.average} size={14} />
             <span className="text-xs font-black">

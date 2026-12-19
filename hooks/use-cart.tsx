@@ -53,7 +53,10 @@ const useCart = create(
       ) => {
         // ZOMA-ready guard: a missing/adult/imageless product can
         // never enter the cart (it would only be dropped on reload).
-        if (!data || !sanitizeCartLine({ ...data, quantity: 1 })) {
+        const cleanData = data
+          ? (sanitizeCartLine({ ...data, quantity: 1 }) as unknown as Product | null)
+          : null;
+        if (!cleanData) {
           toast.error("المنتج ده مش متاح في متجر ZOMA دلوقتي.");
           return;
         }
@@ -63,9 +66,9 @@ const useCart = create(
         // Phase 1: a cart line is one (product, size, color) combination.
         const existingItem = currentItems.findIndex(
           (item) =>
-            item.id === data.id &&
-            item.size === data.size &&
-            (item.color || "") === (data.color || "")
+            item.id === cleanData.id &&
+            item.size === cleanData.size &&
+            (item.color || "") === (cleanData.color || "")
         );
 
         // Phase 1: never let the cart hold more than the variant's stock
@@ -73,14 +76,14 @@ const useCart = create(
         // Design phase: when a quantity is requested, clamp it to the
         // remaining stock instead of adding a single piece.
         let addQuantity = wanted;
-        if (data.stock !== undefined) {
+        if (cleanData.stock !== undefined) {
           const alreadyInCart =
             existingItem !== -1 ? currentItems[existingItem].quantity : 0;
-          if (data.stock <= 0 || alreadyInCart >= data.stock) {
+          if (cleanData.stock <= 0 || alreadyInCart >= cleanData.stock) {
             toast.error("نفدت كمية هذه التركيبة.");
             return;
           }
-          addQuantity = Math.min(wanted, data.stock - alreadyInCart);
+          addQuantity = Math.min(wanted, cleanData.stock - alreadyInCart);
         }
 
         if (existingItem !== -1) {
@@ -89,9 +92,9 @@ const useCart = create(
 
           updatedItems[existingItem].totalPrice =
             updatedItems[existingItem].quantity *
-            (data.finalPrice && data.finalPrice > 0
-              ? data.finalPrice
-              : +data.price);
+            (cleanData.finalPrice && cleanData.finalPrice > 0
+              ? cleanData.finalPrice
+              : +cleanData.price);
 
           set({ items: updatedItems });
           if (options?.showToast !== false) {
@@ -102,13 +105,13 @@ const useCart = create(
             items: [
               ...currentItems,
               {
-                ...data,
+                ...cleanData,
                 quantity: addQuantity,
                 totalPrice:
                   addQuantity *
-                  (data.finalPrice && data.finalPrice > 0
-                    ? data.finalPrice
-                    : +data.price),
+                  (cleanData.finalPrice && cleanData.finalPrice > 0
+                    ? cleanData.finalPrice
+                    : +cleanData.price),
               },
             ],
           });
@@ -121,11 +124,12 @@ const useCart = create(
           if (options?.showToast !== false) {
             useTasteProfile
               .getState()
-              .record(data, "cart", { size: data.size, color: data.color });
+              .record(cleanData, "cart", { size: cleanData.size, color: cleanData.color });
           }
         }
       },
       removeItem: (data: Product, options?: { showToast?: boolean }) => {
+        if (!data?.id) return;
         const currentItems = get().items;
         const existingItemIndex = currentItems.findIndex(
           (item) =>
@@ -153,6 +157,7 @@ const useCart = create(
         }
       },
       removeAll: (data: Product) => {
+        if (!data?.id) return;
         const currentItems = get().items;
         const remainingItems = currentItems.filter(
           (item) =>
@@ -177,6 +182,15 @@ const useCart = create(
       version: CART_STORAGE_VERSION,
       migrate: (persisted, version) =>
         migrateCartState(persisted, version) as CartStore,
+      // Zustand only calls migrate on a version change. Same-version
+      // corrupted/stale storage (deleted adult lines saved by an older
+      // build at this version) bypassed sanitize and crashed /cart,
+      // so sanitize on EVERY rehydrate merge too.
+      merge: (persisted, current) =>
+        ({
+          ...current,
+          ...migrateCartState(persisted, CART_STORAGE_VERSION),
+        }) as CartStore,
     }
   )
 );
