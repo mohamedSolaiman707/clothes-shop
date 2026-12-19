@@ -115,7 +115,7 @@ export function ZomaCategoryEntries() {
   return (
     <section
       aria-labelledby="zoma-categories-title"
-      className="mx-auto max-w-7xl px-4 pt-8 lg:pt-12"
+      className="mx-auto max-w-6xl px-4 pt-8 lg:pt-12"
     >
       <div className="flex items-end justify-between gap-4">
         <h2
@@ -133,7 +133,7 @@ export function ZomaCategoryEntries() {
         </Link>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {entries.map((entry, i) => {
           const photo = CATEGORY_PHOTOS[i % CATEGORY_PHOTOS.length];
           return (
@@ -141,9 +141,9 @@ export function ZomaCategoryEntries() {
               key={entry.label}
               href={entry.href}
               aria-label={`${entry.label} — ${entry.hint}`}
-              className="group overflow-hidden rounded-[18px] bg-white shadow-hard transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
+              className="zoma-category-card group block overflow-hidden rounded-[18px] bg-white shadow-hard transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
             >
-              <span className="relative block aspect-[4/3] overflow-hidden bg-[#F7EFE6]">
+              <span className="relative block h-28 overflow-hidden bg-[#F7EFE6] sm:h-36 lg:h-40">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
@@ -153,18 +153,18 @@ export function ZomaCategoryEntries() {
                   className="object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                 />
               </span>
-              <span className="flex items-start justify-between gap-2 p-3 sm:p-4">
-                <span>
-                  <span className="block text-base font-extrabold leading-snug text-[#23404D] sm:text-lg">
+              <span className="flex items-start justify-between gap-2 p-3">
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold leading-snug text-[#23404D] sm:text-base">
                     {entry.label}
                   </span>
-                  <span className="mt-0.5 block text-xs font-semibold leading-relaxed text-[#526B76] sm:text-sm">
+                  <span className="mt-0.5 block text-xs font-semibold leading-relaxed text-[#526B76]">
                     {entry.hint}
                   </span>
                 </span>
                 <span
                   aria-hidden
-                  className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F2E9] text-lg font-extrabold text-brand-dark transition duration-300 group-hover:-translate-x-1 motion-reduce:transform-none"
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E3F2E9] text-base font-extrabold text-brand-dark transition duration-300 group-hover:-translate-x-1 motion-reduce:transform-none"
                 >
                   ←
                 </span>

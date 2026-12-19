@@ -124,11 +124,20 @@
 }
 /* Rounded, friendly surfaces: cards/buttons/inputs that the street
    theme keeps square get the kids radius without touching markup. */
-:is([data-theme="kids"], [data-theme="zoma"]) :where(button, a, input, select, textarea) {
+:is([data-theme="kids"], [data-theme="zoma"]) :where(button, a:not(.zoma-category-card), input, select, textarea) {
   border-radius: 999px;
 }
 :is([data-theme="kids"], [data-theme="zoma"]) :where(img) {
   border-radius: 1rem;
+}
+/* Category photo cards are rectangular cards, not pills: the global
+   999px link radius turned them into huge ellipses that clipped the
+   title/hint text. Force the card radius and square image corners. */
+[data-theme="zoma"] a.zoma-category-card {
+  border-radius: 18px;
+}
+[data-theme="zoma"] a.zoma-category-card img {
+  border-radius: 0;
 }
 /* Lighter Cairo weights: street black-weight display type reads
    shouty for mothers; kids caps at extrabold. */
