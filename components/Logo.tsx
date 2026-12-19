@@ -5,7 +5,7 @@ import { ZomaWordmark } from "@/components/zoma-brand";
 const Logo = () => {
   return (
     <span className="flex items-center rounded-md bg-white px-2 py-1">
-      <ZomaWordmark mascotClassName="h-8 w-8" lettersClassName="text-xl" />
+      <ZomaWordmark logoClassName="h-10 w-auto" />
     </span>
   );
 };

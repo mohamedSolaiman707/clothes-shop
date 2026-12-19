@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: true,
       googleBot: { index: true, follow: true },
     },
-      icons: [{ url: "/logo.png", href: "/logo.png" }],
+      icons: [{ url: "/icon.svg", href: "/icon.svg" }],
     };
   }
   if (theme === "kids") {
@@ -119,7 +119,7 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: true,
       googleBot: { index: true, follow: true },
     },
-    icons: [{ url: "/logo.png", href: "/logo.png" }],
+    icons: [{ url: "/icon.svg", href: "/icon.svg" }],
   };
 }
 

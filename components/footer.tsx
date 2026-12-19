@@ -17,7 +17,6 @@ import {
   ZOMA_ADDRESS,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
-  ZOMA_SLOGAN,
   ZOMA_WHATSAPP_NUMBER,
 } from "@/lib/zoma-preset";
 import { useStoreTheme } from "@/components/store-theme-context";
@@ -76,7 +75,9 @@ const Footer = () => {
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:gap-8 lg:grid-cols-4">
           <div className="col-span-2 flex flex-col items-start gap-2 md:col-span-1 md:gap-3">
             <Wordmark light theme={theme} className="text-2xl md:text-4xl" />
-            <p className="text-sm font-semibold text-paper/70">{isZoma ? ZOMA_SLOGAN : isKids ? themeCopy(theme).tagline : STORE_TAGLINE}</p>
+            {!isZoma && (
+              <p className="text-sm font-semibold text-paper/70">{isKids ? themeCopy(theme).tagline : STORE_TAGLINE}</p>
+            )}
             <div className="mt-0.5 flex flex-row flex-wrap gap-x-4 gap-y-1.5 md:mt-1 md:flex-col md:gap-2">
               {(isZoma
                 ? [

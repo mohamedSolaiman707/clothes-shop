@@ -21,8 +21,9 @@ const Wordmark = ({
     return (
       <ZomaWordmark
         className={className}
-        lettersClassName={light ? "text-3xl md:text-4xl" : undefined}
-        mascotClassName={light ? "h-11 w-11 md:h-14 md:w-14" : undefined}
+        variant={light ? "full" : "compact"}
+        dark={light}
+        logoClassName={light ? "h-24 w-auto md:h-28" : "h-12 w-auto md:h-14"}
       />
     );
   }

@@ -108,7 +108,7 @@ const MobileDrawerInner = () => {
       <div className="flex items-center justify-between border-b border-paper/15 px-4 py-2">
         {storeTheme === "zoma" ? (
           <span onClick={onClose}>
-            <ZomaWordmark mascotClassName="h-9 w-9" lettersClassName="text-2xl" />
+            <ZomaWordmark variant="full" logoClassName="h-24 w-auto" />
           </span>
         ) : (
         <Link href="/" onClick={onClose} className="flex items-center gap-2.5">

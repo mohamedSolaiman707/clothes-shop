@@ -12,7 +12,7 @@ import {
 
 import KidsHeroAgeForm from "./kids-hero-age-form";
 import ZomaMobileHero from "./zoma-mobile-hero";
-import { ZomaLetters, ZomaMascot } from "@/components/zoma-brand";
+import { ZomaLogo, ZomaMascot } from "@/components/zoma-brand";
 import {
   ZOMA_ADDRESS,
   ZOMA_AGE_CHIPS,
@@ -21,7 +21,6 @@ import {
   ZOMA_HERO_SUB,
   ZOMA_HOURS,
   ZOMA_PHONE_DISPLAY,
-  ZOMA_SLOGAN,
   ZOMA_WHATSAPP_NUMBER,
 } from "@/lib/zoma-preset";
 
@@ -56,17 +55,8 @@ export function ZomaHero() {
       <ZomaMobileHero />
       <section className="mx-auto hidden max-w-7xl px-4 pt-6 md:block lg:pt-10">
       <div className="rounded-[2rem] bg-[#E3F2E9] px-5 py-7 text-center shadow-hard sm:px-8 lg:py-10">
-        <div className="flex items-center justify-center gap-3">
-          <ZomaMascot className="h-14 w-14 sm:h-16 sm:w-16" />
-          <span className="flex flex-col items-start leading-none">
-            <ZomaLetters className="text-4xl sm:text-5xl" />
-            <span
-              dir="ltr"
-              className="mt-1 text-xs font-extrabold tracking-wide text-brand-dark sm:text-sm"
-            >
-              {ZOMA_SLOGAN}
-            </span>
-          </span>
+        <div className="flex items-center justify-center">
+          <ZomaLogo variant="full" className="h-32 w-auto sm:h-36" />
         </div>
         <h1 className="mx-auto mt-5 max-w-2xl text-2xl font-extrabold leading-snug lg:text-4xl">
           {ZOMA_HERO_HEADLINE}

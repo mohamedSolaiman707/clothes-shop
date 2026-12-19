@@ -32,7 +32,7 @@ const NavBar = async () => {
   return (
     <div className="border-b-2 border-ink bg-paper sticky top-0 z-40">
       <Container>
-        <div className="px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between">
+        <div className="px-4 sm:px-6 lg:px-8 flex h-[76px] items-center justify-between">
           <MobileSidebar contentClassName="bg-ink text-paper p-0 pt-0 [&>button]:hidden">
             <MobileDrawer />
           </MobileSidebar>
@@ -40,10 +40,7 @@ const NavBar = async () => {
               Wordmark + nav block below, unchanged). */}
           {storeTheme === "zoma" ? (
             <span className="shrink-0 md:hidden">
-              <ZomaWordmark
-                mascotClassName="h-8 w-8"
-                lettersClassName="text-xl"
-              />
+<ZomaWordmark logoClassName="h-11 w-auto" />
             </span>
           ) : (
           <Link

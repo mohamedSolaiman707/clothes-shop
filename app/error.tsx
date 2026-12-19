@@ -27,7 +27,7 @@ export default function ErrorPage({
     <main className="mx-auto flex min-h-[60vh] w-full max-w-3xl flex-col items-center justify-center px-4 py-16 text-center">
       <div className="w-full rounded-[2rem] border border-[#BFE3D2] bg-[#FFF8EE] px-6 py-12 shadow-[0_18px_45px_rgba(39,65,86,0.08)]">
         <div className="flex justify-center">
-          <ZomaWordmark mascotClassName="h-14 w-14" lettersClassName="text-4xl" />
+          <ZomaWordmark variant="full" logoClassName="h-32 w-auto" />
         </div>
         <p className="mt-6 text-4xl font-extrabold text-[#274156] lg:text-5xl">
           حصلت مشكلة<span className="text-[#2FA37C]">.</span>
