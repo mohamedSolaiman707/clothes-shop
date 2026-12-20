@@ -24,17 +24,46 @@ import type { Product } from "@/types";
 export const OG_IMAGE_PATH = "/og-zoma-v2.png?v=2";
 export const BRAND_LOGO_PATH = "/logo.png?v=2";
 
+export const PRODUCTION_SITE_URL = "https://zoma-eg.vercel.app";
+const LEGACY_SITE_HOSTS = new Set([
+  "zayy-eg.vercel.app",
+  "clothes-shop-eg.vercel.app",
+]);
+
 export function getSiteUrl(): string {
   const raw =
     process.env.FRONTEND_STORE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:3000";
+    (process.env.NODE_ENV === "production"
+      ? PRODUCTION_SITE_URL
+      : "http://localhost:3000");
   const trimmed = raw.trim().replace(/\/+$/, "");
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  // Bare host in env (e.g. "zayy.com") — assume https in production.
-  return trimmed.startsWith("localhost")
-    ? `http://${trimmed}`
-    : `https://${trimmed}`;
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : trimmed.startsWith("localhost")
+      ? `http://${trimmed}`
+      : `https://${trimmed}`;
+  try {
+    const url = new URL(withProtocol);
+    // Domain migration guard: a stale Vercel env value must never
+    // leak the old origin into canonical/OG/sitemap/robots or
+    // recovery/tracking links after the move to zoma-eg.
+    if (LEGACY_SITE_HOSTS.has(url.hostname.toLowerCase())) {
+      return PRODUCTION_SITE_URL;
+    }
+    return url.origin;
+  } catch {
+    return process.env.NODE_ENV === "production"
+      ? PRODUCTION_SITE_URL
+      : "http://localhost:3000";
+  }
+}
+
+/** Append the brand once — homepage title already carries ZOMA. */
+export function brandedTitle(title: string): string {
+  const clean = title.trim();
+  if (/^ZOMA\b/i.test(clean) || /\|\s*ZOMA\s*$/i.test(clean)) return clean;
+  return `${clean} | ZOMA`;
 }
 
 /** Absolute URL for a storefront path ("/shop", "/product/<id>"). */
@@ -86,7 +115,7 @@ export function buildMetadata({
     description: cleanDescription,
     alternates: { canonical: url },
     openGraph: {
-      title: `${title} | ZOMA`,
+      title: brandedTitle(title),
       description: cleanDescription,
       url,
       siteName: "ZOMA",
@@ -96,7 +125,7 @@ export function buildMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ZOMA`,
+      title: brandedTitle(title),
       description: cleanDescription,
       images: [imageUrl],
     },

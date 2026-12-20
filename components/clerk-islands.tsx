@@ -28,6 +28,16 @@ export function ClerkUserButton({ avatarSize = 35 }: { avatarSize?: number }) {
 // ZOMA pastel appearance (was the old dark street card): cream/white
 // surfaces, deep-teal ink, green primary, 44px button / 48px input.
 const AUTH_APPEARANCE = {
+  layout: {
+    // In-code identity override: even before the Clerk Dashboard
+    // application is renamed/re-logoed, auth cards show the ZOMA
+    // brand mark instead of the old orange Z. Dashboard name/logo
+    // still control hosted pages and emails — see report steps.
+    logoImageUrl: "https://zoma-eg.vercel.app/logo.png?v=2",
+    logoPlacement: "inside",
+    socialButtonsPlacement: "top",
+    socialButtonsVariant: "blockButton",
+  },
   variables: {
     colorPrimary: "#35B26F",
     colorBackground: "#FFFFFF",
@@ -38,7 +48,7 @@ const AUTH_APPEARANCE = {
     borderRadius: "1rem",
   },
   elements: {
-    logoImage: {},
+    logoImage: { width: "72px", height: "72px", borderRadius: "18px" },
     card: {
       border: "1px solid #DDEEE5",
       boxShadow: "0 12px 28px rgba(35, 64, 77, 0.12)",

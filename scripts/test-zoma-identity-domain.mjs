@@ -1,0 +1,14 @@
+import fs from "fs";
+const read=p=>fs.readFileSync(p,"utf8");
+const seo=read("lib/seo.ts"),clerk=read("components/clerk-islands.tsx"),provider=read("providers/clerk-provider.tsx"),env=read(".env.example"),readme=read("README.md"),pkg=read("package.json"),perf=read("scripts/perf-audit.mjs");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("production zoma-eg",seo.includes('PRODUCTION_SITE_URL = "https://zoma-eg.vercel.app"'));
+t("legacy env guard",seo.includes("LEGACY_SITE_HOSTS")&&seo.includes("zayy-eg.vercel.app")&&seo.includes("return PRODUCTION_SITE_URL"));
+t("canonical og sitemap robots single origin",seo.includes("absoluteUrl(path)")&&read("app/sitemap.ts").includes("absoluteUrl")&&read("app/robots.ts").includes('absoluteUrl("/sitemap.xml")'));
+t("title dedupe",seo.includes("export function brandedTitle")&&seo.includes("brandedTitle(title)")&&!seo.includes("`${title} | ZOMA`"));
+t("clerk logo in code",clerk.includes('logoImageUrl: "https://zoma-eg.vercel.app/logo.png?v=2"')&&provider.includes("colorPrimary"));
+t("env exact",env.includes("FRONTEND_STORE_URL=https://zoma-eg.vercel.app"));
+t("readme vercel clerk steps",readme.includes("Environment Variables")&&readme.includes("Application name")&&readme.includes("ZOMA"));
+t("perf default zoma",perf.includes("https://zoma-eg.vercel.app")&&!perf.includes("zayy-eg"));
+t("test wired",pkg.includes("test-zoma-identity-domain.mjs"));
+console.log(`zoma-identity-domain: ${pass}/${pass+fail}`);process.exit(fail?1:0);

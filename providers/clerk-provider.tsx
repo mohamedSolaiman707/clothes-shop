@@ -33,7 +33,13 @@ export function DeferredClerkProvider({ children }: { children: ReactNode }) {
   }, [localization]);
 
   return (
-    <ClerkProvider localization={localization} afterSignOutUrl="/">
+    <ClerkProvider
+      localization={localization}
+      afterSignOutUrl="/"
+      appearance={{
+        variables: { colorPrimary: "#35B26F" },
+      }}
+    >
       {children}
     </ClerkProvider>
   );

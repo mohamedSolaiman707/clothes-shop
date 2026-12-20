@@ -1,5 +1,5 @@
 // Lighthouse-style budget audit (no deps): node scripts/perf-audit.mjs [baseUrl]
-const base=(process.argv[2]||"https://zayy-eg.vercel.app").replace(/\/$/,"");
+const base=(process.argv[2]||"https://zoma-eg.vercel.app").replace(/\/$/,"");
 const budgets={"/":{ttfb:800,html:320000},"/shop":{ttfb:1000,html:260000},"/cart":{ttfb:800,html:120000}};
 let fail=0;
 for(const[path,b]of Object.entries(budgets)){const times=[];let size=0,cache="";
