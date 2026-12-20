@@ -1,0 +1,15 @@
+import fs from "fs";
+const read=p=>fs.readFileSync(p,"utf8");
+const layout=read("app/layout.tsx"),seo=read("lib/seo.ts"),pkg=read("package.json"),icon=read("app/icon.svg");
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n)};
+t("og asset exists",fs.existsSync("public/og-zoma-v2.png")&&fs.statSync("public/og-zoma-v2.png").size>50000);
+t("logo replaced brand mark",fs.existsSync("public/logo.png")&&fs.statSync("public/logo.png").size>50000);
+t("apple icon exists",fs.existsSync("public/apple-touch-icon.png"));
+t("versioned og path",seo.includes('OG_IMAGE_PATH = "/og-zoma-v2.png?v=2"'));
+t("layout og+twitter use new",layout.split("OG_IMAGE_PATH").length>=7&&!layout.includes('"/logo.png"'));
+t("seo default og new",seo.includes("absoluteUrl(OG_IMAGE_PATH)"));
+t("org logo versioned",seo.includes("absoluteUrl(BRAND_LOGO_PATH)"));
+t("og dimensions",layout.includes("width: 1200, height: 630"));
+t("favicon monster versioned",layout.includes("/icon.svg?v=2")&&icon.includes("#35B26F")&&!icon.includes("#FF4D00"));
+t("test wired",pkg.includes("test-zoma-og-image.mjs"));
+console.log(`zoma-og-image: ${pass}/${pass+fail}`);process.exit(fail?1:0);

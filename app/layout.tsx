@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
 import { STORE_DESCRIPTION } from "@/lib/brand";
-import { getSiteUrl } from "@/lib/seo";
+import { getSiteUrl, OG_IMAGE_PATH } from "@/lib/seo";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
 import { ToastProvider } from "@/providers/toast-provider";
 import { ClerkGate } from "@/providers/clerk-gate";
@@ -43,20 +43,20 @@ export async function generateMetadata(): Promise<Metadata> {
         siteName: "ZOMA",
         locale: "ar_EG",
         type: "website",
-        images: [{ url: "/logo.png", alt: "ZOMA" }],
+        images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: "ZOMA — New Baby..New Life" }],
       },
       twitter: {
         card: "summary_large_image",
         title: "ZOMA | New Baby..New Life",
         description: "ZOMA — كل احتياجاتك انتي والبيبي في مكان واحد.",
-        images: ["/logo.png"],
+        images: [OG_IMAGE_PATH],
       },
       robots: {
       index: true,
       follow: true,
       googleBot: { index: true, follow: true },
     },
-      icons: [{ url: "/icon.svg", href: "/icon.svg" }],
+      icons: [{ url: "/icon.svg?v=2", href: "/icon.svg?v=2" }, { url: "/apple-touch-icon.png?v=2", href: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
     };
   }
   if (theme === "kids") {
@@ -77,21 +77,21 @@ export async function generateMetadata(): Promise<Metadata> {
         siteName: "حضن الأم",
         locale: "ar_EG",
         type: "website",
-        images: [{ url: "/logo.png", alt: "حضن الأم" }],
+        images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: "ZOMA — New Baby..New Life" }],
       },
       twitter: {
         card: "summary_large_image",
         title: "حضن الأم | ملابس أطفال وبيبي",
         description:
           "ملابس أطفال وبيبي بحب — اختاري بالعمر، شحن لكل المحافظات ودفع عند الاستلام.",
-        images: ["/logo.png"],
+        images: [OG_IMAGE_PATH],
       },
       robots: {
       index: true,
       follow: true,
       googleBot: { index: true, follow: true },
     },
-      icons: [{ url: "/logo.png", href: "/logo.png" }],
+      icons: [{ url: "/icon.svg?v=2", href: "/icon.svg?v=2" }, { url: "/apple-touch-icon.png?v=2", href: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
     };
   }
   // ZOMA-only: any non-kids value (absent/legacy street) is ZOMA.
@@ -110,20 +110,20 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: "ZOMA",
       locale: "ar_EG",
       type: "website",
-      images: [{ url: "/logo.png", alt: "ZOMA" }],
+      images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: "ZOMA — New Baby..New Life" }],
     },
     twitter: {
       card: "summary_large_image",
       title: "ZOMA | New Baby..New Life",
       description: STORE_DESCRIPTION,
-      images: ["/logo.png"],
+      images: [OG_IMAGE_PATH],
     },
     robots: {
       index: true,
       follow: true,
       googleBot: { index: true, follow: true },
     },
-    icons: [{ url: "/icon.svg", href: "/icon.svg" }],
+    icons: [{ url: "/icon.svg?v=2", href: "/icon.svg?v=2" }, { url: "/apple-touch-icon.png?v=2", href: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
   };
 }
 

@@ -20,6 +20,10 @@ import type { Product } from "@/types";
 // canonical URL, OpenGraph URL, sitemap entry, robots sitemap line
 // and JSON-LD url follows automatically. Nothing else in the code
 // hardcodes the store origin.
+/** Versioned social preview: new filename busts WhatsApp/Facebook caches of the old orange Z. */
+export const OG_IMAGE_PATH = "/og-zoma-v2.png?v=2";
+export const BRAND_LOGO_PATH = "/logo.png?v=2";
+
 export function getSiteUrl(): string {
   const raw =
     process.env.FRONTEND_STORE_URL ||
@@ -75,7 +79,7 @@ export function buildMetadata({
   type = "website",
 }: BuildMetadataInput): Metadata {
   const url = absoluteUrl(path);
-  const imageUrl = resolveImageUrl(image) ?? absoluteUrl("/logo.png");
+  const imageUrl = resolveImageUrl(image) ?? absoluteUrl(OG_IMAGE_PATH);
   const cleanDescription = truncateText(description);
   return {
     title,
@@ -88,7 +92,7 @@ export function buildMetadata({
       siteName: "ZOMA",
       locale: "ar_EG",
       type,
-      images: [{ url: imageUrl, alt: title }],
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
@@ -306,7 +310,7 @@ export function organizationJsonLd(): Record<string, unknown> {
     name: "ZOMA",
     alternateName: "ZOMA — New Baby..New Life",
     url: getSiteUrl(),
-    logo: absoluteUrl("/logo.png"),
+    logo: absoluteUrl(BRAND_LOGO_PATH),
     description: STORE_DESCRIPTION,
     // No confirmed ZOMA email: omit instead of publishing a wrong one.
     ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),

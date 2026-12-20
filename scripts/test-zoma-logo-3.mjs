@@ -21,7 +21,7 @@ check("mobile compact logo", navbar.includes('h-9 w-auto max-w-[40vw]'));
 check("footer full dark logo", wordmark.includes("dark={light}") && footer.includes("<Wordmark light"));
 check("hero full logo", hero.includes('<ZomaLogo variant="full"'));
 check("favicon monster exists", existsSync(new URL("../app/icon.svg", import.meta.url)));
-check("favicon wired", layout.includes('url: "/icon.svg"'));
+check("favicon wired", layout.includes('url: "/icon.svg?v=2"'));
 check("svg overflow visible", brand.includes("overflow-visible"));
 check("logo link not pill", brand.includes("zoma-logo-link"));
 const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
