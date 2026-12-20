@@ -4,8 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ClerkUserButton } from "./clerk-islands";
-import { useAuthState } from "@/providers/clerk-gate";
 import { ChevronLeft, Flame, Heart, Home, PackageSearch, Sparkles, Star, Store, X } from "lucide-react";
 
 import { STORE_NAME } from "@/lib/brand";
@@ -83,7 +81,6 @@ const MobileDrawerInner = () => {
   const pathname = usePathname();
   const sortParam = useSearchParams().get("sort");
   const onClose = useMobileSidebar((state) => state.onClose);
-  const { isLoaded, isSignedIn, isAdmin } = useAuthState();
   const favoritesCount = useFavorites((state) => state.ids.length);
   const storeTheme = useStoreTheme();
 
@@ -148,8 +145,8 @@ const MobileDrawerInner = () => {
 
       {/* Scrollable middle */}
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-2.5">
-        {/* Drawer-no-search (Mo 2026-12-19): search lives on home/shop,
-            the drawer is navigation + account only. */}
+        {/* Drawer-no-search (Mo 2026-12-19): search lives on home/shop;
+            account-tab phase: the drawer is shopping navigation only. */}
         <nav className="flex flex-col">
           {mainRoutes.map((route) => {
             const active = route.sort
@@ -244,64 +241,6 @@ const MobileDrawerInner = () => {
           </section>
         ) : null}
 
-        <section className="flex flex-col gap-1.5">
-          {sectionTitle("الحساب")}
-          {!isLoaded ? null : isSignedIn ? (
-            // Checkout COD phase: «طلباتي» now exists, so the signed-in
-            // state links to it next to the Clerk UserButton (account
-            // management + sign-out live in its menu).
-            <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-[#BFE3D2] bg-white/85 p-3 shadow-[0_6px_18px_rgba(35,64,77,0.06)]">
-              <div className="flex min-h-11 items-center gap-2">
-                <ClerkUserButton avatarSize={30} />
-                <span className="text-[15px] font-bold">حسابي</span>
-              </div>
-              <Link
-                href="/my-orders"
-                onClick={onClose}
-                className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
-              >
-                <span>طلباتي</span>
-                <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
-              </Link>
-              {/* Saved-address phase: saved delivery details. */}
-              <Link
-                href="/profile"
-                onClick={onClose}
-                className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
-              >
-                <span>بياناتي</span>
-                <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
-              </Link>
-              {isAdmin ? (
-                <Link
-                  href="/admin"
-                  onClick={onClose}
-                  className="flex min-h-11 items-center gap-0.5 rounded-full bg-[#E7F6EE] px-3 text-[15px] font-bold leading-none text-[#178A50] transition hover:bg-[#D9F2E3]"
-                >
-                  <span>لوحة التحكم</span>
-                  <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
-                </Link>
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
-              <Link
-                href="/sign-up"
-                onClick={onClose}
-                className="flex min-h-11 items-center justify-center rounded-full bg-[#35B26F] text-center text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(53,178,111,0.30)] transition hover:bg-[#178A50]"
-              >
-                إنشاء حساب
-              </Link>
-              <Link
-                href="/sign-in"
-                onClick={onClose}
-                className="flex min-h-11 items-center justify-center rounded-full border-2 border-[#BFE3D2] bg-white text-center text-sm font-extrabold text-[#178A50] transition hover:bg-[#E7F6EE]"
-              >
-                تسجيل الدخول
-              </Link>
-            </div>
-          )}
-        </section>
       </div>
 
       {/* Bottom block, pinned to the bottom of the panel */}

@@ -18,7 +18,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuthState } from "@/providers/clerk-gate";
 import { Heart, Home, Search, Shirt, ShoppingCart, User } from "lucide-react";
 import useCart from "@/hooks/use-cart";
 import useFavorites from "@/hooks/use-favorites";
@@ -42,7 +41,6 @@ type NavItem = {
 
 const BottomNav = () => {
   const pathname = usePathname() ?? "/";
-  const { isSignedIn } = useAuthState();
   const cart = useCart();
   const favoritesCount = useFavorites((state) => state.ids.length);
   const [isMounted, setIsMounted] = useState(false);
@@ -85,7 +83,9 @@ const BottomNav = () => {
       active: pathname.startsWith("/cart"),
     },
     {
-      href: isSignedIn ? "/profile" : "/sign-in",
+      // Account-tab phase: «حسابي» always opens the account hub;
+      // guests get sign-in/up inside it plus device orders/favorites.
+      href: "/profile",
       label: "حسابي",
       icon: User,
       active:

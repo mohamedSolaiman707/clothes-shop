@@ -88,3 +88,30 @@ const UserProfile = dynamic(
 export function ClerkUserProfile() {
   return <UserProfile appearance={AUTH_APPEARANCE} />;
 }
+
+// Account-tab phase: sign-out lives in «حسابي» (Mo does not want the
+// account section in the drawer). Dynamic island like the rest, so
+// guests never download Clerk for it.
+const SignOutButtonInner = dynamic(
+  () =>
+    import("@clerk/nextjs").then((mod) => {
+      const Inner = () => {
+        const { signOut } = mod.useClerk();
+        return (
+          <button
+            type="button"
+            onClick={() => signOut({ redirectUrl: "/" })}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-[#F3C2D3] bg-white px-6 text-sm font-extrabold text-[#D6336C] transition hover:bg-[#FFF1F5]"
+          >
+            تسجيل الخروج
+          </button>
+        );
+      };
+      return Inner;
+    }),
+  { ssr: false }
+);
+
+export function ClerkSignOutButton() {
+  return <SignOutButtonInner />;
+}

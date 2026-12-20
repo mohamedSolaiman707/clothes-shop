@@ -4,7 +4,7 @@ let pass=0,fail=0;const check=(n,c)=>{c?pass++:fail++;console.log(`${c?"✓":"�
 const drawer=read("components/mobile-drawer.tsx"),bottom=read("components/bottom-nav.tsx");
 check("drawer has no NavbarSearch",!drawer.includes("NavbarSearch"));
 check("drawer nav kept",drawer.includes("mainRoutes")&&drawer.includes("/favorites")&&drawer.includes("/track"));
-check("drawer account kept",drawer.includes("الحساب")&&drawer.includes("/my-orders"));
+check("drawer account removed (account tab)",!drawer.includes("الحساب")&&!drawer.includes("/my-orders")&&!drawer.includes("ClerkUserButton"));
 check("drawer footer kept",drawer.includes("policyLinks")&&drawer.includes("الدفع عند الاستلام"));
 check("header search goes to shop",bottom.includes('href="/shop"')&&bottom.includes("MobileSearchButton"));
 check("header search does not open drawer",!bottom.includes("useMobileSidebar"));

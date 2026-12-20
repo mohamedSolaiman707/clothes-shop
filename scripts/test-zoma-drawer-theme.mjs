@@ -17,9 +17,9 @@ check("pastel icon chips",["#D9F2E3","#FFE3EC","#FFF1D6","#DCEEFF"].every(x=>dra
 check("all routes icons",drawer.includes("Home")&&drawer.includes("Store")&&drawer.includes("Sparkles"));
 check("active green row",drawer.includes('border-[#35B26F] bg-[#35B26F] text-white'));
 check("nav rows cards",drawer.includes("rounded-2xl border")&&drawer.includes("bg-white/80"));
-check("account card",drawer.includes("rounded-3xl border border-[#BFE3D2] bg-white/85"));
-check("guest buttons green",drawer.includes("rounded-full bg-[#35B26F]")&&drawer.includes("تسجيل الدخول"));
+check("no account card (account tab)",!drawer.includes("ClerkUserButton")&&!drawer.includes("الحساب"));
+check("no guest auth buttons in drawer",!drawer.includes("تسجيل الدخول")&&!drawer.includes("/sign-in"));
 check("footer pastel pills",drawer.includes("bg-[#FFF1F5]")&&drawer.includes("الدفع عند الاستلام"));
 check("fallback cream",drawer.includes('bg-[#FFF8EE]'));
-check("routes preserved",drawer.includes("/favorites")&&drawer.includes("/track")&&drawer.includes("/my-orders")&&drawer.includes("/admin"));
+check("routes preserved",drawer.includes("/favorites")&&drawer.includes("/track")&&!drawer.includes("/my-orders"));
 console.log(`zoma-drawer-theme: ${passed}/${passed}`);

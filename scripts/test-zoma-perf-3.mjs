@@ -34,11 +34,16 @@ ok(read("providers/clerk-gate.tsx").includes('import("./clerk-provider")'),
    "Clerk provider dynamic-imported");
 ok(read("app/(admin)/admin/layout.tsx").includes("ReactQueryProvider"),
    "React Query lives in admin layout");
-for (const f of ["components/navbar-auth.tsx", "components/bottom-nav.tsx",
-  "components/mobile-drawer.tsx", "components/favorites-sync.tsx",
+for (const f of ["components/navbar-auth.tsx",
+  "components/favorites-sync.tsx",
   "components/profile-sync.tsx", "app/(routes)/checkout/page.tsx"])
   ok(read(f).includes("useAuthState") && !read(f).includes("@clerk/nextjs"),
      f + " uses auth state, not Clerk");
+// Account-tab phase: bottom-nav + drawer need no auth state at all
+// (حسابي always /profile; drawer has no account section).
+for (const f of ["components/bottom-nav.tsx", "components/mobile-drawer.tsx"])
+  ok(!read(f).includes("@clerk/nextjs") && !read(f).includes("useAuthState"),
+     f + " auth-free, no Clerk");
 
 // Clerk prebuilt UI is lazy islands only.
 const islands = read("components/clerk-islands.tsx");
