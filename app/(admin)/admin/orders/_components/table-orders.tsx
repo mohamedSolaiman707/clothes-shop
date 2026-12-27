@@ -42,6 +42,12 @@ import {
   isInvertedDateRange,
   isValidDateKey,
 } from "@/lib/orders-date-filter";
+import {
+  QUICK_ADVANCE_LABELS,
+  nextFulfillmentStatus,
+  whatsAppOrderHref,
+} from "@/lib/order-quick-actions";
+import { Loader2, MessageCircle, Search, X } from "lucide-react";
 
 // Phase 4: a real orders-management screen — status filter chips, an
 // expandable detail panel (customer, items, totals as stored), a status
@@ -125,11 +131,9 @@ const orderTotal = (order: Order) =>
 const customerPhoneOf = (order: Order) =>
   order.customerPhone || order.phone || "";
 
-const whatsAppHref = (phone: string) => {
-  const digits = phone.replace(/\D/g, "");
-  const international = digits.startsWith("0") ? `20${digits.slice(1)}` : digits;
-  return `https://wa.me/${international}`;
-};
+// WhatsApp links (row quick action + details) come from
+// lib/order-quick-actions: wa.me with a polite status-appropriate
+// Arabic message prefilled and editable — never auto-sent.
 
 // Payment is its own axis (isPaid + method), never a fulfillment
 // status. Legacy rows stored as status="paid" still read as paid.
@@ -150,6 +154,7 @@ const TableOrders = () => {
   const initialStatus = searchParams.get("status");
   const initialFrom = searchParams.get("from") ?? "";
   const initialTo = searchParams.get("to") ?? "";
+  const initialQuery = searchParams.get("q") ?? "";
 
   const [currentPage, setCurrentPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<
@@ -172,14 +177,31 @@ const TableOrders = () => {
   const [dateTo, setDateTo] = useState(
     isValidDateKey(initialTo) ? initialTo : ""
   );
+  // Orders quick-actions phase: instant search. The typed value is
+  // debounced (300ms) before it becomes the server query (?q= on
+  // GET /api/orders — order number / name / phone, filtered in
+  // MongoDB), so typing never fires a request per keystroke and
+  // never filters only the visible page.
+  const [searchInput, setSearchInput] = useState(initialQuery);
+  const [searchQuery, setSearchQuery] = useState(initialQuery.trim());
+  const [advancingId, setAdvancingId] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setSearchQuery(searchInput.trim()),
+      300
+    );
+    return () => clearTimeout(timer);
+  }, [searchInput]);
   const productsPerPage = 5;
   const queryClient = useQueryClient();
 
   const invertedRange = isInvertedDateRange(dateFrom, dateTo);
   const datesSet = Boolean(dateFrom || dateTo);
 
-  const { error, data, isLoading } = useQuery({
-    queryKey: ["orders", dateFrom, dateTo],
+  const { error, data, isLoading, isFetching } = useQuery({
+    queryKey: ["orders", dateFrom, dateTo, searchQuery],
     // Inverted range: keep showing the last valid list under the
     // warning instead of a confusing silent empty table.
     enabled: !invertedRange,
@@ -188,6 +210,7 @@ const TableOrders = () => {
       const params = new URLSearchParams();
       if (dateFrom) params.set("from", dateFrom);
       if (dateTo) params.set("to", dateTo);
+      if (searchQuery) params.set("q", searchQuery);
       const query = params.toString();
       const { data } = await axios.get(
         `/api/orders${query ? `?${query}` : ""}`
@@ -199,7 +222,7 @@ const TableOrders = () => {
 
   useEffect(() => {
     setCurrentPage(0);
-  }, [statusFilter, dateFrom, dateTo]);
+  }, [statusFilter, dateFrom, dateTo, searchQuery]);
 
   // Mirror filters into the URL (replace — no history spam).
   useEffect(() => {
@@ -207,11 +230,12 @@ const TableOrders = () => {
     if (statusFilter !== "all") params.set("status", statusFilter);
     if (dateFrom) params.set("from", dateFrom);
     if (dateTo) params.set("to", dateTo);
+    if (searchQuery) params.set("q", searchQuery);
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     });
-  }, [statusFilter, dateFrom, dateTo, pathname, router]);
+  }, [statusFilter, dateFrom, dateTo, searchQuery, pathname, router]);
 
   const pendingExchangeCount =
     data?.reduce(
@@ -260,6 +284,58 @@ const TableOrders = () => {
       );
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  // Orders quick-actions phase: one-tap advance to the logical next
+  // fulfillment step from the row, reusing the exact same
+  // PATCH /api/orders/[id] (server validation, stock/coupon rules,
+  // admin auth) as the details panel. Optimistic in place: the row
+  // and chip counts update immediately with a soft highlight, the
+  // server answer then refreshes in the background; on failure the
+  // snapshot is restored and the error is toasted. advancingId is
+  // the double-tap guard while the request is in flight.
+  const quickAdvance = async (order: Order) => {
+    const next = nextFulfillmentStatus(order.status);
+    if (!next || advancingId) return;
+    setAdvancingId(order.id);
+    const snapshot = queryClient.getQueriesData<Order[]>({
+      queryKey: ["orders"],
+    });
+    queryClient.setQueriesData<Order[]>({ queryKey: ["orders"] }, (old) =>
+      old?.map((o) =>
+        o.id === order.id
+          ? { ...o, status: next, statusChangedAt: new Date().toISOString() }
+          : o
+      )
+    );
+    if (expandedId === order.id) setStatusDraft(next);
+    try {
+      await axios.patch(`/api/orders/${order.id}`, { status: next });
+      setHighlightedId(order.id);
+      setTimeout(
+        () =>
+          setHighlightedId((current) =>
+            current === order.id ? null : current
+          ),
+        2500
+      );
+      toast.success(
+        `طلب ${order.orderNumber || order.id} بقى «${FULFILLMENT_STATUS_LABELS[next]}»`
+      );
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (err) {
+      for (const [key, value] of snapshot) {
+        queryClient.setQueryData(key, value);
+      }
+      if (expandedId === order.id)
+        setStatusDraft(fulfillmentStatus(order.status));
+      toast.error(
+        (err as any)?.response?.data?.error ??
+          "حدث خطأ أثناء تحديث الحالة — الطلب فضل زي ما هو"
+      );
+    } finally {
+      setAdvancingId(null);
     }
   };
 
@@ -345,8 +421,43 @@ const TableOrders = () => {
       <TitleHeader
         title="الطلبات"
         count={filtered.length}
-        description="إدارة طلبات متجرك: فلترة بالحالة والتاريخ، تغيير الحالة، وطباعة بوليصة الشحن"
+        description="إدارة طلبات متجرك: بحث فوري، فلترة بالحالة والتاريخ، تقدم سريع للحالة وواتساب من نفس الصف، وطباعة بوليصة الشحن"
       />
+
+      {/* Instant search (server-side): order number, customer name
+          or phone — partial matches, Egyptian phone formats. Full
+          width on mobile, capped on desktop. */}
+      <div className="relative mb-4 w-full max-w-xl">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 start-3 my-auto h-5 w-5 text-gray-400"
+        />
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="ابحث برقم الطلب أو اسم العميل أو رقم الموبايل…"
+          aria-label="بحث في الطلبات برقم الطلب أو اسم العميل أو رقم الموبايل"
+          className="h-11 w-full rounded-full border border-gray-300 bg-white ps-10 pe-10 text-sm shadow-sm outline-none transition focus:border-[#23404D] focus:ring-2 focus:ring-[#23404D]/15"
+        />
+        {searchInput ? (
+          <button
+            type="button"
+            onClick={() => setSearchInput("")}
+            aria-label="مسح البحث"
+            className="absolute inset-y-0 end-2 my-auto flex h-8 w-8 items-center justify-center rounded-full text-gray-500 transition hover:bg-neutral-100 hover:text-gray-800"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+      {searchQuery ? (
+        <p className="mb-4 text-sm text-gray-600" role="status">
+          {isFetching
+            ? "جاري البحث…"
+            : `نتائج البحث عن «${searchQuery}»: ${data?.length ?? 0} طلب`}
+        </p>
+      ) : null}
 
       {/* Status filter chips */}
       <div className="flex flex-wrap gap-2 mb-4">
@@ -435,7 +546,7 @@ const TableOrders = () => {
           </span>
         ) : (
           <a
-            href={`/api/admin/orders/export?status=${statusFilter}${dateFrom ? `&from=${dateFrom}` : ""}${dateTo ? `&to=${dateTo}` : ""}`}
+            href={`/api/admin/orders/export?status=${statusFilter}${dateFrom ? `&from=${dateFrom}` : ""}${dateTo ? `&to=${dateTo}` : ""}${searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ""}`}
             className="px-4 py-2 rounded bg-[#23404D] text-white font-medium hover:bg-neutral-700"
           >
             تصدير CSV لشركة الشحن
@@ -483,10 +594,23 @@ const TableOrders = () => {
             {currentOrders.map((order) => {
               const status = fulfillmentStatus(order.status);
               const expanded = expandedId === order.id;
+              const nextStatus = nextFulfillmentStatus(order.status);
+              const whatsAppHref = whatsAppOrderHref({
+                ...order,
+                total: orderTotal(order),
+              });
               return [
                 <TableRow
                   key={order.id}
-                  sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
+                  sx={{
+                    "&:last-child td, &:last-child th": { border: 0 },
+                    // Quick-advance success: soft green wash that
+                    // fades out — the row updates in place, no
+                    // reload jank.
+                    backgroundColor:
+                      highlightedId === order.id ? "#ecfdf5" : "transparent",
+                    transition: "background-color 0.6s ease",
+                  }}
                 >
                   <TableCell>{formatDate(order.createdAt)}</TableCell>
                   <TableCell>
@@ -546,12 +670,46 @@ const TableOrders = () => {
                     </span>
                   </TableCell>
                   <TableCell align="center">
-                    <button
-                      onClick={() => toggleDetails(order)}
-                      className="px-3 py-1.5 rounded bg-[#23404D] text-white text-sm hover:bg-neutral-700"
-                    >
-                      {expanded ? "إخفاء" : "التفاصيل"}
-                    </button>
+                    {/* Quick actions: advance + WhatsApp + details,
+                        stacked full-width so every tap target stays
+                        comfortable on mobile. Terminal states get
+                        no advance button; cancel/return stay in
+                        details, never one-tap in the row. */}
+                    <div className="mx-auto flex min-w-[132px] max-w-[160px] flex-col gap-1.5">
+                      {nextStatus ? (
+                        <button
+                          onClick={() => quickAdvance(order)}
+                          disabled={advancingId === order.id}
+                          className="flex min-h-10 items-center justify-center gap-1.5 rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60"
+                        >
+                          {advancingId === order.id ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              جاري الحفظ…
+                            </>
+                          ) : (
+                            QUICK_ADVANCE_LABELS[status]
+                          )}
+                        </button>
+                      ) : null}
+                      {whatsAppHref ? (
+                        <a
+                          href={whatsAppHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-green-600 bg-white px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          واتساب
+                        </a>
+                      ) : null}
+                      <button
+                        onClick={() => toggleDetails(order)}
+                        className="min-h-10 rounded bg-[#23404D] px-3 py-2 text-sm text-white transition hover:bg-neutral-700"
+                      >
+                        {expanded ? "إخفاء" : "التفاصيل"}
+                      </button>
+                    </div>
                   </TableCell>
                 </TableRow>,
                 expanded ? (
@@ -582,7 +740,7 @@ const TableOrders = () => {
                                     {customerPhoneOf(order)}
                                   </a>{" "}
                                   <a
-                                    href={whatsAppHref(customerPhoneOf(order))}
+                                    href={whatsAppHref ?? "#"}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="font-semibold text-green-700 hover:underline"
@@ -955,11 +1113,23 @@ const TableOrders = () => {
             {currentOrders.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} align="center">
-                  <p className="py-6 text-gray-500">
-                    {datesSet
-                      ? "لا توجد طلبات في الفترة دي — جرّب توسّع التواريخ أو امسحها"
-                      : "لا توجد طلبات بهذه الحالة"}
-                  </p>
+                  <div className="py-6 text-gray-500">
+                    <p>
+                      {searchQuery
+                        ? `لا توجد طلبات مطابقة لبحثك «${searchQuery}» — جرّب رقم الطلب أو جزء من رقم الموبايل أو اسم العميل`
+                        : datesSet
+                          ? "لا توجد طلبات في الفترة دي — جرّب توسّع التواريخ أو امسحها"
+                          : "لا توجد طلبات بهذه الحالة"}
+                    </p>
+                    {searchQuery ? (
+                      <button
+                        onClick={() => setSearchInput("")}
+                        className="mt-3 rounded border border-[#23404D] px-4 py-2 text-sm font-medium text-[#23404D] transition hover:bg-neutral-100"
+                      >
+                        مسح البحث وعرض كل الطلبات
+                      </button>
+                    ) : null}
+                  </div>
                 </TableCell>
               </TableRow>
             )}

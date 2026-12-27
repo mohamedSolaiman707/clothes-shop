@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { toCsv } from "@/lib/analytics";
 import { parseOrdersDateRange } from "@/lib/orders-date-filter";
+import { buildOrdersSearchWhere } from "@/lib/orders-search";
 import {
   FULFILLMENT_STATUS_LABELS,
   fulfillmentStatus,
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
   const where: {
     status?: OrderStatus | { in: OrderStatus[] };
     createdAt?: { gte?: Date; lt?: Date };
+    AND?: Array<ReturnType<typeof buildOrdersSearchWhere>>;
   } = {};
   if (statusParam && statusParam !== "all" && isFulfillmentStatus(statusParam)) {
     // Display-status filter: pending_confirmation also matches legacy
@@ -50,6 +52,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: range.error }, { status: 400 });
   }
   if (range.createdAt) where.createdAt = range.createdAt;
+  // Orders quick-actions phase: the export respects the same ?q=
+  // instant search as the on-screen list (one shared definition in
+  // lib/orders-search), so what the admin sees is what ships.
+  const searchWhere = buildOrdersSearchWhere(searchParams.get("q"));
+  if (searchWhere) where.AND = [searchWhere];
 
   const orders = await db.order.findMany({
     where,

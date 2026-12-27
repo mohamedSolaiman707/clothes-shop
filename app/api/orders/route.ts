@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { parseOrdersDateRange } from "@/lib/orders-date-filter";
+import { buildOrdersSearchWhere } from "@/lib/orders-search";
 import { releaseStalePendingOrders } from "@/lib/order-release-server";
 
 export async function GET(req: Request) {
@@ -37,8 +38,25 @@ export async function GET(req: Request) {
       );
     });
 
+    // Orders quick-actions phase: optional ?q= instant search
+    // (order number / customer name / phone, partial + Egyptian
+    // phone-format tolerant) filtered server-side in MongoDB and
+    // ANDed with the date range — the status chips and pagination
+    // then work over exactly this result set, never a page-local
+    // client filter. Same definition as the CSV export.
+    const searchWhere = buildOrdersSearchWhere(searchParams.get("q"));
+    const where =
+      range.createdAt || searchWhere
+        ? {
+            AND: [
+              ...(range.createdAt ? [{ createdAt: range.createdAt }] : []),
+              ...(searchWhere ? [searchWhere] : []),
+            ],
+          }
+        : undefined;
+
     const orders = await db.order.findMany({
-      where: range.createdAt ? { createdAt: range.createdAt } : undefined,
+      where,
       include: {
         orderItems: {
           include: {
