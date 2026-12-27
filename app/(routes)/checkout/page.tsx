@@ -103,6 +103,10 @@ const CheckoutPage = () => {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  // Order-transition phase: set the moment an order is confirmed,
+  // BEFORE the cart is cleared, so the empty-cart branch can never
+  // flash during the async navigation to the confirmation page.
+  const [orderFinishing, setOrderFinishing] = useState(false);
   const [cartChanges, setCartChanges] = useState<string[]>([]);
   const [captchaToken, setCaptchaToken] = useState("");
   const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -295,7 +299,11 @@ const CheckoutPage = () => {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const finishOrder=(order:any)=>{try{sessionStorage.setItem(LAST_ORDER_STORAGE_KEY,JSON.stringify(order));}catch{} try{localStorage.removeItem(CHECKOUT_DRAFT_KEY);}catch{} removeAllCart();router.push("/checkout/confirmation");};
+  // Prefetch the confirmation page while she fills the form so the
+  // post-order navigation gap is as short as possible. No side
+  // effects: the page only reads sessionStorage on mount.
+  useEffect(()=>{router.prefetch("/checkout/confirmation");},[router]);
+  const finishOrder=(order:any)=>{setOrderFinishing(true);try{sessionStorage.setItem(LAST_ORDER_STORAGE_KEY,JSON.stringify(order));}catch{} try{localStorage.removeItem(CHECKOUT_DRAFT_KEY);}catch{} removeAllCart();router.push("/checkout/confirmation");};
   const checkOrderStatus=async()=>{const key=checkoutAttempt?.key;if(!key)return false;setCheckingStatus(true);try{const {data}=await axios.get("/api/checkout/status",{params:{key},timeoutMs:8000});if(data.found&&data.order){markCheckoutUncertain(false);setUncertain(false);finishOrder(data.order);return true;}return false;}catch{return false;}finally{setCheckingStatus(false);}};
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -393,6 +401,12 @@ const CheckoutPage = () => {
 
   if (!isMounted) return <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10" aria-busy="true"><div className="h-8 w-44 animate-pulse rounded-full bg-[#DDEEE5]"/><div className="mt-6 space-y-4">{[1,2,3,4].map(i=><div key={i} className="h-14 animate-pulse rounded-2xl bg-[#EEF6F1]"/>)}</div></div>;
 
+  // While an order is being confirmed (submitting, or confirmed and
+  // navigating away) an empty cart means "order placed", never
+  // «سلتك فارغة». A genuinely empty cart on arrival still shows the
+  // empty state exactly as before.
+  const finishing = submitting || orderFinishing;
+
   return (
     <div>
       <div className="mx-auto min-h-screen max-w-7xl scroll-mt-16 px-4 pb-6 pt-4 sm:px-6 sm:py-8 lg:px-8">
@@ -403,7 +417,7 @@ const CheckoutPage = () => {
         <p className="mt-2 text-sm font-semibold leading-relaxed text-neutral-600 lg:mt-3 lg:text-base">
           املأي بياناتك وهنتصل بيكي لتأكيد الطلب — الدفع عند الاستلام، ومن غير ما تحتاجي تعملي حساب.
         </p>
-        {sanitizedNotice ? (
+        {sanitizedNotice && !finishing ? (
           <div
             role="status"
             className="mt-4 flex items-start justify-between gap-3 rounded-3xl border-2 border-dashed border-brand bg-[#FFF3D6] px-4 py-3 font-bold leading-relaxed"
@@ -420,9 +434,56 @@ const CheckoutPage = () => {
           </div>
         ) : null}
 
-        {uncertain ? <div role="alert" className="mt-4 rounded-3xl bg-[#FFF3D6] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>{UNCERTAIN_ORDER_MESSAGE}</p><button type="button" disabled={checkingStatus} onClick={checkOrderStatus} className="mt-3 h-11 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white disabled:opacity-50">{checkingStatus?"بنتحقق…":"اتحقق من طلبي"}</button></div>:null}
-        {cartChanges.length?<div role="status" className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>حصل تحديث في سلتك قبل التأكيد:</p><ul className="mt-2 list-disc ps-5">{cartChanges.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-sm">الإجمالي النهائي بيتحسب من الأسعار الحالية قبل تأكيد الطلب.</p></div>:null}
-        {items.length === 0 ? (
+        {uncertain && !finishing ? <div role="alert" className="mt-4 rounded-3xl bg-[#FFF3D6] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>{UNCERTAIN_ORDER_MESSAGE}</p><button type="button" disabled={checkingStatus} onClick={checkOrderStatus} className="mt-3 h-11 rounded-full bg-[#2FA37C] px-6 font-extrabold text-white disabled:opacity-50">{checkingStatus?"بنتحقق…":"اتحقق من طلبي"}</button></div>:null}
+        {cartChanges.length && !finishing?<div role="status" className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 font-bold leading-relaxed ring-1 ring-[#F3DFB8]"><p>حصل تحديث في سلتك قبل التأكيد:</p><ul className="mt-2 list-disc ps-5">{cartChanges.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-sm">الإجمالي النهائي بيتحسب من الأسعار الحالية قبل تأكيد الطلب.</p></div>:null}
+        {items.length === 0 && finishing ? (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            className="order-transition flex min-h-[58dvh] flex-col items-center justify-center px-4 py-12 text-center sm:min-h-[62dvh] sm:py-24"
+          >
+            <span className="order-transition-badge relative flex h-24 w-24 items-center justify-center rounded-full bg-[#E3F2E9] ring-1 ring-[#BFE3D2] sm:h-28 sm:w-28">
+              <svg
+                viewBox="0 0 72 72"
+                className="h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="36"
+                  cy="36"
+                  r="31"
+                  pathLength={100}
+                  className="order-transition-ring"
+                  stroke="#2FA37C"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M23 37.5 32.5 47 50 27"
+                  pathLength={100}
+                  className="order-transition-check"
+                  stroke="#1F7A5C"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <p className="mt-6 text-xl font-extrabold text-[#173F35] sm:text-2xl">
+              جاري تأكيد طلبك…
+            </p>
+            <p className="mt-2 max-w-sm font-semibold leading-relaxed text-neutral-600">
+              لحظة واحدة وهنوصلك لصفحة تأكيد الطلب.
+            </p>
+            <span className="order-transition-dots mt-6 flex items-center gap-1.5" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-12 text-center sm:py-24">
             <ShoppingBag className="h-11 w-11 sm:h-16 sm:w-16" />
             <p className="text-lg font-bold">سلتك فارغة.</p>
