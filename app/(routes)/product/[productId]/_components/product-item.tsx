@@ -91,6 +91,18 @@ const ProductItem = ({
     .filter((img) => img.isAiGenerated)
     .map((img) => img.url);
 
+  // Color-crossfade phase: other colors' first images, warmed by the
+  // gallery at idle so switching color is usually instant.
+  const allImages = normalizeProductImages(product);
+  const preloadImages = Array.from(
+    new Set(
+      colorOptions
+        .filter((color) => color !== effectiveColor)
+        .map((color) => filterImagesForColor(allImages, color)[0]?.url)
+        .filter((url): url is string => Boolean(url))
+    )
+  );
+
   const completeLook = product.completeLook;
 
   return (
@@ -121,10 +133,13 @@ const ProductItem = ({
           </nav>
 
           <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
-            {/* Remounting on color change resets the gallery to the
-                first image of the newly filtered set. */}
+            {/* Color-crossfade phase: no remount on color change —
+                resetKey resets the gallery to the new color's first
+                image while the old image stays visible until the
+                new one loads, then crossfades (no white flash). */}
             <Gallery
-              key={effectiveColor}
+              resetKey={effectiveColor}
+              preloadImages={preloadImages}
               images={galleryImages}
               alt={product.title}
               spinFrames={spinFrames}

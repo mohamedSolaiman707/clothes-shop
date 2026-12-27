@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import NextImage from "next/image";
 import { Play } from "lucide-react";
 
@@ -38,6 +39,9 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
   isVideo = false,
   label,
 }) => {
+  // Color-crossfade phase: thumbs fade in over a mint tile instead
+  // of flashing white while the new color's thumbs load.
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <button
@@ -47,14 +51,17 @@ const GalleryTab: React.FC<GalleryTabProps> = ({
       onFocus={onFocus}
       aria-label={label}
       aria-current={selected ? "true" : undefined}
-      className="relative h-16 w-16 shrink-0 lg:h-20 lg:w-20 cursor-pointer overflow-hidden border-2 border-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      className="relative h-16 w-16 shrink-0 lg:h-20 lg:w-20 cursor-pointer overflow-hidden border-2 border-ink bg-[#E3F2E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
     >
       <span className="absolute h-full w-full inset-0 overflow-hidden">
         <NextImage
           fill
           src={resolveImageUrl(image) ?? "/logo.png"}
           alt={alt}
-          className="object-cover object-center"
+          className={`object-cover object-center transition-opacity duration-300 motion-reduce:transition-none ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+          onLoad={() => setLoaded(true)}
           loading="lazy"
           sizes="(max-width: 1024px) 64px, 80px"
         />
