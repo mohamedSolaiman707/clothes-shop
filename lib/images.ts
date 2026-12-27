@@ -54,16 +54,39 @@ export function validStoredImagePaths(
 }
 
 /**
+ * Is this stored value a site-local public asset (served from
+ * `public/`) rather than an S3 key? The seeded hero slides store
+ * `/images/hero/mother-baby.jpg` and `/images/categories/*.jpg`
+ * (scripts/seed-hero-slides.mjs, lib/hero-carousel defaults), and
+ * root assets like `/logo.png` exist too. Prefixing those with the
+ * S3 bucket produced dead `…amazonaws.com/images/hero/…` URLs —
+ * the broken alt-text tiles in the admin media picker. S3 upload
+ * keys never start with `/images/` (they are `products/…`,
+ * `billboards/…`, `brands/…`), and a leading-slash S3 key like
+ * `/billboards/x.jpg` has a second segment, so it does not match
+ * the root-file rule either.
+ */
+export function isSiteLocalImagePath(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("//")) return false;
+  if (trimmed.startsWith("/images/")) return true;
+  return /^\/[^/]+\.(?:png|jpe?g|webp|svg|gif|avif)$/i.test(trimmed);
+}
+
+/**
  * Resolve a stored image path to a full URL. Stored paths have
  * inconsistent leading slashes in the existing data — normalize so both
- * forms resolve against the bucket exactly once. Full URLs pass through;
- * empty/invalid input returns null so callers show a placeholder
- * instead of a broken `…/undefined` image.
+ * forms resolve against the bucket exactly once. Full URLs, browser
+ * preview URLs (blob:/data:) and site-local public assets pass
+ * through; empty/invalid input returns null so callers show a
+ * placeholder instead of a broken `…/undefined` image.
  */
 export function resolveImageUrl(raw?: string | null): string | null {
   if (!isValidStoredImagePath(raw)) return null;
   const trimmed = raw.trim();
-  if (trimmed.startsWith("http")) return trimmed;
+  if (/^(?:https?:|blob:|data:)/i.test(trimmed)) return trimmed;
+  if (isSiteLocalImagePath(trimmed)) return trimmed;
   return `${S3_BASE_URL}/${trimmed.replace(/^\/+/, "")}`;
 }
 

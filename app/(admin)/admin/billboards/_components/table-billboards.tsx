@@ -16,7 +16,8 @@ import TitleHeader from "@/app/(admin)/_components/title-header";
 import ReactPaginate from "react-paginate";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import Image from "next/image";
+import AdminImage from "@/app/(admin)/_components/admin-image";
+import { resolveImageUrl } from "@/lib/images";
 
 type Billboards = {
   id: string; billboard: string; imageURL: string; createdAt: string;
@@ -28,7 +29,6 @@ const TableBillboards = () => {
   const [currentPage, setCurrentPage] = useState(0);
   const productsPerPage = 5;
   const queryClient = useQueryClient();
-  const baseUrl = "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
 
   const { error, data, isLoading } = useQuery({
     queryKey: ["billboards"],
@@ -105,14 +105,25 @@ const TableBillboards = () => {
                 sx={{ "&:last-child td, &:last-child th": { border: 0 } }}
               >
                 <TableCell component="th" scope="row">
-                  <Image
-                    src={`${baseUrl}/${billboard?.imageURL}`}
-                    alt="billboard Image"
-                    className="border rounded-sm"
-                    width={60}
-                    height={60}
-                    sizes="60px"
-                  />
+                  {resolveImageUrl(billboard?.imageURL) ? (
+                    <AdminImage
+                      src={resolveImageUrl(billboard?.imageURL) as string}
+                      alt={billboard.billboard}
+                      className="border rounded-sm object-cover"
+                      width={60}
+                      height={60}
+                      sizes="60px"
+                      fallback={
+                        <span className="flex h-[60px] w-[60px] items-center justify-center rounded-sm border bg-[#FDF6EC] px-1 text-center text-[10px] font-bold text-neutral-400">
+                          صورة غير متاحة
+                        </span>
+                      }
+                    />
+                  ) : (
+                    <span className="flex h-[60px] w-[60px] items-center justify-center rounded-sm border bg-[#FDF6EC] px-1 text-center text-[10px] font-bold text-neutral-400">
+                      صورة غير متاحة
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell component="th" scope="row">
                   {billboard.billboard}

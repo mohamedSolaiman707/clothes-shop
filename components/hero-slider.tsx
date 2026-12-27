@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { STORE_NAME, STORE_TAGLINE } from "@/lib/brand";
 import { Billboard } from "@/types";
+import { resolveImageUrl } from "@/lib/images";
 
 // Hero slider phase: the homepage hero is driven by the billboards the
 // admin manages in لوحة التحكم ← البانرات (/admin/billboards) — every
@@ -19,12 +20,10 @@ import { Billboard } from "@/types";
 // make the rotation faster or slower.
 export const HERO_AUTOPLAY_MS = 5000;
 
-// Same S3 base the rest of the storefront uses for billboard images.
-const S3_BASE_URL =
-  "https://mo-clothes-shop-images.s3.eu-north-1.amazonaws.com";
-
+// Media-cleanup phase: one resolver for every stored image value
+// (S3 key, full URL, or site-local /images/… seed path).
 const slideSrc = (imageURL: string) =>
-  imageURL.startsWith("http") ? imageURL : `${S3_BASE_URL}/${imageURL}`;
+  resolveImageUrl(imageURL) ?? "/logo.png";
 
 const HeroSlider = ({ slides }: { slides: Billboard[] }) => {
   const [index, setIndex] = useState(0);

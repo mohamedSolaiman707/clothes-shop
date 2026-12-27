@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { type SizeProduct, type createData } from "./edit-product";
 import { DEFAULT_COLOR, variantKey } from "@/lib/variants";
 import { normalizeProductImages, resolveImageUrl } from "@/lib/images";
-import Image from "next/image";
+import AdminImage from "@/app/(admin)/_components/admin-image";
 import axios from "axios";
 import { compressImageFiles } from "@/lib/compress-image";
 
@@ -645,18 +645,22 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
         {imageEntries.map((entry, index) => (
           <div key={`${entry.kind}-${index}`} className="flex flex-col gap-1">
             <div className="relative w-[100px]">
-              <Image
+              <AdminImage
                 src={
                   entry.kind === "existing"
                     ? resolveImageUrl(entry.url) ?? "/logo.png"
                     : entry.preview
                 }
-                alt={`Preview ${index}`}
+                alt={`صورة المنتج ${index + 1}`}
                 width={100}
                 height={100}
                 sizes="100px"
-                className="rounded-sm"
-                priority={true}
+                className="rounded-sm object-cover"
+                fallback={
+                  <span className="flex h-[100px] w-[100px] items-center justify-center rounded-sm border bg-[#FDF6EC] px-2 text-center text-xs font-bold text-neutral-400">
+                    صورة غير متاحة — احذفها من ×
+                  </span>
+                }
               />
               <button
                 type="button"

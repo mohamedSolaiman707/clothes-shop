@@ -3,12 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import Image from "next/image";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { compressImageFile } from "@/lib/compress-image";
 import { resolveImageUrl } from "@/lib/images";
 import { HOMEPAGE_BRAND_MIN_PRODUCTS } from "@/lib/brands";
+import AdminImage from "@/app/(admin)/_components/admin-image";
 
 // Brands phase admin: one screen to add/edit/disable/delete brands.
 // Logo is picked visually (upload a new one, or choose from images
@@ -44,6 +44,11 @@ export default function BrandsManager() {
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Dead stored images (deleted object / old manual URL) remove
+  // their picker tile instead of showing broken alt text.
+  const [failedMedia, setFailedMedia] = useState<Set<string>>(new Set());
+  const markFailed = (url: string) =>
+    setFailedMedia((v) => (v.has(url) ? v : new Set(v).add(url)));
 
   const { data: brands } = useQuery({
     queryKey: ["admin-brands"],
@@ -65,7 +70,9 @@ export default function BrandsManager() {
       .map((m) => ({ url: String(m.imageURL), label: m.billboard ?? "صورة" })),
   ]
     .filter(
-      (img, i, all) => all.findIndex((x) => x.url === img.url) === i
+      (img, i, all) =>
+        all.findIndex((x) => x.url === img.url) === i &&
+        !failedMedia.has(img.url)
     )
     .slice(0, 16);
 
@@ -181,12 +188,12 @@ export default function BrandsManager() {
           <span className="font-semibold">لوجو البراند (اختياري)</span>
           {preview && (
             <div className="relative mt-2 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border bg-[#FDF6EC] p-2">
-              <Image
+              <AdminImage
                 src={preview}
                 alt="معاينة لوجو البراند"
-                fill
                 sizes="96px"
                 className="object-contain p-2"
+                onFail={() => setPreview(null)}
               />
             </div>
           )}
@@ -225,12 +232,12 @@ export default function BrandsManager() {
                           : "border-transparent"
                       }`}
                     >
-                      <Image
+                      <AdminImage
                         src={src}
                         alt={img.label}
-                        fill
                         sizes="140px"
                         className="object-contain p-1"
+                        onFail={() => markFailed(img.url)}
                       />
                     </button>
                   );
@@ -328,12 +335,16 @@ export default function BrandsManager() {
             >
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[#FDF6EC] p-1">
                 {logo ? (
-                  <Image
+                  <AdminImage
                     src={logo}
                     alt={`لوجو ${brand.name}`}
-                    fill
                     sizes="56px"
                     className="object-contain p-1"
+                    fallback={
+                      <span className="px-1 text-center text-xs font-black leading-tight text-brand-dark">
+                        {brand.name}
+                      </span>
+                    }
                   />
                 ) : (
                   <span className="px-1 text-center text-xs font-black leading-tight text-brand-dark">

@@ -13,7 +13,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import Spinner from "@/components/Spinner";
-import Image from "next/image";
+import AdminImage from "@/app/(admin)/_components/admin-image";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { useState } from "react";
@@ -186,13 +186,18 @@ export default function ProductTable() {
               >
                 <TableCell component="th" scope="row">
                   {product.imageURLs[0] ? (
-                    <Image
+                    <AdminImage
                       src={resolveImageUrl(product.imageURLs[0]) ?? "/logo.png"}
                       alt="صورة المنتج"
                       className="border rounded-sm object-cover"
                       width={60}
                       height={60}
                       sizes="60px"
+                      fallback={
+                        <span className="flex h-[60px] w-[60px] items-center justify-center rounded-sm border bg-[#FDF6EC] px-1 text-center text-[10px] font-bold text-neutral-400">
+                          صورة غير متاحة
+                        </span>
+                      }
                     />
                   ) : (
                     <span className="text-xs text-neutral-400">بدون صورة</span>

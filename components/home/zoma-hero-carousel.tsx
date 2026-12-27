@@ -42,7 +42,7 @@ export default function ZomaHeroCarousel({ slides, variant = "mobile" }: { slide
       onTouchEnd={(e) => { const x = touchX.current; touchX.current = null; setPaused(false); if (x !== null && multiple) { const d = e.changedTouches[0].clientX - x; if (d <= -40) go(index + 1); else if (d >= 40) go(index - 1); } }}
       onTouchCancel={() => { touchX.current = null; setPaused(false); }}>
       {slides.map((slide, i) => {
-        const src = slide.imageURL.startsWith("/") ? slide.imageURL : resolveImageUrl(slide.imageURL);
+        const src = resolveImageUrl(slide.imageURL);
         return src ? (
           <div key={slide.id} aria-hidden={i !== index} className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${i === index ? "z-10 opacity-100" : "z-0 opacity-0"}`}>
             <Image src={src} alt={slide.title} fill priority={i === 0} loading={i === 0 ? undefined : "lazy"} sizes={desktop ? "(max-width:1280px) 100vw, 1280px" : "100vw"} className="h-full w-full object-cover object-center" />
