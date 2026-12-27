@@ -42,7 +42,8 @@ check("empty query = no filter",
   search.includes("if (!query) return undefined;"));
 check("list API ANDs search with date range server-side",
   listApi.includes("buildOrdersSearchWhere(searchParams.get(\"q\"))") &&
-  listApi.includes("AND: ["));
+  listApi.includes("const and: Prisma.OrderWhereInput[]") &&
+  listApi.includes("{ AND: and }"));
 check("export respects same ?q= search",
   exportApi.includes("buildOrdersSearchWhere(searchParams.get(\"q\"))"));
 check("list API stays admin-only",

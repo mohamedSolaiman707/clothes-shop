@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { parseOrdersDateRange } from "@/lib/orders-date-filter";
+import type { Prisma } from "@prisma/client";
 import { buildOrdersSearchWhere } from "@/lib/orders-search";
 import { releaseStalePendingOrders } from "@/lib/order-release-server";
 
@@ -45,15 +46,15 @@ export async function GET(req: Request) {
     // then work over exactly this result set, never a page-local
     // client filter. Same definition as the CSV export.
     const searchWhere = buildOrdersSearchWhere(searchParams.get("q"));
-    const where =
-      range.createdAt || searchWhere
-        ? {
-            AND: [
-              ...(range.createdAt ? [{ createdAt: range.createdAt }] : []),
-              ...(searchWhere ? [searchWhere] : []),
-            ],
-          }
-        : undefined;
+    // Real generated Prisma type; AND holds defined filters only
+    // (an undefined element failed Mo's real build in the export
+    // route 2026-12-28 — same pattern, fixed everywhere).
+    const and: Prisma.OrderWhereInput[] = [
+      ...(range.createdAt ? [{ createdAt: range.createdAt }] : []),
+      ...(searchWhere ? [searchWhere] : []),
+    ];
+    const where: Prisma.OrderWhereInput | undefined =
+      and.length > 0 ? { AND: and } : undefined;
 
     const orders = await db.order.findMany({
       where,

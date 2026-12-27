@@ -53,15 +53,24 @@ export function phoneSearchVariants(query: string): string[] {
   return Array.from(variants).filter((v) => v.length >= 3);
 }
 
-export type OrdersSearchWhere = {
-  OR: Array<Record<string, { contains: string; mode: "insensitive" }>>;
-};
+import type { Prisma } from "@prisma/client";
+
+/**
+ * The search filter IS a Prisma where input — typed as the real
+ * generated type, never a hand-rolled structural mirror. A mirror
+ * (`Record<string, …>` OR entries, `AND?: Array<… | undefined>`)
+ * passed type-checking only where the generated Prisma client was
+ * stale, then failed Mo's real build (2026-12-28, export route:
+ * «Type 'undefined' is not assignable to type 'OrderWhereInput'»).
+ * Type-only import: erased at runtime, this module stays safe to
+ * import from server routes only (its only callers).
+ */
+export type OrdersSearchWhere = Prisma.OrderWhereInput;
 
 /**
  * Prisma-ready OR filter for the search box, or undefined when the
- * query is empty (no filtering). Structural type mirrors the Prisma
- * client shape used by the export route — Record<string, unknown>
- * would be rejected by the real client.
+ * query is empty (no filtering). Callers must only add it to an AND
+ * array when defined — never `AND: [maybeUndefined]`.
  */
 export function buildOrdersSearchWhere(
   raw: string | null | undefined
@@ -74,7 +83,7 @@ export function buildOrdersSearchWhere(
     mode: "insensitive" as const,
   });
 
-  const or: OrdersSearchWhere["OR"] = [
+  const or: Prisma.OrderWhereInput[] = [
     { orderNumber: contains(query) },
     { customerName: contains(query) },
   ];

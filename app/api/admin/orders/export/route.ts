@@ -3,13 +3,13 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { toCsv } from "@/lib/analytics";
 import { parseOrdersDateRange } from "@/lib/orders-date-filter";
+import type { Prisma } from "@prisma/client";
 import { buildOrdersSearchWhere } from "@/lib/orders-search";
 import {
   FULFILLMENT_STATUS_LABELS,
   fulfillmentStatus,
   isFulfillmentStatus,
   isOrderPaid,
-  type OrderStatus,
 } from "@/lib/order-status";
 import { PAYMENT_METHOD_LABELS } from "@/lib/checkout";
 
@@ -27,13 +27,11 @@ export async function GET(req: Request) {
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
 
-  // Typed filter (structural mirror of Prisma's OrderStatus enum) —
-  // Record<string, unknown> is rejected by the real Prisma client.
-  const where: {
-    status?: OrderStatus | { in: OrderStatus[] };
-    createdAt?: { gte?: Date; lt?: Date };
-    AND?: Array<ReturnType<typeof buildOrdersSearchWhere>>;
-  } = {};
+  // Typed as the real generated Prisma input. The previous
+  // hand-rolled mirror (`AND?: Array<OrdersSearchWhere | undefined>`)
+  // failed Mo's real build 2026-12-28: undefined is not assignable
+  // to OrderWhereInput. AND only ever holds defined filters.
+  const where: Prisma.OrderWhereInput = {};
   if (statusParam && statusParam !== "all" && isFulfillmentStatus(statusParam)) {
     // Display-status filter: pending_confirmation also matches legacy
     // pending_payment rows, preparing also matches legacy paid rows —
