@@ -155,6 +155,12 @@ const TableOrders = () => {
   const initialFrom = searchParams.get("from") ?? "";
   const initialTo = searchParams.get("to") ?? "";
   const initialQuery = searchParams.get("q") ?? "";
+  // Dashboard-actions phase: ?unpaid=1 from the COD-outstanding card —
+  // collection not recorded, not cancelled/returned (same definition
+  // as lib/analytics codOutstanding).
+  const [unpaidOnly, setUnpaidOnly] = useState(
+    searchParams.get("unpaid") === "1"
+  );
 
   const [currentPage, setCurrentPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<
@@ -222,7 +228,7 @@ const TableOrders = () => {
 
   useEffect(() => {
     setCurrentPage(0);
-  }, [statusFilter, dateFrom, dateTo, searchQuery]);
+  }, [statusFilter, dateFrom, dateTo, searchQuery, unpaidOnly]);
 
   // Mirror filters into the URL (replace — no history spam).
   useEffect(() => {
@@ -231,11 +237,12 @@ const TableOrders = () => {
     if (dateFrom) params.set("from", dateFrom);
     if (dateTo) params.set("to", dateTo);
     if (searchQuery) params.set("q", searchQuery);
+    if (unpaidOnly) params.set("unpaid", "1");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     });
-  }, [statusFilter, dateFrom, dateTo, searchQuery, pathname, router]);
+  }, [statusFilter, dateFrom, dateTo, searchQuery, unpaidOnly, pathname, router]);
 
   const pendingExchangeCount =
     data?.reduce(
@@ -248,6 +255,11 @@ const TableOrders = () => {
 
   const filtered =
     data?.filter((order) => {
+      if (unpaidOnly) {
+        const fs = fulfillmentStatus(order.status);
+        if (fs === "cancelled" || fs === "returned" || isOrderPaid(order))
+          return false;
+      }
       if (statusFilter === "all") return true;
       if (statusFilter === "exchange")
         return (order.exchangeRequests ?? []).some(
@@ -456,6 +468,21 @@ const TableOrders = () => {
           {isFetching
             ? "جاري البحث…"
             : `نتائج البحث عن «${searchQuery}»: ${data?.length ?? 0} طلب`}
+        </p>
+      ) : null}
+
+      {unpaidOnly ? (
+        <p className="mb-4 flex flex-wrap items-center gap-2 text-sm" role="status">
+          <span className="rounded-full bg-amber-100 px-3 py-1 font-bold text-amber-800">
+            دفع عند الاستلام لسه ما اتحصلش: {filtered.length} طلب
+          </span>
+          <button
+            type="button"
+            onClick={() => setUnpaidOnly(false)}
+            className="font-bold text-[#23404D] underline"
+          >
+            إلغاء الفلتر
+          </button>
         </p>
       ) : null}
 

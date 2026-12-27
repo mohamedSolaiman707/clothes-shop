@@ -92,6 +92,76 @@ export function periodStart(period: AnalyticsPeriod, now: Date): Date | null {
   return cairoDayStart(shiftDateKey(todayKey, -days));
 }
 
+/**
+ * Previous equivalent period [start, end) for comparison deltas:
+ * today vs yesterday, last 7d vs the 7 before, last 30d vs the 30
+ * before. "all" has no equivalent — null, delta hidden honestly.
+ */
+export function previousPeriodRange(
+  period: AnalyticsPeriod,
+  now: Date
+): { start: Date; end: Date } | null {
+  if (period === "all") return null;
+  const end = periodStart(period, now)!;
+  const days = period === "today" ? 1 : period === "7d" ? 7 : 30;
+  const startKey = shiftDateKey(cairoDateKey(end), -days);
+  return { start: cairoDayStart(startKey), end };
+}
+
+export type MetricDelta = {
+  /** Relative % change, or percentage-point change for rates. */
+  change: number;
+  direction: "up" | "down" | "flat";
+  /** Previous was zero/null and current is positive — «جديد». */
+  isNew: boolean;
+};
+
+/**
+ * Honest delta: zero/null previous never yields Infinity/NaN or a
+ * fake %. Both zero/null = flat 0. Previous 0, current > 0 = isNew.
+ */
+export function metricDelta(
+  current: number | null,
+  previous: number | null,
+  kind: "relative" | "points" = "relative"
+): MetricDelta | null {
+  if (current === null && previous === null) return null;
+  const cur = current ?? 0;
+  const prev = previous ?? 0;
+  if (prev === 0) {
+    if (cur === 0) return { change: 0, direction: "flat", isNew: false };
+    return { change: 0, direction: cur > 0 ? "up" : "down", isNew: true };
+  }
+  const change =
+    kind === "points" ? (cur - prev) * 100 : ((cur - prev) / Math.abs(prev)) * 100;
+  return {
+    change,
+    direction: change > 0.05 ? "up" : change < -0.05 ? "down" : "flat",
+    isNew: false,
+  };
+}
+
+/**
+ * COD money still outside (دفع عند الاستلام لسه ما اتحصلش): orders
+ * whose collection is not recorded and that are not cancelled/
+ * returned. Delivered-but-unpaid counts — that money is owed.
+ * Current-state figure, deliberately NOT period-bound.
+ */
+export function codOutstanding(
+  orders: Pick<AnalyticsOrder, "status" | "isPaid" | "total">[]
+): { total: number; count: number } {
+  let total = 0;
+  let count = 0;
+  for (const order of orders) {
+    const status = fulfillmentStatus(order.status);
+    if (status === "cancelled" || status === "returned") continue;
+    if (isOrderPaid(order)) continue;
+    total += order.total || 0;
+    count++;
+  }
+  return { total, count };
+}
+
 /** Day keys for the chart: the period's days, capped at 30 (for "all"
  * the chart shows the last 30 days and says so). */
 export function chartDayKeys(period: AnalyticsPeriod, now: Date): string[] {

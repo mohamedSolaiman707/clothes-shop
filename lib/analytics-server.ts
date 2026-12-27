@@ -19,9 +19,11 @@ import { NOT_ARCHIVED_WHERE } from "./hardening";
 import {
   bucketByDay,
   chartDayKeys,
+  codOutstanding,
   computeMetrics,
   couponPerformance,
   periodStart,
+  previousPeriodRange,
   topGovernorates,
   topProducts,
   type AnalyticsOrder,
@@ -76,9 +78,48 @@ async function getDashboardDataUncached(period: AnalyticsPeriod) {
     items: row.orderItems,
   }));
 
+  // Dashboard-actions phase: previous equivalent period (same metric
+  // definitions via computeMetrics) + COD money still outside.
+  // Outstanding is a current-state figure across ALL open orders,
+  // not period-bound — money owed does not expire with the chip.
+  const prevRange = previousPeriodRange(period, now);
+  const [prevRows, openRows] = await Promise.all([
+    prevRange
+      ? db.order.findMany({
+          where: { createdAt: { gte: prevRange.start, lt: prevRange.end } },
+          select: {
+            status: true,
+            isPaid: true,
+            total: true,
+            governorate: true,
+            couponCode: true,
+            discountAmount: true,
+            createdAt: true,
+          },
+        })
+      : Promise.resolve([]),
+    db.order.findMany({
+      where: {
+        isPaid: false,
+        status: { notIn: ["cancelled", "returned", "paid"] },
+      },
+      select: { status: true, isPaid: true, total: true },
+    }),
+  ]);
+  const previousMetrics = prevRange
+    ? computeMetrics(
+        prevRows.map((row: (typeof prevRows)[number]) => ({
+          ...row,
+          items: [],
+        }))
+      )
+    : null;
+
   return {
     period,
     metrics: computeMetrics(orders),
+    previousMetrics,
+    outstanding: codOutstanding(openRows),
     chart: bucketByDay(orders, chartDayKeys(period, now)),
     chartCappedTo30: period === "all",
     topProducts: topProducts(orders),
