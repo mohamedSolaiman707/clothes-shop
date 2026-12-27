@@ -53,7 +53,7 @@ export async function getShopFilteredServer(
   scope: CatalogScope = {}
 ) {
   const params = normalizeShopParams(raw);
-  const scopeKey = `${scope.category ?? ""}|${scope.featuredOnly ? "featured" : ""}`;
+  const scopeKey = `${scope.category ?? ""}|${scope.featuredOnly ? "featured" : ""}|${scope.brandId ?? ""}`;
   return {
     params,
     // shopCacheKey normalizes equivalent URLs to one cache entry;

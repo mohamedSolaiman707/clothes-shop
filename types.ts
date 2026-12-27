@@ -59,9 +59,28 @@ export interface CompleteLook {
   source?: "manual" | "auto" | "similar";
 }
 
+/** Brands phase: a manufacturer brand sold in the store. */
+export interface Brand {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl?: string | null;
+  description?: string | null;
+  sortOrder?: number;
+  enabled?: boolean;
+  /** Visible storefront products (attached by brand reads). */
+  productCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Product {
   id: string;
   category: string;
+  /** Brands phase: assigned brand id (null/absent = unbranded). */
+  brandId?: string | null;
+  /** Brands phase: brand summary on list/detail reads, when assigned. */
+  brand?: { id: string; name: string; slug: string; logoUrl?: string | null } | null;
   description: string;
   title: string;
   /**
@@ -237,4 +256,6 @@ export interface RequestData {
   /** Per-color images phase: color tag per uploaded file, aligned by index
    *  with the submitted files (null = generic image). */
   imageColors?: (string | null)[];
+  /** Brands phase: assigned brand id ("" / absent = unbranded). */
+  brandId?: string;
 }

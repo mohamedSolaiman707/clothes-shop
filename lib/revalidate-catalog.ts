@@ -41,6 +41,8 @@ export function revalidateCatalog(): void {
     revalidatePath("/featured");
     revalidatePath("/product/[productId]", "page");
     revalidatePath("/shop/[category]", "page");
+    // Brands phase: brand pages + homepage brand section.
+    revalidatePath("/brands/[slug]", "page");
   } catch {
     // Outside a request context (scripts/tests): TTL still bounds staleness.
   }

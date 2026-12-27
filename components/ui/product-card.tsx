@@ -182,10 +182,23 @@ const ProductCard: React.FC<ProductCard> = ({ data }) => {
           >
             {data.title}
           </Link>
-          <p className="text-xs font-semibold text-neutral-500">
-            {typeof data.category === "string" && data.category
-              ? data.category[0].toUpperCase() + data.category.slice(1)
-              : ""}
+          <p className="truncate text-xs font-semibold text-neutral-500">
+            {/* Brands phase: brand first (mothers scan by brand),
+                category after it; unbranded pieces keep category only. */}
+            {data.brand?.name ? (
+              <>
+                <span className="font-extrabold text-brand-dark">
+                  {data.brand.name}
+                </span>
+                {typeof data.category === "string" && data.category
+                  ? ` • ${data.category[0].toUpperCase() + data.category.slice(1)}`
+                  : ""}
+              </>
+            ) : typeof data.category === "string" && data.category ? (
+              data.category[0].toUpperCase() + data.category.slice(1)
+            ) : (
+              ""
+            )}
           </p>
         </div>
 

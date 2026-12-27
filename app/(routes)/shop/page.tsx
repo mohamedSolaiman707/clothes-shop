@@ -2,6 +2,7 @@ import ProductCard from "@/components/ui/product-card";
 import { formatProductCount } from "@/lib/format";
 import { buildMetadata, withListingFilterRobots } from "@/lib/seo";
 import { getShopFilteredServer } from "@/lib/shop-filter-server";
+import { getFilterableBrandsServer } from "@/lib/server-data";
 import { removeConceptFromQuery } from "@/lib/smart-search";
 import Link from "next/link";
 import {
@@ -45,7 +46,10 @@ const ShopPage = async (props: {
 }) => {
   const searchParams = await props.searchParams;
   const storeTheme = await getStoreThemeServer();
-  const { params, result } = await getShopFilteredServer(searchParams, storeTheme);
+  const [{ params, result }, brands] = await Promise.all([
+    getShopFilteredServer(searchParams, storeTheme),
+    getFilterableBrandsServer().catch(() => []),
+  ]);
   const copy = themeCopy(storeTheme);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
   const products = result.cards;
@@ -90,6 +94,7 @@ const ShopPage = async (props: {
           searchParams={searchParams}
           resultCount={result.total}
           showGender={isKidsTheme}
+          brands={brands}
         />
       </div>
 

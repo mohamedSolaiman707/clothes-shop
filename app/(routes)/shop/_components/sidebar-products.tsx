@@ -1,6 +1,7 @@
 import {
   getCatalogFacetsServer,
   getCategoriesServer,
+  getFilterableBrandsServer,
 } from "@/lib/server-data";
 import SidebarItems from "./sidebar-items";
 import PriceInput from "./price-input";
@@ -17,7 +18,7 @@ import {
 // category) are aggregated in MongoDB and cached 1h — the sidebar
 // never downloads the catalog, however many products it holds.
 const SidebarProducts = async () => {
-  const [category, facets, storeTheme] = await Promise.all([
+  const [category, facets, storeTheme, brands] = await Promise.all([
     getCategoriesServer(),
     getCatalogFacetsServer().catch(() => ({
       sizes: [] as string[],
@@ -25,6 +26,7 @@ const SidebarProducts = async () => {
       priceBoundsByCategory: {},
     })),
     getStoreThemeServer(),
+    getFilterableBrandsServer().catch(() => []),
   ]);
 
   const visibleCategories = visibleCategoriesForTheme(category, storeTheme);
@@ -43,6 +45,7 @@ const SidebarProducts = async () => {
           priceBounds={facets.priceBounds}
           priceBoundsByCategory={facets.priceBoundsByCategory}
           kidsMode={isKidsLikeTheme(storeTheme)}
+          brands={brands}
         />
       </div>
       {/* Desktop sidebar: unchanged behavior, softer ZOMA surface. */}

@@ -17,6 +17,7 @@ import StarRateIcon from "@mui/icons-material/StarRate";
 import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import InventoryIcon from "@mui/icons-material/Inventory";
+import SellIcon from "@mui/icons-material/Sell";
 
 // Hardening Group C: grouped sections so the admin finds things by
 // job (orders / products / marketing / settings), not one long list.
@@ -29,6 +30,7 @@ const routeGroups: { title: string; hrefs: string[] }[] = [
       "/admin/products",
       "/admin/products/import",
       "/admin/categories",
+      "/admin/brands",
       "/admin/sizes",
       "/admin/smart-admin",
     ],
@@ -78,6 +80,11 @@ const routes = [
     label: "التصنيفات",
     icon: <CategoryIcon className="h-4 w-4 me-2" />,
     href: `/admin/categories`,
+  },
+  {
+    label: "البراندات",
+    icon: <SellIcon className="h-4 w-4 me-2" />,
+    href: `/admin/brands`,
   },
   {
     label: "المقاسات",

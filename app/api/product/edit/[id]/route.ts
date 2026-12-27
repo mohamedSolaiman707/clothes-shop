@@ -95,6 +95,29 @@ export async function PUT(
       );
     }
     const category = formData.get("category") as string;
+    // Brands phase: brandId field present ("" = unbranded) updates
+    // the assignment; absent (older form) leaves it untouched.
+    const brandIdRaw = formData.get("brandId") as string | null;
+    let cleanBrandId: string | null | undefined = undefined;
+    if (brandIdRaw !== null) {
+      if (!brandIdRaw.trim()) {
+        cleanBrandId = null;
+      } else {
+        const brand = await (db as never as {
+          brand: { findUnique: (a: unknown) => Promise<{ id: string } | null> };
+        }).brand.findUnique({
+          where: { id: brandIdRaw.trim() },
+          select: { id: true },
+        });
+        if (!brand) {
+          return NextResponse.json(
+            { error: "البراند المختار غير موجود" },
+            { status: 400 }
+          );
+        }
+        cleanBrandId = brand.id;
+      }
+    }
     const featured = formData.get("isFeatured");
     const discount = formData.get("discount") as number | null;
     const isFeaturedBoolean = featured === "on";
@@ -231,6 +254,7 @@ export async function PUT(
       description: string;
       featured: boolean;
       category: string;
+      brandId?: string | null;
       finalPrice: number;
       discount?: number;
       imageURLs?: string[];
@@ -260,6 +284,9 @@ export async function PUT(
 
     if (submittedColors !== null) {
       updateData.colors = submittedColors;
+    }
+    if (cleanBrandId !== undefined) {
+      updateData.brandId = cleanBrandId;
     }
 
     if (discount !== null && discount > 0) {

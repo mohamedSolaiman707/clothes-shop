@@ -85,6 +85,25 @@ const MobileDrawerInner = () => {
   const storeTheme = useStoreTheme();
 
   const [categories, setCategories] = useState<Category[]>([]);
+  // Brands phase: brand links in the drawer (only brands with
+  // visible pieces; failure/empty hides the section silently).
+  const [brands, setBrands] = useState<
+    { id: string; name: string; slug: string; productCount?: number }[]
+  >([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/brands")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) {
+          setBrands(data.filter((b: any) => (b.productCount ?? 0) > 0));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Same data path as the storefront (lib/apiCalls → GET /api/categories).
   // Any failure hides the section silently — the drawer never shows a
@@ -234,6 +253,25 @@ const MobileDrawerInner = () => {
                   className="flex min-h-11 items-center justify-between gap-1 rounded-2xl border border-[#F3D9E2] bg-white/85 px-3 text-[15px] font-bold leading-none text-[#23404D] transition hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"
                 >
                   <span>{categoryLabel(cat.category)}</span>
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {brands.length > 0 ? (
+          <section className="flex flex-col">
+            {sectionTitle("تسوّقي حسب البراند")}
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {brands.map((brand) => (
+                <Link
+                  key={brand.id}
+                  href={`/brands/${encodeURIComponent(brand.slug)}`}
+                  onClick={onClose}
+                  className="flex min-h-11 items-center justify-between gap-1 rounded-2xl border border-[#F3D9E2] bg-white/85 px-3 text-[15px] font-bold leading-none text-[#23404D] transition hover:border-[#BFE3D2] hover:bg-[#E7F6EE]"
+                >
+                  <span className="truncate">{brand.name}</span>
                   <ChevronLeft className="h-4 w-4 shrink-0 text-[#35B26F]" />
                 </Link>
               ))}

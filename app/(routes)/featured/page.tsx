@@ -7,6 +7,7 @@ import Link from "next/link";
 import { buildMetadata, withListingFilterRobots } from "@/lib/seo";
 import { isKidsLikeTheme, themeCopy } from "@/lib/kids-theme";
 import { getStoreThemeServer } from "@/lib/store-settings-server";
+import { getFilterableBrandsServer } from "@/lib/server-data";
 import FacetChips from "../shop/_components/facet-chips";
 
 // SEO + speed phase: direct Prisma read, always fresh.
@@ -35,11 +36,10 @@ const FeaturedPage = async (props: {
   const searchParams = await props.searchParams;
   const storeTheme = await getStoreThemeServer();
   // ZOMA scale: featured-only paginated DB query + facets.
-  const { params: filterParams, result } = await getShopFilteredServer(
-    searchParams,
-    storeTheme,
-    { featuredOnly: true }
-  );
+  const [{ params: filterParams, result }, brands] = await Promise.all([
+    getShopFilteredServer(searchParams, storeTheme, { featuredOnly: true }),
+    getFilterableBrandsServer().catch(() => []),
+  ]);
   const products = result.cards;
   const pageHref = (page: number) => {
     const p = new URLSearchParams(filterParams);
@@ -69,6 +69,7 @@ const FeaturedPage = async (props: {
             searchParams={searchParams}
             resultCount={result.total}
             showGender
+            brands={brands}
           />
         )}
 

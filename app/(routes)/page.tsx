@@ -11,6 +11,7 @@ import LookbookStrip, {
 import UpdatesCta from "@/components/home/updates-cta";
 import WhyZayy from "@/components/home/why-zayy";
 import ForYouSection from "@/components/home/for-you-section";
+import ZomaBrandsSection from "@/components/home/zoma-brands-section";
 import Billboard from "@/components/ui/billboard";
 import ProductCard from "@/components/ui/product-card";
 import JsonLd from "@/components/json-ld";
@@ -18,6 +19,7 @@ import { STORE_DESCRIPTION, STORE_TAGLINE } from "@/lib/brand";
 import { buildMetadata, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import {
   getBillboardsServer,
+  getBrandsServer,
   getCategoriesServer,
   getHomeProductsServer,
   getHeroSlidesServer,
@@ -136,6 +138,7 @@ const HomePage = async () => {
     exchangeDays,
     shippingCoverage,
     storeTheme,
+    brands,
   ] = await Promise.all([
     getCategoriesServer(),
     getHomeProductsServer(),
@@ -144,6 +147,7 @@ const HomePage = async () => {
     getExchangeDaysServer(),
     getShippingCoverageServer(),
     getStoreThemeServer(),
+    getBrandsServer().catch(() => []),
   ]);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
   // Kids-demo repair: kids/ZOMA hide zero-product (adult) categories.
@@ -318,6 +322,10 @@ const HomePage = async () => {
           })()}
         </section>
       )}
+
+      {/* Brands phase: «تسوقي حسب البراند» — hides itself until a
+          brand has >=4 visible pieces. */}
+      <ZomaBrandsSection brands={brands} />
 
       {isKidsTheme && <KidsNewbornBundle products={toCardProducts(newbornProducts, HOME_RAIL_LIMIT)} />}
 

@@ -45,6 +45,10 @@ export async function refreshProductScaleFields(
         colors: true,
         gender: true,
         importCode: true,
+        // Brands phase: brand name joins searchText (searching the
+        // brand finds its pieces); refreshed on product save and on
+        // brand rename (brands API refreshes its products).
+        brand: { select: { name: true } },
         variants: { select: { color: true, price: true, stock: true } },
       } as never,
     })) as {
@@ -56,12 +60,13 @@ export async function refreshProductScaleFields(
       colors: string[];
       gender: string | null;
       importCode: string | null;
+      brand?: { name: string } | null;
       variants: { color: string; price: number | null; stock: number }[];
     } | null;
     if (!product) return;
     await db.product.update({
       where: { id: productId },
-      data: scaleFieldsFor(product, product.variants ?? []) as never,
+      data: scaleFieldsFor({ ...product, brandName: product.brand?.name ?? null }, product.variants ?? []) as never,
     });
   } catch (error) {
     logCounterFailure("scale_fields_refresh_failed", error);

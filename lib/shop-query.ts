@@ -1,6 +1,6 @@
 // Perf phase 4: normalize shop params so equivalent URLs share one
 // cache entry and junk params cannot fragment/bloat the cache.
-export const SHOP_PARAM_KEYS=["q","sort","age","gender","rating","price","size","page"] as const;
+export const SHOP_PARAM_KEYS=["q","sort","age","gender","rating","price","size","brand","page"] as const;
 export type ShopParams=Record<string,string>;
 export function normalizeShopParams(input:Record<string,string|string[]|undefined>):ShopParams{
  const out:ShopParams={};

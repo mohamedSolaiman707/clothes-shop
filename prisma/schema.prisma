@@ -48,6 +48,14 @@ model Product {
   images       ProductImage[]
   category     String
   categoryId   String
+  // Brands phase (additive/optional): the manufacturer brand this
+  // piece belongs to (ZOMA sells several brands). Null/absent =
+  // unbranded (every pre-phase product) — storefront brand surfaces
+  // simply skip it, nothing breaks. Relation is optional so existing
+  // rows need no backfill; `prisma db push` only adds the Brand
+  // collection + indexes.
+  brandId      String?
+  brand        Brand?           @relation(fields: [brandId], references: [id])
   price        Float
   finalPrice   Float?
   discount     Float?
@@ -167,6 +175,7 @@ model Product {
   // ZOMA scale: one compound index per storefront facet/sort, all
   // prefixed by archivedAt (every storefront query excludes archived).
   @@index([archivedAt, category, createdAt])
+  @@index([archivedAt, brandId, createdAt])
   @@index([archivedAt, gender, createdAt])
   @@index([archivedAt, ageMinMonths, ageMaxMonths])
   @@index([archivedAt, displayPrice])
@@ -273,6 +282,33 @@ model Category {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@index([category])
+}
+
+// Brands phase: a manufacturer brand sold in the store (ZOMA carries
+// several kids brands; mothers shop by brand name). Admin-managed
+// (name + logo picked visually / uploaded, manual URL only as an
+// advanced fallback). `slug` is the stable public URL segment
+// (/brands/[slug]) — generated once from the name and never changed
+// on rename, so shared/SEO links never break. `enabled=false` hides
+// the brand from every storefront surface without unlinking its
+// products. Homepage «تسوقي حسب البراند» additionally requires
+// >=4 visible products (lib/brands.ts) so the section never looks
+// empty; smaller brands still appear in the shop filter.
+model Brand {
+  id          String    @id @default(cuid()) @map("_id")
+  name        String
+  slug        String    @unique
+  logoUrl     String?
+  description String?
+  sortOrder   Int       @default(0)
+  enabled     Boolean   @default(true)
+  products    Product[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([enabled, sortOrder])
+  @@index([name])
 }
 
 model Billboard {

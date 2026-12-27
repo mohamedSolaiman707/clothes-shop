@@ -9,7 +9,7 @@ import {
   categoryLabel,
   withListingFilterRobots,
 } from "@/lib/seo";
-import { getCategoryByNameServer } from "@/lib/server-data";
+import { getCategoryByNameServer, getFilterableBrandsServer } from "@/lib/server-data";
 import { getShopFilteredServer } from "@/lib/shop-filter-server";
 import { Product } from "@/types";
 import {
@@ -59,11 +59,12 @@ const SearchPage = async (props: {
   const storeTheme = await getStoreThemeServer();
   const categoryName = decodeURIComponent(params.category);
   // ZOMA scale: one paginated DB query for this category + facets.
-  const { params: filterParams, result } = await getShopFilteredServer(
-    searchParams,
-    storeTheme,
-    { category: categoryName }
-  );
+  const [{ params: filterParams, result }, brands] = await Promise.all([
+    getShopFilteredServer(searchParams, storeTheme, {
+      category: categoryName,
+    }),
+    getFilterableBrandsServer().catch(() => []),
+  ]);
   const products = result.cards;
   const pageHref = (page: number) => {
     const p = new URLSearchParams(filterParams);
@@ -106,6 +107,7 @@ const SearchPage = async (props: {
           searchParams={searchParams}
           resultCount={result.total}
           showGender
+          brands={brands}
         />
         </div>
       )}

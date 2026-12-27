@@ -148,6 +148,14 @@
 [data-theme="zoma"] a.zoma-category-card img {
   border-radius: 0;
 }
+/* Brands phase: homepage brand tiles are rectangular cards too —
+   the global 999px link radius would ellipse-clip the logo/name. */
+[data-theme="zoma"] a.zoma-brand-card {
+  border-radius: 18px;
+}
+[data-theme="zoma"] a.zoma-brand-card img {
+  border-radius: 0;
+}
 /* Lighter Cairo weights: street black-weight display type reads
    shouty for mothers; kids caps at extrabold. */
 :is([data-theme="kids"], [data-theme="zoma"]) .font-black {

@@ -45,6 +45,7 @@ export type createData = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   // Kids theme age range in months (absent/null = unknown).
+  brandId?: string | null;
   ageMinMonths?: number | null;
   ageMaxMonths?: number | null;
   gender?: string | null;

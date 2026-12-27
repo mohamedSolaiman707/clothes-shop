@@ -23,6 +23,8 @@ const MobileFilterSheet = dynamic(() => import("./mobile-filter-sheet"), { ssr: 
 
 export interface MobileShopControlsProps {
   categories: { id: string; category: string }[];
+  /** Brands phase: filterable brands (>=1 visible product). */
+  brands?: { name: string; slug: string; productCount: number }[];
   sizes: string[];
   priceBounds: Bounds;
   priceBoundsByCategory: Record<string, Bounds>;
@@ -54,6 +56,7 @@ const chip = (active: boolean) =>
 
 function MobileShopControlsInner({
   categories,
+  brands = [],
   sizes,
   priceBounds,
   priceBoundsByCategory,
@@ -141,6 +144,7 @@ function MobileShopControlsInner({
 
   const activeGender = searchParams.get("gender");
   const activeAge = searchParams.get("age");
+  const activeBrand = searchParams.get("brand");
   const sortValue = SORTS.some((s) => s.value === searchParams.get("sort"))
     ? searchParams.get("sort") ?? ""
     : "";
@@ -152,6 +156,7 @@ function MobileShopControlsInner({
     searchParams.get("size"),
     searchParams.get("price"),
     searchParams.get("rating"),
+    activeBrand,
   ].filter(Boolean).length;
 
   const openSheet = () => {
@@ -315,6 +320,46 @@ function MobileShopControlsInner({
                 className={`${chip(active)} snap-start`}
               >
                 {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Brands phase: brand chips, one horizontal scroll row like
+          age. Only brands with visible pieces; DB-filtered ?brand=. */}
+      {brands.length > 0 && (
+        <div
+          className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="التسوق حسب البراند"
+        >
+          <button
+            type="button"
+            aria-pressed={!activeBrand}
+            onClick={() => replaceParams((p) => p.delete("brand"))}
+            className={`${chip(!activeBrand)} snap-start`}
+          >
+            كل البراندات
+          </button>
+          {brands.map((brand) => {
+            const active = activeBrand === brand.slug;
+            return (
+              <button
+                key={brand.slug}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  replaceParams((p) => {
+                    if (active) p.delete("brand");
+                    else p.set("brand", brand.slug);
+                  })
+                }
+                className={`${chip(active)} snap-start`}
+              >
+                {brand.name}
+                <span className="ms-1 text-[11px] opacity-70">
+                  ({brand.productCount})
+                </span>
               </button>
             );
           })}

@@ -25,6 +25,7 @@ type initialState = {
   files: File[];
   isFeatured: boolean;
   categoryId: string;
+  brandId: string;
   sizes: SelectedSize[];
   discount?: string;
 };
@@ -47,6 +48,7 @@ const AddProduct = () => {
     price: "",
     category: "",
     categoryId: "",
+    brandId: "",
     files: [],
     isFeatured: false,
     sizes: selectedSizes,
@@ -54,6 +56,14 @@ const AddProduct = () => {
   };
 
   const [category, setCategory] = useState<Category[]>([]);
+  // Brands phase: brand list for the optional brand select.
+  const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    axios
+      .get("/api/brands?view=admin")
+      .then((res) => setBrands(res.data ?? []))
+      .catch(() => setBrands([]));
+  }, []);
   const [isLoading, setIsLoading] = useState(false);
   const [dataForm, setDataForm] = useState<initialState>(initialState);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -210,6 +220,7 @@ const AddProduct = () => {
       colors,
       variants,
       imageColors,
+      brandId: dataForm.brandId || undefined,
     };
 
     if (dataForm.discount !== undefined) {
@@ -368,6 +379,26 @@ const AddProduct = () => {
               );
             })}
         </select>
+        <label htmlFor="brand">البراند (اختياري)</label>
+        <select
+          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          name="brand"
+          id="brand"
+          value={dataForm.brandId}
+          onChange={(e) => setDataForm({ ...dataForm, brandId: e.target.value })}
+        >
+          <option value="">من غير براند</option>
+          {brands.map((brand) => (
+            <option key={brand.id} value={brand.id}>
+              {brand.name}
+            </option>
+          ))}
+        </select>
+        {brands.length === 0 && (
+          <p className="text-sm text-gray-500">
+            لسه مفيش براندات — ضيفها من قسم «البراندات» في القائمة الجانبية.
+          </p>
+        )}
         <label htmlFor="color">ألوان المنتج</label>
         <div className="flex items-center gap-2">
           <Input

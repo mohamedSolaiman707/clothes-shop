@@ -77,6 +77,7 @@ export async function POST(req: Request) {
       colors,
       variants,
       imageColors,
+      brandId,
     } = productInfo;
 
     if (
@@ -122,6 +123,25 @@ export async function POST(req: Request) {
       )
     );
 
+    // Brands phase: optional brand, validated server-side — an
+    // unknown id is rejected, never stored dangling.
+    let cleanBrandId: string | null = null;
+    if (brandId) {
+      const brand = await (db as never as {
+        brand: { findUnique: (a: unknown) => Promise<{ id: string } | null> };
+      }).brand.findUnique({
+        where: { id: String(brandId) },
+        select: { id: true },
+      });
+      if (!brand) {
+        return NextResponse.json(
+          { error: "البراند المختار غير موجود" },
+          { status: 400 }
+        );
+      }
+      cleanBrandId = brand.id;
+    }
+
     let priceDiscount: number = 0;
     if (discount > 0) {
       const mathDiscount = (discount / 100) * +price;
@@ -141,6 +161,7 @@ export async function POST(req: Request) {
         })),
         category,
         categoryId,
+        brandId: cleanBrandId,
         discount,
         finalPrice: priceDiscount,
         colors: cleanColors,

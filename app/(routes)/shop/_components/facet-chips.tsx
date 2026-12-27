@@ -39,13 +39,25 @@ export default function FacetChips({
   searchParams,
   resultCount,
   showGender = false,
+  brands = [],
+  activeBrandSlug,
+  brandBasePath,
 }: {
   basePath: string;
   searchParams: SearchParams;
   resultCount: number;
   /** Gender row is kids-mode only; street shop keeps its exact UI. */
   showGender?: boolean;
+  /** Brands phase: filterable brands (>=1 visible product). */
+  brands?: { name: string; slug: string; productCount: number }[];
+  /** Brand page: the brand being viewed (chips hop via ?brand=). */
+  activeBrandSlug?: string;
+  /** Where brand chips point (default: same listing, ?brand=slug). */
+  brandBasePath?: string;
 }) {
+  const activeBrand =
+    activeBrandSlug ??
+    (typeof searchParams.brand === "string" ? searchParams.brand : null);
   const activeGender = parseProductGender(
     typeof searchParams.gender === "string" ? searchParams.gender : null
   );
@@ -79,6 +91,49 @@ export default function FacetChips({
           );
         })}
       </div>
+      )}
+
+      {/* Brands phase: brand chips (?brand=slug), DB-filtered with
+          exact pagination. Only brands with visible pieces appear;
+          tapping the active brand clears just that facet. */}
+      {brands.length > 0 && (
+        <div
+          className="mb-3 flex flex-wrap items-center gap-2"
+          aria-label="التسوق حسب البراند"
+        >
+          <span className="text-sm font-extrabold text-neutral-500">
+            البراند:
+          </span>
+          <Link
+            href={hrefWith(brandBasePath ?? basePath, searchParams, "brand", null)}
+            aria-pressed={!activeBrand}
+            className={chipClass(!activeBrand)}
+          >
+            الكل
+          </Link>
+          {brands.map((brand) => {
+            const active = activeBrand === brand.slug;
+            return (
+              <Link
+                key={brand.slug}
+                href={hrefWith(
+                  brandBasePath ?? basePath,
+                  searchParams,
+                  "brand",
+                  active && !activeBrandSlug ? null : brand.slug
+                )}
+                aria-pressed={active}
+                className={chipClass(active)}
+              >
+                {brand.name}
+                <span className="ms-1 text-xs opacity-70">
+                  ({brand.productCount})
+                </span>
+                {active && !activeBrandSlug ? " ✕" : ""}
+              </Link>
+            );
+          })}
+        </div>
       )}
 
       {/* Age chips (?age=preset). */}

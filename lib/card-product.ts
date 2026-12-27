@@ -15,6 +15,10 @@ export function toCardProduct(product: Product): Product {
     description: "",
     category: product.category,
     categoryId: product.categoryId,
+    brandId: product.brandId ?? null,
+    brand: product.brand
+      ? { id: product.brand.id, name: product.brand.name, slug: product.brand.slug }
+      : null,
     price: product.price,
     discount: product.discount ?? null,
     finalPrice: product.finalPrice ?? null,

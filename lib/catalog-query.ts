@@ -36,6 +36,12 @@ export const SEARCH_TITLE_POOL_LIMIT = 100;
 
 export interface CatalogParams {
   q?: string;
+  /** Brands phase: brand SLUG from the URL (?brand=…). Resolved to
+   *  an id server-side before the where is built (unknown/disabled
+   *  slug = no matches, never silently unfiltered). */
+  brand?: string;
+  /** Internal: resolved brand id (set by server-data, not the URL). */
+  brandId?: string;
   sort?: string;
   age?: string;
   gender?: string;
@@ -49,6 +55,8 @@ export interface CatalogScope {
   /** Exact category NAME (the /shop/[category] route param). */
   category?: string | null;
   featuredOnly?: boolean;
+  /** Brands phase: exact brand id (the /brands/[slug] page). */
+  brandId?: string | null;
 }
 
 export function clampPage(page: unknown): number {
@@ -80,6 +88,10 @@ export function buildCatalogWhere(
   and.push({ category: { notIn: [...ADULT_CATEGORY_NAMES] } });
   if (scope.category) and.push({ category: scope.category });
   if (scope.featuredOnly) and.push({ featured: true });
+  // Brands phase: brand facet resolves in MongoDB via the
+  // [archivedAt, brandId, createdAt] index — pagination stays exact.
+  const brandId = scope.brandId ?? params.brandId;
+  if (brandId) and.push({ brandId });
 
   const gender = parseProductGender(params.gender ?? null);
   if (gender === "girls" || gender === "boys") {
@@ -293,6 +305,8 @@ export function buildTitleSearchWhere(
 export interface ScaleProductLike {
   title: string;
   category?: string | null;
+  /** Brands phase: brand name, so searching the brand finds its pieces. */
+  brandName?: string | null;
   description?: string | null;
   price: number;
   finalPrice?: number | null;
@@ -316,6 +330,7 @@ export function buildSearchText(
     [
       product.title,
       product.category ?? "",
+      product.brandName ?? "",
       product.description ?? "",
       ...(product.colors ?? []),
       ...variants.map((v) => v.color),

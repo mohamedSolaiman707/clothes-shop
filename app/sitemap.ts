@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import {
   absoluteUrl,
+  brandCanonicalPath,
   categoryCanonicalPath,
   productCanonicalPath,
 } from "@/lib/seo";
@@ -55,12 +56,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const { products, categories } = await getSitemapDataServer();
+    const { products, categories, brands } = await getSitemapDataServer();
     return [
       ...staticPages,
       ...categories.map((category) => ({
         url: absoluteUrl(categoryCanonicalPath(category.category)),
         lastModified: category.updatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+      ...brands.map((brand) => ({
+        url: absoluteUrl(brandCanonicalPath(brand.slug)),
+        lastModified: brand.updatedAt,
         changeFrequency: "weekly" as const,
         priority: 0.7,
       })),

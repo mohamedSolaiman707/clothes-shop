@@ -476,6 +476,19 @@ const Info: React.FC<InfoProps> = ({
     }
   };
 
+  // Brands phase: brand line under the title, linking to the brand
+  // page — only when the piece actually has a brand.
+  const brandLine = data.brand?.name ? (
+    <p className="mt-1 text-sm font-bold text-neutral-500">
+      البراند:{" "}
+      <Link
+        href={`/brands/${encodeURIComponent(data.brand.slug)}`}
+        className="font-extrabold text-brand-dark underline-offset-4 hover:underline"
+      >
+        {data.brand.name}
+      </Link>
+    </p>
+  ) : null;
   const ageLabel = ageRangeLabel(data);
   const genderText = genderLabel(data.gender);
   const ageBadge =
@@ -666,6 +679,7 @@ const Info: React.FC<InfoProps> = ({
         <h1 className="text-[20px] font-extrabold leading-snug sm:text-[24px] lg:text-[28px]">
           {data.title}
         </h1>
+        {brandLine}
         {ageBadge}
         {priceBlock}
         {modelInfoLine}
@@ -779,6 +793,7 @@ const Info: React.FC<InfoProps> = ({
       <h1 className="text-[20px] font-extrabold leading-snug sm:text-[24px] lg:text-[28px]">
         {data.title}
       </h1>
+      {brandLine}
       {ageBadge}
       {selectedVariant ? (
         // Selected size: its real price. Compare-at ONLY when the

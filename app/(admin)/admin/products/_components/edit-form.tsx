@@ -136,6 +136,15 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
     }
   );
   const [categories, setCategories] = useState<Category[]>([]);
+  // Brands phase: optional brand assignment ("" = unbranded).
+  const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
+  const [brandId, setBrandId] = useState<string>(data.brandId ?? "");
+  useEffect(() => {
+    axios
+      .get("/api/brands?view=admin")
+      .then((res) => setBrands(res.data ?? []))
+      .catch(() => setBrands([]));
+  }, []);
 
   const handleCheckboxChange = () => {
     setCheckBox((prevCheck) => !prevCheck);
@@ -264,6 +273,7 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
       )
     );
     formData.append("isFeatured", checkbox.toString());
+    formData.append("brandId", brandId);
     formData.append("productSizes", JSON.stringify(dataForm.productSizes));
     // Phase 1: send the full color list + combination table; the API
     // replaces the product's variants with exactly this set.
@@ -435,6 +445,27 @@ const EditForm = ({ data, onSubmit }: EditFormProps) => {
           </option>
         ))}
       </select>
+      <label htmlFor="brand">البراند (اختياري)</label>
+      <select
+        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        name="brand"
+        id="brand"
+        value={brandId}
+        onChange={(e) => setBrandId(e.target.value)}
+      >
+        <option value="">من غير براند</option>
+        {brands.map((brand) => (
+          <option key={brand.id} value={brand.id}>
+            {brand.name}
+          </option>
+        ))}
+      </select>
+      {brands.length === 0 && (
+        <p className="text-sm text-gray-500">
+          لسه مفيش براندات — ضيفها من قسم «البراندات» في القائمة الجانبية،
+          وبعدين ارجع اربط المنتج بيها.
+        </p>
+      )}
       {categorySizes.length > 0 && (
         <label htmlFor="size" className="pb-2">
           اختر مقاسات هذا المنتج

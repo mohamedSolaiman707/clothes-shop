@@ -148,6 +148,7 @@ export const LISTING_FILTER_KEYS = [
   "rating",
   "price",
   "size",
+  "brand",
   "page",
 ] as const;
 
@@ -209,6 +210,11 @@ export function productCanonicalPath(productId: string): string {
 
 export function categoryCanonicalPath(category: string): string {
   return `/shop/${encodeURIComponent(category)}`;
+}
+
+/** Brands phase: /brands/[slug] — slug is stored and rename-stable. */
+export function brandCanonicalPath(slug: string): string {
+  return `/brands/${encodeURIComponent(slug)}`;
 }
 
 /** True when the product can actually be bought right now. */

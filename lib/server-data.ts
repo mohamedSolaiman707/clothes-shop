@@ -47,6 +47,7 @@ import {
 import type { BrandCalibrationEntry, FitBias } from "@/lib/fit-engine";
 import type {
   BillboardRecord,
+  Brand,
   Category,
   CompleteLook,
   Product,
@@ -149,6 +150,9 @@ function attachRatingSummaries(products: Product[]): Product[] {
 const productListSelect = {
   id: true, title: true, description: true, imageURLs: true,
   category: true, categoryId: true, price: true, finalPrice: true,
+  // Brands phase: card brand line + brand-page link.
+  brandId: true,
+  brand: { select: { id: true, name: true, slug: true } },
   discount: true, featured: true, colors: true, createdAt: true,
   ageMinMonths: true, ageMaxMonths: true, gender: true,
   // ZOMA scale counters (rating/sales/price/stock without extra queries).
@@ -224,6 +228,21 @@ export async function getCatalogPageServer(
   const rawQuery = (params.q ?? "").trim();
   const detected = rawQuery ? detectGenderSearchTerm(rawQuery) : null;
   const effectiveParams: CatalogParams = { ...params };
+  // Brands phase: ?brand=<slug> resolves to the brand id here (one
+  // indexed lookup). Unknown or disabled slug = a sentinel id that
+  // matches nothing — the shopper asked for a brand we do not show,
+  // so an honest empty result beats silently listing everything.
+  if (effectiveParams.brand && !scope.brandId) {
+    const brand = await (db as never as {
+      brand: { findUnique: (a: unknown) => Promise<{ id: string; enabled: boolean } | null> };
+    }).brand
+      .findUnique({
+        where: { slug: effectiveParams.brand },
+        select: { id: true, enabled: true },
+      })
+      .catch(() => null);
+    effectiveParams.brandId = brand?.enabled ? brand.id : "__no_such_brand__";
+  }
   let searchQuery = rawQuery;
   if (detected?.gender) {
     if (!effectiveParams.gender) effectiveParams.gender = detected.gender;
@@ -735,7 +754,9 @@ async function getProductCoreServerUncached(
     include: {
       productSizes: true,
       variants: { include: { size: true } },
-    },
+      // Brands phase: brand line + link on the product page.
+      brand: { select: { id: true, name: true, slug: true, logoUrl: true } },
+    } as never,
   });
   if (!product) return null;
   // Hardening: archived product page is gone (404), like a deleted one.
@@ -901,6 +922,109 @@ async function getCategoryByNameServerUncached(
 }
 export const getCategoryByNameServer = cache(getCategoryByNameServerUncached);
 
+
+/**
+ * Brands phase: enabled brands with their VISIBLE product counts
+ * (non-archived, non-adult — the exact storefront where), counts
+ * grouped in MongoDB. Cached 1h under the catalog tag; every brand
+ * or product mutation invalidates it. Callers decide the surface:
+ * shop filter (>=1) vs homepage section (>=4, lib/brands.ts).
+ * Pre-push databases (no Brand collection yet) degrade to [] so
+ * the storefront never breaks before `prisma db push` runs.
+ */
+async function getBrandsServerUncached(): Promise<Brand[]> {
+  try {
+    const brandDb = (db as never as {
+      brand: {
+        findMany: (a: unknown) => Promise<
+          {
+            id: string;
+            name: string;
+            slug: string;
+            logoUrl: string | null;
+            description: string | null;
+            sortOrder: number;
+            enabled: boolean;
+            updatedAt: Date;
+          }[]
+        >;
+      };
+    }).brand;
+    const [brands, counts] = await Promise.all([
+      brandDb.findMany({
+        where: { enabled: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          logoUrl: true,
+          description: true,
+          sortOrder: true,
+          enabled: true,
+          updatedAt: true,
+        },
+      }),
+      (
+        db.product.groupBy as unknown as (args: unknown) => Promise<
+          { brandId: string | null; _count: { _all: number } }[]
+        >
+      )({
+        by: ["brandId"],
+        where: { AND: [buildCatalogWhere({}), { brandId: { not: null } }] },
+        _count: { _all: true },
+      }).catch(
+        () => [] as { brandId: string | null; _count: { _all: number } }[]
+      ),
+    ]);
+    const countByBrandId = new Map<string, number>(
+      counts
+        .filter((row) => row.brandId)
+        .map((row) => [row.brandId as string, row._count?._all ?? 0])
+    );
+    return serialize<Brand[]>(
+      brands.map((brand) => ({
+        ...brand,
+        productCount: countByBrandId.get(brand.id) ?? 0,
+      }))
+    );
+  } catch {
+    return [];
+  }
+}
+const getBrandsCached = unstable_cache(getBrandsServerUncached, ["catalog-brands"], {
+  revalidate: 3600,
+  tags: [CATALOG_CACHE_TAG],
+});
+export const getBrandsServer = cache(
+  async (): Promise<Brand[]> => getBrandsCached()
+);
+
+/** Shop-filter brands: enabled with >=1 visible product, chip-shaped. */
+export const getFilterableBrandsServer = cache(
+  async (): Promise<{ name: string; slug: string; productCount: number }[]> => {
+    const { filterableBrands } = await import("@/lib/brands");
+    const brands = await getBrandsServer().catch(() => []);
+    return filterableBrands(
+      brands.map((b) => ({ ...b, productCount: b.productCount ?? 0 }))
+    ).map((b) => ({ name: b.name, slug: b.slug, productCount: b.productCount }));
+  }
+);
+
+/** One enabled brand by slug (brand page + metadata), or null. */
+export const getBrandBySlugServer = cache(
+  async (slug: string): Promise<Brand | null> => {
+    let clean = slug;
+    try {
+      clean = decodeURIComponent(slug);
+    } catch {
+      // Already-decoded slugs pass through untouched.
+    }
+    const brands = await getBrandsServer();
+    return brands.find((brand) => brand.slug === clean) ?? null;
+  }
+);
+
 /** Billboards oldest-first (hero slide order), same as apiCalls sorted. */
 async function getBillboardsServerUncached(): Promise<BillboardRecord[]> {
   const rows = await db.billboard.findMany({
@@ -1030,6 +1154,7 @@ export async function getCartLookSuggestionServer(
 async function getSitemapDataUncached(): Promise<{
   products: { id: string; updatedAt: Date }[];
   categories: { category: string; updatedAt: Date }[];
+  brands: { slug: string; updatedAt: Date }[];
 }> {
   const [products, categories] = await Promise.all([
     db.product.findMany({
@@ -1042,8 +1167,17 @@ async function getSitemapDataUncached(): Promise<{
       orderBy: { updatedAt: "desc" },
     }),
   ]);
+  // Brands phase: only enabled brands with visible products enter
+  // the sitemap (an empty brand page is a thin page for crawlers).
+  const brands = (await getBrandsServer().catch(() => []))
+    .filter((brand) => (brand.productCount ?? 0) > 0)
+    .map((brand) => ({
+      slug: brand.slug,
+      updatedAt: new Date(brand.updatedAt ?? Date.now()),
+    }));
   // ZOMA-only: adult categories/products never enter the sitemap.
   return {
+    brands,
     products: (products as { id: string; updatedAt: Date; category?: string }[])
       .filter((product) => !isAdultCategoryProduct(product)),
     categories: (categories as { category: string; updatedAt: Date }[]).filter(
@@ -1060,5 +1194,6 @@ export const getSitemapDataServer = cache(
   async (): Promise<{
     products: { id: string; updatedAt: Date }[];
     categories: { category: string; updatedAt: Date }[];
+    brands: { slug: string; updatedAt: Date }[];
   }> => getSitemapDataCached()
 );
