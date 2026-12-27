@@ -73,12 +73,12 @@ const ShopPage = async (props: {
   return (
     <>
       {/* Quick-fixes phase: page heading + live result count. */}
-      <div className="mb-3 mt-4 flex flex-wrap items-end gap-x-4 gap-y-1 md:mb-5 md:mt-0">
-        <h1 className="text-[24px] font-extrabold lg:text-[32px]">
+      <div className="mb-2 mt-2.5 flex flex-wrap items-end gap-x-3 gap-y-0.5 md:mb-5 md:mt-0 md:gap-x-4">
+        <h1 className="text-[20px] font-extrabold leading-tight md:text-[24px] lg:text-[32px]">
           المتجر
-          <span className="mt-2 block h-1.5 w-16 bg-brand" />
+          <span className="mt-1 block h-1 w-12 bg-brand md:mt-2 md:h-1.5 md:w-16" />
         </h1>
-        <p className="pb-1 font-bold text-neutral-500">
+        <p className="pb-0.5 text-sm font-bold text-neutral-500 md:pb-1 md:text-base">
           {searchParams.q
             ? `عرض ${formatProductCount(result.total)} عن "${searchParams.q}"`
             : formatProductCount(result.total)}

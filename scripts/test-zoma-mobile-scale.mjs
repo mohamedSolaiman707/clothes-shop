@@ -13,11 +13,14 @@ check("age circles 64",hero.includes("h-16 w-16"));
 check("card image shorter mobile",card.includes("aspect-[4/5] sm:aspect-[3/4]"));
 check("card name 15 price16",card.includes("text-[15px]")&&card.includes("text-base font-black"));
 check("shop sticky under 60 header",shop.includes("top-[60px]"));
-check("shop search 44",shop.includes("min-h-11 w-full border-2 border-[#bfe3d2]"));
-check("chips 44",shop.includes("flex min-h-11 shrink-0"));
-for (const p of ["app/(routes)/shop/page.tsx","app/(routes)/cart/page.tsx","app/(routes)/favorites/page.tsx","app/(routes)/profile/page.tsx"]) {
+// Compact-filters phase (2026-12-28) supersedes 44px shop bar:
+check("shop search 40",shop.includes("h-10 w-full border-2 border-[#bfe3d2]"));
+check("chips 32",shop.includes("flex min-h-8 shrink-0"));
+for (const p of ["app/(routes)/cart/page.tsx","app/(routes)/favorites/page.tsx","app/(routes)/profile/page.tsx"]) {
   check("page title 24 "+p,read(p).includes("text-[24px] font-extrabold lg:text-[32px]"));
 }
+// Shop title compacted to 20 mobile / 24 md in compact-filters phase.
+check("shop title 20/24",read("app/(routes)/shop/page.tsx").includes("text-[20px] font-extrabold leading-tight md:text-[24px] lg:text-[32px]"));
 check("profile inputs 48",read("app/(routes)/profile/_components/profile-form.tsx").includes("flex h-12 w-full"));
 check("mobile body 14 scoped",css.includes("@media (max-width: 767px)")&&css.includes('[data-theme="zoma"] {\n    font-size: 14px;'));
 check("homepage section pad 24",read("app/(routes)/page.tsx").includes("py-6 lg:py-14"));

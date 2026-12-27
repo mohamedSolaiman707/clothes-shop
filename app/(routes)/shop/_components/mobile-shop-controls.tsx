@@ -3,6 +3,9 @@
 // ZOMA shop mobile concept 1 «منتجات أولًا»: sticky search, gender
 // segmented control, age chips in one horizontal scroll row, compact
 // sort + a filter button that opens a bottom sheet (category, age,
+// Compact-filters phase (2026-12-28): denser mobile scale — 40px
+// search, 36px gender/filter/sort, 32px chips — so products start
+// above the fold at 390px. Params/logic unchanged.
 // gender, size, price, rating). The huge filter panel no longer sits
 // above the products on mobile; desktop keeps its sidebar untouched.
 // Every control writes the exact same URL params as before
@@ -48,7 +51,7 @@ const GENDERS = [
 
 
 const chip = (active: boolean) =>
-  `flex min-h-11 shrink-0 items-center justify-center border-2 px-3 text-[13px] font-extrabold transition ${
+  `flex min-h-8 shrink-0 items-center justify-center border-2 px-2.5 text-xs font-extrabold transition ${
     active
       ? "border-brand bg-brand text-white shadow-hard-brand"
       : "border-[#f3d9e2] bg-white text-ink hover:bg-paper"
@@ -238,12 +241,12 @@ function MobileShopControlsInner({
   return (
     <div className="md:hidden">
       {/* Sticky search under the 60px mobile header. */}
-      <div className="sticky top-[60px] z-30 -mx-4 bg-paper/95 px-4 pb-2 pt-2 backdrop-blur">
+      <div className="sticky top-[60px] z-30 -mx-4 bg-paper/95 px-4 pb-1.5 pt-1.5 backdrop-blur">
         <form onSubmit={submitSearch} role="search">
           <label className="relative block">
             <span className="sr-only">ابحثي عن منتج لطفلك</span>
             <Search
-              className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-dark"
+              className="pointer-events-none absolute start-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-brand-dark"
               aria-hidden
             />
             <input
@@ -253,7 +256,7 @@ function MobileShopControlsInner({
               type="search"
               enterKeyHint="search"
               placeholder="ابحثي عن منتج لطفلك…"
-              className="min-h-11 w-full border-2 border-[#bfe3d2] bg-white ps-10 pe-3.5 text-sm font-bold shadow-hard outline-none placeholder:text-neutral-400 focus:border-brand"
+              className="h-10 w-full border-2 border-[#bfe3d2] bg-white ps-9 pe-3 text-[13px] font-bold shadow-hard outline-none placeholder:text-neutral-400 focus:border-brand"
             />
           </label>
         </form>
@@ -262,7 +265,7 @@ function MobileShopControlsInner({
       {/* Gender segmented control. */}
       {kidsMode && (
         <div
-          className="mt-1 grid grid-cols-3 gap-1 rounded-full border-2 border-[#f3d9e2] bg-white p-1"
+          className="mt-1 grid grid-cols-3 gap-0.5 rounded-full border-2 border-[#f3d9e2] bg-white p-0.5"
           role="group"
           aria-label="التسوق حسب النوع"
         >
@@ -279,7 +282,7 @@ function MobileShopControlsInner({
                     else p.delete("gender");
                   })
                 }
-                className={`min-h-11 text-sm font-extrabold transition ${
+                className={`min-h-9 text-[13px] font-extrabold transition ${
                   active ? "bg-brand text-white shadow-hard-brand" : "text-ink"
                 }`}
               >
@@ -293,7 +296,7 @@ function MobileShopControlsInner({
       {/* Age chips: one horizontal scroll row, never wraps. */}
       {kidsMode && (
         <div
-          className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 mt-2 flex snap-x gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="التسوق حسب العمر"
         >
           <button
@@ -330,7 +333,7 @@ function MobileShopControlsInner({
           age. Only brands with visible pieces; DB-filtered ?brand=. */}
       {brands.length > 0 && (
         <div
-          className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 mt-1.5 flex snap-x gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="التسوق حسب البراند"
         >
           <button
@@ -357,7 +360,7 @@ function MobileShopControlsInner({
                 className={`${chip(active)} snap-start`}
               >
                 {brand.name}
-                <span className="ms-1 text-[11px] opacity-70">
+                <span className="ms-1 text-[10px] opacity-70">
                   ({brand.productCount})
                 </span>
               </button>
@@ -367,23 +370,23 @@ function MobileShopControlsInner({
       )}
 
       {/* Filter button + compact sort on one row. */}
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-1.5 flex items-center gap-1.5">
         <button
           type="button"
           onClick={openSheet}
           aria-haspopup="dialog"
-          className="relative flex min-h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-white px-3 text-[13px] font-extrabold shadow-hard"
+          className="relative flex min-h-9 shrink-0 items-center gap-1 border-2 border-ink bg-white px-2.5 text-xs font-extrabold shadow-hard"
         >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
           فلترة
           {activeFilterCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-extrabold text-white">
+            <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-white">
               {activeFilterCount}
             </span>
           )}
         </button>
-        <label className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="shrink-0 text-sm font-extrabold text-neutral-500">
+        <label className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="shrink-0 text-xs font-extrabold text-neutral-500">
             ترتيب
           </span>
           <select
@@ -395,7 +398,7 @@ function MobileShopControlsInner({
                 else p.delete("sort");
               })
             }
-            className="min-h-11 min-w-0 flex-1 border-2 border-[#f3d9e2] bg-white px-2 text-sm font-bold"
+            className="min-h-9 min-w-0 flex-1 border-2 border-[#f3d9e2] bg-white px-2 text-[13px] font-bold"
           >
             {SORTS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -408,7 +411,7 @@ function MobileShopControlsInner({
           <button
             type="button"
             onClick={() => router.replace(pathName)}
-            className="min-h-11 shrink-0 px-1 text-sm font-extrabold text-brand-dark underline underline-offset-4"
+            className="min-h-9 shrink-0 px-1 text-xs font-extrabold text-brand-dark underline underline-offset-4"
           >
             مسح
           </button>
