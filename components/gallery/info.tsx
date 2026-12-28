@@ -75,6 +75,8 @@ interface InfoProps {
   exchangeDays?: number;
   /** Hardening: honest shipping coverage label from priced rates. */
   shippingCoverageLabel?: string;
+  /** Bosta customer phase: trust line only when admin-enabled. */
+  bostaEnabled?: boolean;
 }
 
 /** Design phase: trust badges row (shipping / COD / size exchange). */
@@ -258,6 +260,7 @@ const Info: React.FC<InfoProps> = ({
   fitCounts = null,
   exchangeDays = 14,
   shippingCoverageLabel = "شحن داخل مصر",
+  bostaEnabled = false,
 }) => {
   const cart = useCart();
   const router = useRouter();
@@ -422,6 +425,11 @@ const Info: React.FC<InfoProps> = ({
       >
         تفاصيل الشحن
       </Link>
+      {bostaEnabled ? (
+        <span className="block w-full font-bold text-[#1F7A5C]">
+          الشحن والتوصيل عن طريق Bosta
+        </span>
+      ) : null}
       {shippingEstimates.length > 0 ? (
         <span className="block w-full text-neutral-500">
           {`مدة التوصيل التقديرية: ${shippingEstimates

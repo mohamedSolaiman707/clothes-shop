@@ -12,6 +12,7 @@ import {
   clientIpFromRequest,
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit-server";
+import { getBostaEnabledServer } from "@/lib/store-settings-server";
 
 // Order-tracking phase: fallback form lookup (order number + mobile).
 // Security contract:
@@ -68,7 +69,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: GENERIC_ERROR }, { status: 404 });
     }
 
-    return NextResponse.json({ order: toTrackingPayload(order) });
+    return NextResponse.json({
+      order: toTrackingPayload(order, {
+        bostaEnabled: await getBostaEnabledServer(),
+      }),
+    });
   } catch (error) {
     console.error("Order tracking lookup failed:", error);
     return NextResponse.json(

@@ -9,6 +9,11 @@ import {
   isOrderPaid,
   type FulfillmentStatus,
 } from "@/lib/order-status";
+import {
+  bostaCustomerStatus,
+  codAmountToPrepare,
+  type BostaCustomerStatus,
+} from "@/lib/bosta";
 
 /**
  * The only order shape ever shown on a tracking page (link or form):
@@ -40,16 +45,32 @@ export interface TrackingPayload {
     quantity: number;
     lineTotal: number;
   }>;
-  /** Bosta prep: carrier tracking number/link once a shipment
-   *  exists (null before). Safe to show: it is the customer's own
-   *  shipment reference, no personal data. */
+  /** Bosta prep + customer phase: carrier tracking number/link once
+   *  a shipment exists (null before). Safe to show: it is the
+   *  customer's own shipment reference, no personal data. ALL Bosta
+   *  fields are null unless the admin Bosta toggle is ON — disabled
+   *  means zero Bosta mention, even for an existing shipment. */
   bostaTrackingNumber: string | null;
   bostaTrackingUrl: string | null;
+  /** Human Arabic shipment line («طلبك في الطريق» …), never the raw
+   *  admin/warehouse label. Null when Bosta is off or no shipment. */
+  bostaCustomerStatus: BostaCustomerStatus | null;
+  /** Exact cash to prepare on delivery (unpaid COD only), gated on
+   *  the same Bosta toggle. Null when nothing to prepare. */
+  codAmountToPrepare: number | null;
   /** Fit Engine: this order's size-exchange requests (status only). */
   exchangeRequests: PublicExchangeRequest[];
 }
 
-export function toTrackingPayload(order: any): TrackingPayload {
+export function toTrackingPayload(
+  order: any,
+  options?: { bostaEnabled?: boolean }
+): TrackingPayload {
+  const bostaEnabled = options?.bostaEnabled === true;
+  const trackingNumber =
+    bostaEnabled && order.bostaTrackingNumber
+      ? String(order.bostaTrackingNumber)
+      : null;
   return {
     orderNumber: order.orderNumber,
     status: fulfillmentStatus(order.status),
@@ -75,9 +96,20 @@ export function toTrackingPayload(order: any): TrackingPayload {
         Number(item.unitPrice ?? 0) * (item.quantity ?? 1)
       ),
     })),
-    bostaTrackingNumber: order.bostaTrackingNumber ?? null,
-    bostaTrackingUrl: order.bostaTrackingNumber
-      ? `https://bosta.co/tracking-shipment?trackingNumber=${encodeURIComponent(order.bostaTrackingNumber)}`
+    bostaTrackingNumber: trackingNumber,
+    bostaTrackingUrl: trackingNumber
+      ? `https://bosta.co/tracking-shipment?trackingNumber=${encodeURIComponent(trackingNumber)}`
+      : null,
+    bostaCustomerStatus: trackingNumber
+      ? bostaCustomerStatus(order.bostaStatus, order.status)
+      : null,
+    codAmountToPrepare: bostaEnabled
+      ? codAmountToPrepare({
+          paymentMethod: order.paymentMethod,
+          isPaid: isOrderPaid(order),
+          status: order.status,
+          total: Number(order.total ?? 0),
+        })
       : null,
     exchangeRequests: (order.exchangeRequests ?? []).map((row: any) => ({
       id: row.id,

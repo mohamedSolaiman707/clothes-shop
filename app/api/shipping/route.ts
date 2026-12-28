@@ -8,6 +8,7 @@ import { zoneByKey } from "@/lib/shipping";
 import { getShippingConfigServer } from "@/lib/shipping-server";
 import { EXCHANGE_DAYS_KEY } from "@/lib/hardening";
 import {
+  getBostaEnabledServer,
   getExchangeDaysServer,
   getGiftWrapSettingsServer,
 } from "@/lib/store-settings-server";
@@ -31,14 +32,18 @@ function validPrice(value: unknown): number | null {
 
 export async function GET() {
   try {
-    const [data, exchangeDays, gift] = await Promise.all([
+    const [data, exchangeDays, gift, bostaEnabled] = await Promise.all([
       getShippingConfigServer(),
       getExchangeDaysServer(),
       getGiftWrapSettingsServer(),
+      getBostaEnabledServer(),
     ]);
     return NextResponse.json({
       ...data,
       exchangeDays,
+      // Bosta customer phase: display gate only — the trust line and
+      // COD-prepare line render solely when the admin toggle is on.
+      bostaEnabled,
       giftWrapEnabled: gift.enabled,
       giftWrapFee: gift.fee,
       giftWrapFreeAbove: gift.freeAbove,

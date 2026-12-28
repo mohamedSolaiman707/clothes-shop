@@ -36,6 +36,7 @@ import {
   getShippingEstimatesServer,
 } from "@/lib/server-data";
 import {
+  getBostaEnabledServer,
   getExchangeDaysServer,
   getShippingCoverageServer,
 } from "@/lib/store-settings-server";
@@ -188,6 +189,7 @@ const ProductPage = async ({
     shippingEstimates,
     exchangeDays,
     shippingCoverage,
+    bostaEnabled,
     ratingFit,
   ] = await Promise.all([
     getProductDisplayExtrasServer(core),
@@ -200,6 +202,8 @@ const ProductPage = async ({
     getShippingEstimatesServer(),
     getExchangeDaysServer(),
     getShippingCoverageServer(),
+    // Bosta customer phase: trust line gate (admin toggle).
+    getBostaEnabledServer(),
     getProductRatingFitSummaryServer(core.id).catch(() => ({
       summary: null,
       fitCounts: null,
@@ -237,6 +241,7 @@ const ProductPage = async ({
         fitCounts={ratingFit.fitCounts}
         exchangeDays={exchangeDays}
         shippingCoverageLabel={shippingCoverage.label}
+        bostaEnabled={bostaEnabled}
         belowFold={
           <Suspense fallback={<BelowFoldFallback />}>
             <ProductBelowFold product={product} />

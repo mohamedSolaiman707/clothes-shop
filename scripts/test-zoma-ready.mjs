@@ -26,7 +26,7 @@ writeFileSync(join(dir, "types-stub.mjs"), "export {};\n");
 for (const name of [
   "kids-theme", "zoma-preset", "cart-storage", "complete-look",
   "format", "variants", "governorates", "shipping", "checkout",
-  "order-status", "exchange", "tracking", "brand", "ai-model-shared",
+  "order-status", "exchange", "bosta", "tracking", "brand", "ai-model-shared",
   "images", "storefront-display", "fit-engine",
 ]) transpile(name);
 

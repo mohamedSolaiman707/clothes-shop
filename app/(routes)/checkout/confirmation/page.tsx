@@ -30,6 +30,15 @@ const ConfirmationPage = () => {
   const [order, setOrder] = useState<PlacedOrderSummary | null>(null);
   const [checked, setChecked] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Bosta customer phase: COD-prepare line only when the admin
+  // Bosta toggle is on (same gate as the trust line).
+  const [bostaEnabled, setBostaEnabled] = useState(false);
+  useEffect(() => {
+    fetch("/api/shipping")
+      .then((res) => res.json())
+      .then((data) => setBostaEnabled(data?.bostaEnabled === true))
+      .catch(() => setBostaEnabled(false));
+  }, []);
 
   // Order-tracking phase: the secret tracking link rides along in the
   // sessionStorage summary, so it survives a refresh in this tab. If it
@@ -258,6 +267,13 @@ const ConfirmationPage = () => {
                   <span>الإجمالي عند الاستلام</span>
                   <span className="text-[#2FA37C]">{formatPrice(order.total)}</span>
                 </div>
+                {bostaEnabled &&
+                order.paymentMethod === "cod" &&
+                order.total > 0 ? (
+                  <p className="rounded-2xl bg-[#FFFBF2] px-4 py-3 text-center text-base font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2]">
+                    جهزي {formatPrice(order.total)} كاش عند الاستلام
+                  </p>
+                ) : null}
               </div>
             </section>
 

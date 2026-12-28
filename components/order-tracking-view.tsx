@@ -175,25 +175,53 @@ const OrderTrackingView = ({
           </ol>
         )}
 
-        {order.bostaTrackingNumber ? (
-          <p className="mt-4 text-center text-sm font-bold text-neutral-700">
-            رقم تتبع الشحنة عند Bosta:{" "}
-            <span dir="ltr" className="font-extrabold">
-              {order.bostaTrackingNumber}
-            </span>
-            {order.bostaTrackingUrl ? (
-              <>
-                {" — "}
-                <a
-                  href={order.bostaTrackingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
-                >
-                  تابعي الشحنة عند Bosta
-                </a>
-              </>
+        {/* Bosta customer phase: human shipment status + tracking
+            link + courier note. Payload fields are null unless the
+            admin Bosta toggle is on, so nothing renders when off. */}
+        {order.bostaTrackingNumber && order.bostaCustomerStatus ? (
+          <div
+            className={`mt-5 rounded-2xl border p-4 text-center ${
+              order.bostaCustomerStatus.tone === "problem"
+                ? "border-amber-300 bg-amber-50"
+                : order.bostaCustomerStatus.tone === "done"
+                  ? "border-[#BFE3D2] bg-emerald-50"
+                  : "border-[#BFE3D2] bg-[#F4FBF7]"
+            }`}
+          >
+            <p className="text-base font-extrabold">
+              {order.bostaCustomerStatus.text}
+            </p>
+            {order.bostaCustomerStatus.courierNote &&
+            order.status === "shipped" ? (
+              <p className="mt-1 text-sm font-semibold text-neutral-600">
+                المندوب هيكلمك قبل ما يوصل، خلي موبايلك قريب منك.
+              </p>
             ) : null}
+            <p className="mt-2 text-sm font-bold text-neutral-700">
+              رقم تتبع الشحنة عند Bosta:{" "}
+              <span dir="ltr" className="font-extrabold">
+                {order.bostaTrackingNumber}
+              </span>
+              {order.bostaTrackingUrl ? (
+                <>
+                  {" — "}
+                  <a
+                    href={order.bostaTrackingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
+                  >
+                    تابعي الشحنة عند Bosta
+                  </a>
+                </>
+              ) : null}
+            </p>
+          </div>
+        ) : null}
+
+        {order.codAmountToPrepare ? (
+          <p className="mt-4 rounded-2xl bg-[#FFFBF2] px-4 py-3 text-center text-base font-extrabold text-[#1F7A5C] ring-1 ring-[#BFE3D2]">
+            جهزي {formatPrice(order.codAmountToPrepare)} كاش عند الاستلام
           </p>
         ) : null}
 

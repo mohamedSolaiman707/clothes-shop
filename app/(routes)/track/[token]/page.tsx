@@ -9,6 +9,7 @@ import { toTrackingPayload } from "@/lib/tracking";
 import { verifyTrackingToken } from "@/lib/tracking-token";
 import ReviewForm from "@/components/reviews/review-form";
 import { getReviewsForOrderItemsServer } from "@/lib/reviews-server";
+import { getBostaEnabledServer } from "@/lib/store-settings-server";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,9 @@ const TrackTokenPage = async ({
         {order ? (
           <div className="mt-6 sm:mt-8">
             <OrderTrackingView
-              order={toTrackingPayload(order)}
+              order={toTrackingPayload(order, {
+                bostaEnabled: await getBostaEnabledServer(),
+              })}
               trackingToken={decodeURIComponent(token)}
             />
             {order.status === "delivered" ? (

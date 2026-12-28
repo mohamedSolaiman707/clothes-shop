@@ -39,6 +39,8 @@ type ProductItemProps = {
   /** Hardening: exchange window + coverage label (server props). */
   exchangeDays?: number;
   shippingCoverageLabel?: string;
+  /** Bosta customer phase: trust line only when admin-enabled. */
+  bostaEnabled?: boolean;
 };
 
 // SEO + speed phase: product and category sizes arrive as
@@ -55,6 +57,7 @@ const ProductItem = ({
   belowFold,
   exchangeDays = 14,
   shippingCoverageLabel = "شحن داخل مصر",
+  bostaEnabled = false,
 }: ProductItemProps) => {
   // Per-color images: the selected color lives here so the gallery and
   // the info panel (color picker) always share it.
@@ -160,6 +163,7 @@ const ProductItem = ({
                 fitCounts={fitCounts}
                 exchangeDays={exchangeDays}
                 shippingCoverageLabel={shippingCoverageLabel}
+                bostaEnabled={bostaEnabled}
               />
             </div>
           </div>

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { http as axios } from "@/lib/http";
 import { toast } from "@/lib/toast";
 import { useAuthState } from "@/providers/clerk-gate";
-import { Banknote, ChevronDown, Gift, ShoppingBag, TicketPercent } from "lucide-react";
+import { Banknote, ChevronDown, Gift, ShoppingBag, TicketPercent, Truck } from "lucide-react";
 
 import Image from "next/image";
 
@@ -103,6 +103,9 @@ const CheckoutPage = () => {
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
   const [giftWrapEnabled, setGiftWrapEnabled] = useState(false);
+  // Bosta customer phase: trust line only when the admin toggle is
+  // on (from /api/shipping) — never promise a carrier not in use.
+  const [bostaEnabled, setBostaEnabled] = useState(false);
   const [giftWrapFee, setGiftWrapFee] = useState(0);
   const [giftWrapFreeAbove, setGiftWrapFreeAbove] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -166,6 +169,7 @@ const CheckoutPage = () => {
         setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
         const giftEnabled = data.giftWrapEnabled === true;
         setGiftWrapEnabled(giftEnabled);
+        setBostaEnabled(data.bostaEnabled === true);
         setGiftWrapFee(Math.max(0, Number(data.giftWrapFee) || 0));
         setGiftWrapFreeAbove(
           Math.max(0, Number(data.giftWrapFreeAbove) || 0)
@@ -878,6 +882,12 @@ const CheckoutPage = () => {
                 {selectedRate?.deliveryEstimate ? (
                   <p className="text-sm font-semibold text-neutral-500">
                     {`مدة التوصيل التقديرية: ${formatDeliveryEstimate(selectedRate.deliveryEstimate)}`}
+                  </p>
+                ) : null}
+                {bostaEnabled ? (
+                  <p className="flex items-center gap-1.5 text-sm font-bold text-[#1F7A5C]">
+                    <Truck size={16} strokeWidth={2.4} aria-hidden />
+                    الشحن والتوصيل عن طريق Bosta
                   </p>
                 ) : null}
                 <div className="flex items-center justify-between border-t border-[#DDEEE5] pt-4 text-lg font-extrabold">

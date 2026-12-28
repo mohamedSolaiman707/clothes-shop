@@ -32,6 +32,7 @@ import {
   type StoreTheme,
 } from "@/lib/kids-theme";
 import { getShippingConfigServer } from "@/lib/shipping-server";
+import { BOSTA_ENABLED_KEY, parseBostaEnabled } from "@/lib/bosta";
 
 export {
   STORE_SETTINGS_CACHE_TAG,
@@ -100,6 +101,19 @@ export const getGiftWrapSettingsServer = cache(
       fee: parseGiftWrapFee(map[GIFT_WRAP_FEE_KEY]),
       freeAbove: parseGiftWrapFreeAbove(map[GIFT_WRAP_FREE_ABOVE_KEY]),
     };
+  }
+);
+
+/**
+ * Bosta customer phase: is the Bosta integration enabled in admin?
+ * Gates EVERY customer-facing Bosta mention (trust line, tracking
+ * number/status, courier note) — default OFF, any read failure =
+ * no Bosta promise the brand has not switched on.
+ */
+export const getBostaEnabledServer = cache(
+  async function getBostaEnabledServer(): Promise<boolean> {
+    const map = await getStoreSettingsMapServer();
+    return parseBostaEnabled(map[BOSTA_ENABLED_KEY]);
   }
 );
 

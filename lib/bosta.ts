@@ -503,3 +503,93 @@ export function bostaTrackingUrl(
   if (!tn) return null;
   return `https://bosta.co/tracking-shipment?trackingNumber=${encodeURIComponent(tn)}`;
 }
+
+// Bosta customer phase: what the CUSTOMER sees. The stored bostaStatus
+// is the admin label (warehouse/route wording); she only ever gets a
+// calm human line — never raw codes, hub states, lost/damaged wording
+// or internal costs. Everything here is additionally gated on the
+// admin Bosta toggle by the callers: disabled = no Bosta mention at
+// all, same honesty rule as gift wrap.
+
+export type BostaCustomerTone = "progress" | "problem" | "done" | "returned";
+
+export interface BostaCustomerStatus {
+  text: string;
+  tone: BostaCustomerTone;
+  /** Show «المندوب هيكلمك قبل ما يوصل» under the status. */
+  courierNote: boolean;
+}
+
+/**
+ * Map the stored admin Bosta label (+ order fulfillment status as a
+ * fallback) to the customer line. Unknown labels degrade to the
+ * generic in-transit line, never to the raw label.
+ */
+export function bostaCustomerStatus(
+  storedLabel: string | null | undefined,
+  orderStatus?: string | null
+): BostaCustomerStatus {
+  const label = (storedLabel ?? "").trim();
+  if (label.includes("خرجت للتوصيل")) {
+    return {
+      text: "طلبك خرج للتوصيل",
+      tone: "progress",
+      courierNote: true,
+    };
+  }
+  if (label.includes("تم التوصيل") || orderStatus === "delivered") {
+    return { text: "تم التوصيل", tone: "done", courierNote: false };
+  }
+  if (
+    label.includes("مشكلة") ||
+    label.includes("مفقودة") ||
+    label.includes("تالفة")
+  ) {
+    return {
+      text: "حصلت مشكلة في التوصيل، هنكلمك ونحاول تاني",
+      tone: "problem",
+      courierNote: false,
+    };
+  }
+  if (label.includes("اتلغت")) {
+    return {
+      text: "حصلت مشكلة في الشحن، هنكلمك ونرتب معاكي من جديد",
+      tone: "problem",
+      courierNote: false,
+    };
+  }
+  if (label.includes("رجعت") || orderStatus === "returned") {
+    return {
+      text: "الطلب رجع للمتجر، هنكلمك",
+      tone: "returned",
+      courierNote: false,
+    };
+  }
+  // Pickup requested / route / warehouse / in transit / unknown:
+  // one calm line, no internal geography.
+  return { text: "طلبك في الطريق", tone: "progress", courierNote: true };
+}
+
+/**
+ * Exact cash to prepare on delivery, or null when there is nothing
+ * to prepare (paid, online payment, delivered/cancelled/returned,
+ * or a zero total). COD total already includes shipping + gift fee.
+ */
+export function codAmountToPrepare(order: {
+  paymentMethod?: string | null;
+  isPaid?: boolean | null;
+  status?: string | null;
+  total?: number | null;
+}): number | null {
+  if ((order.paymentMethod ?? "cod") !== "cod") return null;
+  if (order.isPaid || order.status === "paid") return null;
+  if (
+    order.status === "delivered" ||
+    order.status === "cancelled" ||
+    order.status === "returned"
+  ) {
+    return null;
+  }
+  const total = Number(order.total ?? 0);
+  return total > 0 ? total : null;
+}
