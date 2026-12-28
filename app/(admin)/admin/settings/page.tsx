@@ -4,6 +4,7 @@ import { ClerkUserProfile } from "@/components/clerk-islands";
 import FitCalibrationPanel from "./_components/fit-calibration-panel";
 import AiPanelToggle from "./_components/ai-panel-toggle";
 import StoreThemePanel from "./_components/store-theme-panel";
+import BostaPanel from "./_components/bosta-panel";
 
 // Hardening Group C: one settings hub — every store setting is
 // reachable from here (shipping + exchange days live on the shipping
@@ -18,6 +19,11 @@ const settingLinks = [
     href: "#store-theme",
     title: "هوية المتجر",
     hint: "ZOMA هي هوية المتجر الافتراضية والوحيدة، وإعدادات تغليف هدية المولود",
+  },
+  {
+    href: "#bosta",
+    title: "ربط Bosta للشحن",
+    hint: "إنشاء شحنات Bosta من الطلبات المؤكدة وتحديث حالتها تلقائيًا",
   },
   {
     href: "#fit-calibration",
@@ -61,6 +67,9 @@ const SettingsPage = () => {
           storefront size recommendation for every product. */}
       <section id="store-theme" className="w-full scroll-mt-20">
         <StoreThemePanel />
+      </section>
+      <section id="bosta" className="w-full scroll-mt-20">
+        <BostaPanel />
       </section>
       <section id="fit-calibration" className="w-full scroll-mt-20">
         <FitCalibrationPanel />

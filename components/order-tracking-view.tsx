@@ -175,6 +175,28 @@ const OrderTrackingView = ({
           </ol>
         )}
 
+        {order.bostaTrackingNumber ? (
+          <p className="mt-4 text-center text-sm font-bold text-neutral-700">
+            رقم تتبع الشحنة عند Bosta:{" "}
+            <span dir="ltr" className="font-extrabold">
+              {order.bostaTrackingNumber}
+            </span>
+            {order.bostaTrackingUrl ? (
+              <>
+                {" — "}
+                <a
+                  href={order.bostaTrackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-extrabold text-brand-dark underline decoration-2 underline-offset-4"
+                >
+                  تابعي الشحنة عند Bosta
+                </a>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+
         {!terminal && !delivered && statusDate ? (
           <p className="mt-4 text-center text-sm font-semibold text-neutral-500">
             آخر تحديث للحالة: {statusDate}

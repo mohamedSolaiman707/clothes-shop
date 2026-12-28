@@ -47,7 +47,8 @@ import {
   nextFulfillmentStatus,
   whatsAppOrderHref,
 } from "@/lib/order-quick-actions";
-import { Loader2, MessageCircle, Search, X } from "lucide-react";
+import { Loader2, MessageCircle, Printer, Search, Truck, X } from "lucide-react";
+import { bostaReadiness, bostaTrackingUrl } from "@/lib/bosta";
 
 // Phase 4: a real orders-management screen — status filter chips, an
 // expandable detail panel (customer, items, totals as stored), a status
@@ -113,6 +114,10 @@ type Order = {
   userId?: string | null;
   exchangeRequests?: ExchangeRequest[];
   riskScore?: number; riskFlags?: string[]; needsWhatsAppConfirmation?: boolean;
+  bostaDeliveryId?: string | null;
+  bostaTrackingNumber?: string | null;
+  bostaStatus?: string | null;
+  bostaAwbUrl?: string | null;
 };
 
 const itemUnitPrice = (item: OrderItem) =>
@@ -191,6 +196,28 @@ const TableOrders = () => {
   const [searchInput, setSearchInput] = useState(initialQuery);
   const [searchQuery, setSearchQuery] = useState(initialQuery.trim());
   const [advancingId, setAdvancingId] = useState<string | null>(null);
+  // Bosta prep: readiness (enabled + server key) decides whether the
+  // create-shipment button is live or disabled with its reason.
+  const [bostaState, setBostaState] = useState<{
+    enabled: boolean;
+    keyConfigured: boolean;
+  } | null>(null);
+  const [creatingShipmentId, setCreatingShipmentId] = useState<string | null>(
+    null
+  );
+  useEffect(() => {
+    axios
+      .get("/api/admin/bosta")
+      .then((res) =>
+        setBostaState({
+          enabled: res.data?.enabled === true,
+          keyConfigured: res.data?.keyConfigured === true,
+        })
+      )
+      .catch(() =>
+        setBostaState({ enabled: false, keyConfigured: false })
+      );
+  }, []);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -348,6 +375,31 @@ const TableOrders = () => {
       );
     } finally {
       setAdvancingId(null);
+    }
+  };
+
+  // Bosta prep: create the shipment for a confirmed order. The
+  // server is idempotent (existing deliveryId returns as-is) and
+  // advances the order to shipped only after Bosta accepts; any
+  // failure toasts Bosta's Arabic reason and changes nothing.
+  const createShipment = async (order: Order) => {
+    if (creatingShipmentId) return;
+    setCreatingShipmentId(order.id);
+    try {
+      const res = await axios.post(`/api/admin/orders/${order.id}/bosta`);
+      toast.success(
+        res.data?.alreadyExisted
+          ? `الشحنة موجودة أصلًا — رقم التتبع ${res.data?.trackingNumber ?? ""}`
+          : `اتعملت شحنة Bosta — رقم التتبع ${res.data?.trackingNumber ?? ""}`
+      );
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    } catch (err) {
+      toast.error(
+        (err as any)?.response?.data?.error ??
+          "تعذر إنشاء شحنة Bosta — الطلب فضل زي ما هو"
+      );
+    } finally {
+      setCreatingShipmentId(null);
     }
   };
 
@@ -729,6 +781,87 @@ const TableOrders = () => {
                           <MessageCircle className="h-4 w-4" />
                           واتساب
                         </a>
+                      ) : null}
+                      {order.bostaDeliveryId ? (
+                        <>
+                          <a
+                            href={
+                              bostaTrackingUrl(order.bostaTrackingNumber) ??
+                              "https://app.bosta.co"
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-violet-600 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-800 transition hover:bg-violet-100"
+                          >
+                            <Truck className="h-4 w-4" />
+                            تتبع Bosta
+                            {order.bostaTrackingNumber ? (
+                              <span dir="ltr">{order.bostaTrackingNumber}</span>
+                            ) : null}
+                          </a>
+                          <a
+                            href={order.bostaAwbUrl || "https://app.bosta.co"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex min-h-10 items-center justify-center gap-1.5 rounded border border-[#23404D] bg-white px-3 py-2 text-sm font-semibold transition hover:bg-neutral-100"
+                          >
+                            <Printer className="h-4 w-4" />
+                            بوليصة Bosta
+                          </a>
+                          {order.bostaStatus ? (
+                            <span className="text-center text-xs font-bold text-violet-700">
+                              {order.bostaStatus}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : status === "preparing" || status === "shipped" ? (
+                        <>
+                          <button
+                            onClick={() => createShipment(order)}
+                            disabled={
+                              creatingShipmentId === order.id ||
+                              !bostaReadiness({
+                                enabled: bostaState?.enabled ?? false,
+                                keyConfigured:
+                                  bostaState?.keyConfigured ?? false,
+                              }).ready
+                            }
+                            title={
+                              bostaReadiness({
+                                enabled: bostaState?.enabled ?? false,
+                                keyConfigured:
+                                  bostaState?.keyConfigured ?? false,
+                              }).reason ?? undefined
+                            }
+                            className="flex min-h-10 items-center justify-center gap-1.5 rounded bg-violet-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
+                          >
+                            {creatingShipmentId === order.id ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                جاري إنشاء الشحنة…
+                              </>
+                            ) : (
+                              <>
+                                <Truck className="h-4 w-4" />
+                                إنشاء شحنة Bosta
+                              </>
+                            )}
+                          </button>
+                          {bostaState &&
+                          !bostaReadiness({
+                            enabled: bostaState.enabled,
+                            keyConfigured: bostaState.keyConfigured,
+                          }).ready ? (
+                            <span className="text-center text-xs font-bold text-neutral-500">
+                              {
+                                bostaReadiness({
+                                  enabled: bostaState.enabled,
+                                  keyConfigured: bostaState.keyConfigured,
+                                }).reason
+                              }
+                            </span>
+                          ) : null}
+                        </>
                       ) : null}
                       <button
                         onClick={() => toggleDetails(order)}

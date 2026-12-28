@@ -484,6 +484,17 @@ model Order {
   giftWrap            Boolean @default(false)
   giftWrapFee         Float   @default(0)
   giftMessage         String?
+  // Bosta prep phase (additive, all optional): shipment identity +
+  // last carrier state. Null until admin creates a Bosta shipment;
+  // bostaShipmentClaimAt is the double-tap claim lease. Legacy
+  // orders read as no shipment. Requires prisma db push once.
+  bostaDeliveryId       String?
+  bostaTrackingNumber   String?
+  bostaStatus           String?
+  bostaAwbUrl           String?
+  bostaShipmentCreatedAt DateTime?
+  bostaLastEventAt      DateTime?
+  bostaShipmentClaimAt  DateTime?
   // Reviews phase (additive back-relation).
   reviews    Review[]
   // Fit Engine phase (additive back-relation): size-exchange requests
@@ -499,6 +510,8 @@ model Order {
   @@index([needsWhatsAppConfirmation, createdAt])
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([bostaDeliveryId])
+  @@index([bostaTrackingNumber])
 }
 
 // Phase 2: shipping price per Egyptian governorate (Arabic name, unique).

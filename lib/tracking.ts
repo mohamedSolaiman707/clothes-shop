@@ -40,6 +40,11 @@ export interface TrackingPayload {
     quantity: number;
     lineTotal: number;
   }>;
+  /** Bosta prep: carrier tracking number/link once a shipment
+   *  exists (null before). Safe to show: it is the customer's own
+   *  shipment reference, no personal data. */
+  bostaTrackingNumber: string | null;
+  bostaTrackingUrl: string | null;
   /** Fit Engine: this order's size-exchange requests (status only). */
   exchangeRequests: PublicExchangeRequest[];
 }
@@ -70,6 +75,10 @@ export function toTrackingPayload(order: any): TrackingPayload {
         Number(item.unitPrice ?? 0) * (item.quantity ?? 1)
       ),
     })),
+    bostaTrackingNumber: order.bostaTrackingNumber ?? null,
+    bostaTrackingUrl: order.bostaTrackingNumber
+      ? `https://bosta.co/tracking-shipment?trackingNumber=${encodeURIComponent(order.bostaTrackingNumber)}`
+      : null,
     exchangeRequests: (order.exchangeRequests ?? []).map((row: any) => ({
       id: row.id,
       orderItemId: row.orderItemId,
