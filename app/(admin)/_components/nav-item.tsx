@@ -18,6 +18,7 @@ import QuestionAnswerIcon from "@mui/icons-material/QuestionAnswer";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import SellIcon from "@mui/icons-material/Sell";
+import { resolveActiveAdminHref } from "@/lib/admin-nav-active";
 
 // Hardening Group C: grouped sections so the admin finds things by
 // job (orders / products / marketing / settings), not one long list.
@@ -226,14 +227,22 @@ const NavItem = () => {
     }
   };
 
+  // Exactly one active item: longest matching href wins, so
+  // /admin/products/import lights استيراد منتجات only, never
+  // المنتجات too (Mo screenshot 2026-12-28 — merged green block).
+  const activeHref = resolveActiveAdminHref(
+    pathname,
+    routes.map((r) => r.href)
+  );
+
   return (
     <nav
       ref={navRef}
       aria-label="أقسام لوحة التحكم"
-      className="flex flex-col flex-start"
+      className="flex flex-col flex-start px-2"
     >
       {routeGroups.map((group) => (
-        <div key={group.title} className="mb-2">
+        <div key={group.title} className="mb-2 flex flex-col gap-1">
           <p className="px-3 pb-1 pt-2 text-[11px] font-bold text-[#BFE3D2]/80">
             {group.title}
           </p>
@@ -241,11 +250,7 @@ const NavItem = () => {
             const route = routes.find((r) => r.href === href);
             if (!route) return null;
             const badge = badgeFor(href);
-            const active =
-              pathname === route.href ||
-              pathname.startsWith(`${route.href}/new`) ||
-              (route.href !== "/admin" &&
-                pathname.startsWith(`${route.href}/`));
+            const active = route.href === activeHref;
             return (
               <Button
                 onClick={() => onClickHandler(route.href)}
@@ -260,8 +265,9 @@ const NavItem = () => {
                     ? `${route.label} — ${badge.count} ${badge.label}`
                     : route.label
                 }
-                className={`min-h-11 w-full text-sm text-white font-normal justify-start ${
-                  active && "bg-[#35B26F] text-white"
+                className={`min-h-11 w-full text-sm rounded-lg text-white font-normal justify-start ${
+                  active &&
+                  "bg-[#35B26F] text-white hover:bg-[#35B26F] hover:text-white"
                 }`}
               >
                 {route.icon}
