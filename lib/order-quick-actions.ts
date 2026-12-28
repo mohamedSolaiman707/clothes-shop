@@ -37,12 +37,14 @@ export function nextFulfillmentStatus(
   }
 }
 
-/** Row button label per current status — says the ACTION, not just
- *  the destination, so one tap is never a guess. */
+/** Row button label per current status — an ACTION verb, never the
+ *  destination state name. «تم الشحن» on a preparing order read as
+ *  current state to Mo (2026-12-28 screenshot); status chips keep
+ *  state names, buttons keep verbs, never the same wording. */
 export const QUICK_ADVANCE_LABELS: Partial<Record<FulfillmentStatus, string>> =
   {
-    pending_confirmation: "تأكيد وتجهيز",
-    preparing: "تم الشحن",
+    pending_confirmation: "بدء التجهيز",
+    preparing: "شحن الطلب",
     shipped: "تأكيد التوصيل",
   };
 

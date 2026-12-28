@@ -47,7 +47,15 @@ import {
   nextFulfillmentStatus,
   whatsAppOrderHref,
 } from "@/lib/order-quick-actions";
-import { Loader2, MessageCircle, Printer, Search, Truck, X } from "lucide-react";
+import {
+  ChevronLeft,
+  Loader2,
+  MessageCircle,
+  Printer,
+  Search,
+  Truck,
+  X,
+} from "lucide-react";
 import { bostaReadiness, bostaTrackingUrl } from "@/lib/bosta";
 
 // Phase 4: a real orders-management screen — status filter chips, an
@@ -767,7 +775,10 @@ const TableOrders = () => {
                               جاري الحفظ…
                             </>
                           ) : (
-                            QUICK_ADVANCE_LABELS[status]
+                            <>
+                              {QUICK_ADVANCE_LABELS[status]}
+                              <ChevronLeft className="h-4 w-4" />
+                            </>
                           )}
                         </button>
                       ) : null}

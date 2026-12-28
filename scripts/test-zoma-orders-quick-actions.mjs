@@ -81,10 +81,11 @@ check("terminal states have no advance",
   quick.includes("default:\n      return null; // delivered / cancelled / returned"));
 check("legacy payment states map before advancing",
   quick.includes("switch (fulfillmentStatus(status))"));
-check("advance labels say the action",
-  quick.includes('pending_confirmation: "تأكيد وتجهيز"') &&
-  quick.includes('preparing: "تم الشحن"') &&
-  quick.includes('shipped: "تأكيد التوصيل"'));
+check("advance labels are action verbs, never state names",
+  quick.includes('pending_confirmation: "بدء التجهيز"') &&
+  quick.includes('preparing: "شحن الطلب"') &&
+  quick.includes('shipped: "تأكيد التوصيل"') &&
+  !quick.includes('preparing: "تم الشحن"'));
 check("no one-tap cancel in the row",
   !table.includes("quickAdvance") || !/onClick=\{\(\) => quickAdvance\(order\)\}[\s\S]{0,200}cancelled/.test(table));
 check("advance reuses same PATCH endpoint as details",
