@@ -146,16 +146,28 @@ export function ZomaCategoryEntries() {
   );
 }
 
-export function ZomaTrustStrip() {
+export function ZomaTrustStrip({
+  giftWrapEnabled = false,
+}: {
+  giftWrapEnabled?: boolean;
+}) {
+  // Gift wrap is promised ONLY when the admin enabled it — the
+  // brand may not wrap at all, and a trust strip must not lie.
   const items = [
     { icon: Tag, label: "الأسعار واضحة على كل قطعة" },
     { icon: Baby, label: "من حديثي الولادة لحد 3 سنين" },
     { icon: ShieldCheck, label: "الدفع عند الاستلام" },
-    { icon: Gift, label: "تغليف هدية وكارت إهداء" },
+    ...(giftWrapEnabled
+      ? [{ icon: Gift, label: "تغليف هدية مولود وكارت إهداء" }]
+      : []),
   ];
   return (
     <section className="mx-auto max-w-7xl px-4 py-4 lg:py-6">
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul
+        className={`grid grid-cols-2 gap-3 ${
+          giftWrapEnabled ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
         {items.map(({ icon: Icon, label }) => (
           <li
             key={label}

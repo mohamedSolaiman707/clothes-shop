@@ -10,6 +10,8 @@
 
 export const STORE_THEME_KEY = "store_theme";
 export const GIFT_WRAP_FEE_KEY = "gift_wrap_fee";
+export const GIFT_WRAP_ENABLED_KEY = "gift_wrap_enabled";
+export const GIFT_WRAP_FREE_ABOVE_KEY = "gift_wrap_free_above";
 
 export type StoreTheme = "street" | "kids" | "zoma";
 
@@ -42,6 +44,72 @@ export function isValidGiftWrapFee(value: unknown): value is number {
     value >= 0 &&
     value <= 1000
   );
+}
+
+/**
+ * Gift wrap visibility. DEFAULT HIDDEN: only an explicit stored
+ * "true" (or boolean true) enables it. Absent/garbage = hidden, so
+ * existing stores stop offering wrap until the admin turns it on —
+ * we never promise a service the brand may not actually provide.
+ */
+export function parseGiftWrapEnabled(value: unknown): boolean {
+  return value === true || value === "true";
+}
+
+/** Free-above threshold in EGP. Missing/garbage/negative = 0 (none). */
+export function parseGiftWrapFreeAbove(value: unknown): number {
+  const n = typeof value === "string" ? Number(value) : Number(value as number);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(n * 100) / 100;
+}
+
+/** Admin input gate: 0 (no threshold) up to a sane order value. */
+export function isValidGiftWrapFreeAbove(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 100000
+  );
+}
+
+export interface GiftWrapSettings {
+  enabled: boolean;
+  fee: number;
+  freeAbove: number;
+}
+
+/**
+ * The one gift-fee rule, shared by checkout preview and the server:
+ * disabled = no wrap at all; subtotal at/above the free-above
+ * threshold (when set) = free; otherwise the admin fee.
+ */
+export function resolveGiftWrapFee(
+  settings: GiftWrapSettings,
+  subtotal: number
+): number {
+  if (!settings.enabled) return 0;
+  if (settings.freeAbove > 0 && subtotal >= settings.freeAbove) return 0;
+  return Math.max(0, settings.fee);
+}
+
+/**
+ * Server truth for a submitted order: a gift flag from the browser
+ * counts ONLY when the admin enabled wrap. Disabled + flag sent =
+ * ignored completely (no wrap, no fee, no message snapshot).
+ */
+export function resolveGiftWrapSelection(input: {
+  requested: unknown;
+  settings: GiftWrapSettings;
+  subtotal: number;
+}): { giftWrap: boolean; giftWrapFee: number } {
+  const giftWrap = input.requested === true && input.settings.enabled;
+  return {
+    giftWrap,
+    giftWrapFee: giftWrap
+      ? resolveGiftWrapFee(input.settings, input.subtotal)
+      : 0,
+  };
 }
 
 export const GIFT_MESSAGE_MAX_LENGTH = 200;

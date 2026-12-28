@@ -31,6 +31,7 @@ import {
 } from "@/lib/hardening";
 import {
   getExchangeDaysServer,
+  getGiftWrapSettingsServer,
   getShippingCoverageServer,
   getStoreThemeServer,
 } from "@/lib/store-settings-server";
@@ -139,6 +140,7 @@ const HomePage = async () => {
     shippingCoverage,
     storeTheme,
     brands,
+    giftWrapSettings,
   ] = await Promise.all([
     getCategoriesServer(),
     getHomeProductsServer(),
@@ -148,6 +150,7 @@ const HomePage = async () => {
     getShippingCoverageServer(),
     getStoreThemeServer(),
     getBrandsServer().catch(() => []),
+    getGiftWrapSettingsServer(),
   ]);
   const isKidsTheme = isKidsLikeTheme(storeTheme);
   // Kids-demo repair: kids/ZOMA hide zero-product (adult) categories.
@@ -257,7 +260,7 @@ const HomePage = async () => {
       {isZomaTheme ? (
         <>
           <ZomaHero slides={heroSlides} />
-          <ZomaTrustStrip />
+          <ZomaTrustStrip giftWrapEnabled={giftWrapSettings.enabled} />
           <ZomaCategoryEntries />
         </>
       ) : isKidsTheme ? (
@@ -381,7 +384,7 @@ const HomePage = async () => {
 
       {isKidsTheme ? (
         <>
-          <KidsGiftSection />
+          {giftWrapSettings.enabled && <KidsGiftSection />}
           {isZomaTheme && <ZomaBranchSection />}
         </>
       ) : (

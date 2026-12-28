@@ -6,7 +6,12 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { FREE_SHIPPING_THRESHOLD_KEY } from "@/lib/governorates";
 import { AI_MODEL_PANEL_KEY, EXCHANGE_DAYS_KEY } from "@/lib/hardening";
-import { GIFT_WRAP_FEE_KEY, STORE_THEME_KEY } from "@/lib/kids-theme";
+import {
+  GIFT_WRAP_ENABLED_KEY,
+  GIFT_WRAP_FEE_KEY,
+  GIFT_WRAP_FREE_ABOVE_KEY,
+  STORE_THEME_KEY,
+} from "@/lib/kids-theme";
 
 export const STORE_SETTINGS_CACHE_TAG = "store-settings";
 
@@ -14,6 +19,8 @@ const SETTING_KEYS = [
   STORE_THEME_KEY,
   EXCHANGE_DAYS_KEY,
   GIFT_WRAP_FEE_KEY,
+  GIFT_WRAP_ENABLED_KEY,
+  GIFT_WRAP_FREE_ABOVE_KEY,
   FREE_SHIPPING_THRESHOLD_KEY,
   AI_MODEL_PANEL_KEY,
 ];

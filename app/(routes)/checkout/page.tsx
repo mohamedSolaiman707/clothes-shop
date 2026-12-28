@@ -30,6 +30,7 @@ import {
   type CheckoutFieldErrors,
 } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
+import { resolveGiftWrapFee } from "@/lib/kids-theme";
 import { GOVERNORATES } from "@/lib/governorates";
 import FreeShippingProgress from "@/components/free-shipping-progress";
 import { DISABLED_GOVERNORATE_MESSAGE } from "@/lib/shipping";
@@ -95,11 +96,15 @@ const CheckoutPage = () => {
   // WhatsApp reminder if she does not finish. Unchecked by default;
   // nothing is stored until she ticks it with a valid mobile.
   const [recoveryConsent, setRecoveryConsent] = useState(false);
-  // Kids theme: gift wrap + card. Fee is display-only here (from
-  // /api/shipping); the server re-reads the setting at submit.
+  // Gift wrap control: hidden unless the admin enabled it (default
+  // hidden — never offer wrap the brand may not provide). Settings
+  // here are display-only (from /api/shipping); the server re-reads
+  // them and recomputes the fee at submit.
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
+  const [giftWrapEnabled, setGiftWrapEnabled] = useState(false);
   const [giftWrapFee, setGiftWrapFee] = useState(0);
+  const [giftWrapFreeAbove, setGiftWrapFreeAbove] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(false);
@@ -159,7 +164,18 @@ const CheckoutPage = () => {
       .then(({ data }) => {
         setRates(data.rates ?? []);
         setFreeShippingThreshold(Number(data.freeShippingThreshold) || 0);
+        const giftEnabled = data.giftWrapEnabled === true;
+        setGiftWrapEnabled(giftEnabled);
         setGiftWrapFee(Math.max(0, Number(data.giftWrapFee) || 0));
+        setGiftWrapFreeAbove(
+          Math.max(0, Number(data.giftWrapFreeAbove) || 0)
+        );
+        if (!giftEnabled) {
+          // A restored draft may have ticked wrap before settings
+          // loaded; disabled means it does not exist for her.
+          setGiftWrap(false);
+          setGiftOpen(false);
+        }
         setRatesLoaded(true);
       })
       .catch((error) => console.error("Error getting shipping rates", error));
@@ -218,8 +234,19 @@ const CheckoutPage = () => {
     : isFreeShipping
     ? 0
     : selectedRate.price;
+  // Same rule as the server (lib/kids-theme resolveGiftWrapFee):
+  // free at/above the admin threshold, else the admin fee.
+  const effectiveGiftFee = resolveGiftWrapFee(
+    {
+      enabled: giftWrapEnabled,
+      fee: giftWrapFee,
+      freeAbove: giftWrapFreeAbove,
+    },
+    subtotal
+  );
+  const giftSelected = giftWrapEnabled && giftWrap;
   const grandTotal =
-    discountedSubtotal + shippingCost + (giftWrap ? giftWrapFee : 0);
+    discountedSubtotal + shippingCost + (giftSelected ? effectiveGiftFee : 0);
 
   const cartItemsPayload = () =>
     items.map((item) => ({
@@ -342,8 +369,8 @@ const CheckoutPage = () => {
         notes: form.notes.trim(),
         paymentMethod: "cod",
         couponCode: appliedCoupon?.code ?? null,
-        giftWrap,
-        giftMessage: giftWrap ? giftMessage.trim() : "",
+        giftWrap: giftSelected,
+        giftMessage: giftSelected ? giftMessage.trim() : "",
         idempotencyKey: ensureCheckoutAttempt(), captchaToken,
         items: items.map((item) => ({
           productId: item.id,
@@ -756,10 +783,11 @@ const CheckoutPage = () => {
                 </>)}
               </div>
 
-              {/* Kids theme: gift-ready wrap + card message. */}
+              {/* Gift wrap: only when the admin enabled it. */}
+              {giftWrapEnabled && (
               <div className="mt-4 rounded-3xl bg-[#FFF7E8] p-4 ring-1 ring-[#F3DFB8]">
                 {!giftOpen && !giftWrap ? (
-                  <button type="button" onClick={() => setGiftOpen(true)} className="flex min-h-11 items-center gap-2 font-extrabold text-[#8A6414]"><Gift size={19} />دي هدية؟ ضيفي تغليف وكارت</button>
+                  <button type="button" onClick={() => setGiftOpen(true)} className="flex min-h-11 items-center gap-2 font-extrabold text-[#8A6414]"><Gift size={19} />دي هدية؟ ضيفي تغليف هدية مولود وكارت<span className="text-sm font-bold text-neutral-500">{effectiveGiftFee > 0 ? `+${formatPrice(effectiveGiftFee)}` : "مجاني"}</span></button>
                 ) : (<>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 font-extrabold">
                   <input
@@ -768,11 +796,25 @@ const CheckoutPage = () => {
                     onChange={(e) => setGiftWrap(e.target.checked)}
                     className="h-5 w-5 accent-[#2FA37C]"
                   />
-                  تغليف هدية وكارت إهداء
+                  تغليف هدية مولود وكارت إهداء
                   <span className="text-sm font-bold text-neutral-500">
-                    {giftWrapFee > 0 ? `+${formatPrice(giftWrapFee)}` : "مجاني"}
+                    {effectiveGiftFee > 0
+                      ? `+${formatPrice(effectiveGiftFee)}`
+                      : "مجاني"}
                   </span>
                 </label>
+                {giftWrapFreeAbove > 0 && effectiveGiftFee > 0 ? (
+                  <p className="mt-1 text-sm font-semibold text-neutral-500">
+                    {`مجاني للطلبات فوق ${formatPrice(giftWrapFreeAbove)}`}
+                  </p>
+                ) : null}
+                {giftWrapFreeAbove > 0 &&
+                effectiveGiftFee === 0 &&
+                giftWrapFee > 0 ? (
+                  <p className="mt-1 text-sm font-semibold text-green-700">
+                    التغليف مجاني لطلبك
+                  </p>
+                ) : null}
                 {giftWrap && (
                   <div className="mt-3">
                     <label htmlFor="giftMessage" className="font-bold">
@@ -791,6 +833,7 @@ const CheckoutPage = () => {
                 )}
                 </>)}
               </div>
+              )}
 
               <div className="mt-5 space-y-3">
                 <div className="flex items-center justify-between font-bold">
@@ -818,11 +861,13 @@ const CheckoutPage = () => {
                     <span>{formatPrice(shippingCost)}</span>
                   )}
                 </div>
-                {giftWrap && (
+                {giftSelected && (
                   <div className="flex items-center justify-between font-bold">
-                    <span>تغليف هدية</span>
+                    <span>تغليف هدية مولود</span>
                     <span>
-                      {giftWrapFee > 0 ? formatPrice(giftWrapFee) : "مجاني"}
+                      {effectiveGiftFee > 0
+                        ? formatPrice(effectiveGiftFee)
+                        : "مجاني"}
                     </span>
                   </div>
                 )}

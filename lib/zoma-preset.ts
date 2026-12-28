@@ -57,7 +57,7 @@ export const ZOMA_CATEGORY_ENTRIES: ZomaCategoryEntry[] = [
     href: `/shop?q=${encodeURIComponent("شنطة")}`,
     hint: "شنط بيبي وبطاطين وملايات",
   },
-  { label: "هدايا", href: "/shop?age=newborn", hint: "تغليف هدية وكارت إهداء" },
+  { label: "هدايا", href: "/shop?age=newborn", hint: "هدايا مولود جاهزة" },
 ];
 
 export function isZomaTheme(theme: unknown): boolean {

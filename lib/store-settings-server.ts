@@ -20,10 +20,15 @@ import {
   type ShippingCoverage,
 } from "@/lib/hardening";
 import {
+  GIFT_WRAP_ENABLED_KEY,
   GIFT_WRAP_FEE_KEY,
+  GIFT_WRAP_FREE_ABOVE_KEY,
   STORE_THEME_KEY,
+  parseGiftWrapEnabled,
   parseGiftWrapFee,
+  parseGiftWrapFreeAbove,
   parseStoreTheme,
+  type GiftWrapSettings,
   type StoreTheme,
 } from "@/lib/kids-theme";
 import { getShippingConfigServer } from "@/lib/shipping-server";
@@ -79,6 +84,22 @@ export const getGiftWrapFeeServer = cache(
   async function getGiftWrapFeeServer(): Promise<number> {
     const map = await getStoreSettingsMapServer();
     return parseGiftWrapFee(map[GIFT_WRAP_FEE_KEY]);
+  }
+);
+
+/**
+ * Full gift-wrap control: visibility (default HIDDEN until the admin
+ * enables it), per-order fee, and optional free-above threshold.
+ * Any read failure degrades to hidden — never offer wrap by accident.
+ */
+export const getGiftWrapSettingsServer = cache(
+  async function getGiftWrapSettingsServer(): Promise<GiftWrapSettings> {
+    const map = await getStoreSettingsMapServer();
+    return {
+      enabled: parseGiftWrapEnabled(map[GIFT_WRAP_ENABLED_KEY]),
+      fee: parseGiftWrapFee(map[GIFT_WRAP_FEE_KEY]),
+      freeAbove: parseGiftWrapFreeAbove(map[GIFT_WRAP_FREE_ABOVE_KEY]),
+    };
   }
 );
 

@@ -31,7 +31,7 @@ for (const term of ["تصور مقترح", "نسخة عرض", "الطلبات م
 
 const checkoutPage = src("app/(routes)/checkout/page.tsx");
 check("checkout posts real order COD", checkoutPage.includes('axios.post("/api/checkout"') && checkoutPage.includes('paymentMethod: "cod"'));
-check("gift wrap submitted", checkoutPage.includes("giftWrap,") && checkoutPage.includes("giftMessage: giftWrap ? giftMessage.trim()"));
+check("gift wrap submitted", checkoutPage.includes("giftWrap: giftSelected") && checkoutPage.includes("giftMessage: giftSelected ? giftMessage.trim()"));
 check("submit enabled when shipping ready", checkoutPage.includes("disabled={submitting || !shippingReady}") && checkoutPage.includes('"تأكيد الطلب"'));
 check("COD only, no fake online option (concept A)", checkoutPage.includes("الدفع عند الاستلام") && !checkoutPage.includes("دفع أونلاين"));
 check("unpriced governorate Arabic guard UI", checkoutPage.includes("UNPRICED_GOVERNORATE_MESSAGE") && src("lib/hardening.ts").includes("الشحن للمحافظة دي مش متسعّر حاليًا"));
@@ -39,7 +39,7 @@ check("unpriced governorate Arabic guard UI", checkoutPage.includes("UNPRICED_GO
 const checkoutApi = src("app/api/checkout/route.ts");
 check("checkout API no demo 403", !checkoutApi.includes("demo") && checkoutApi.includes("await req.json()"));
 check("checkout API COD only honest", checkoutApi.includes('body?.paymentMethod !== "cod"') && checkoutApi.includes("الدفع أونلاين غير متاح حاليًا"));
-check("gift fee server-side", checkoutApi.includes("getGiftWrapFeeServer") && checkoutApi.includes("cleanGiftMessage"));
+check("gift fee server-side", checkoutApi.includes("getGiftWrapSettingsServer") && checkoutApi.includes("resolveGiftWrapSelection") && checkoutApi.includes("cleanGiftMessage"));
 check("unpriced governorate rejected server", checkoutApi.includes("isPricedShippingRate(rate)") && checkoutApi.includes("UNPRICED_GOVERNORATE_MESSAGE"));
 
 const confirmation = src("app/(routes)/checkout/confirmation/page.tsx");

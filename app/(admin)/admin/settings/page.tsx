@@ -17,7 +17,7 @@ const settingLinks = [
   {
     href: "#store-theme",
     title: "هوية المتجر",
-    hint: "ZOMA هي هوية المتجر الافتراضية والوحيدة، ورسوم تغليف الهدية",
+    hint: "ZOMA هي هوية المتجر الافتراضية والوحيدة، وإعدادات تغليف هدية المولود",
   },
   {
     href: "#fit-calibration",

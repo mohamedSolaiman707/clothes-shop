@@ -9,7 +9,7 @@ import { getShippingConfigServer } from "@/lib/shipping-server";
 import { EXCHANGE_DAYS_KEY } from "@/lib/hardening";
 import {
   getExchangeDaysServer,
-  getGiftWrapFeeServer,
+  getGiftWrapSettingsServer,
 } from "@/lib/store-settings-server";
 
 // Phase 2: shipping rates per governorate + free-shipping threshold.
@@ -31,12 +31,18 @@ function validPrice(value: unknown): number | null {
 
 export async function GET() {
   try {
-    const [data, exchangeDays, giftWrapFee] = await Promise.all([
+    const [data, exchangeDays, gift] = await Promise.all([
       getShippingConfigServer(),
       getExchangeDaysServer(),
-      getGiftWrapFeeServer(),
+      getGiftWrapSettingsServer(),
     ]);
-    return NextResponse.json({ ...data, exchangeDays, giftWrapFee });
+    return NextResponse.json({
+      ...data,
+      exchangeDays,
+      giftWrapEnabled: gift.enabled,
+      giftWrapFee: gift.fee,
+      giftWrapFreeAbove: gift.freeAbove,
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json(

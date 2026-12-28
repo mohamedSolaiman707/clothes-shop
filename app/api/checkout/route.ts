@@ -47,8 +47,8 @@ import {
   RATE_LIMIT_MESSAGE,
 } from "@/lib/rate-limit-server";
 import { sweepStalePendingOrdersBestEffort } from "@/lib/order-release-server";
-import { cleanGiftMessage } from "@/lib/kids-theme";
-import { getGiftWrapFeeServer } from "@/lib/store-settings-server";
+import { cleanGiftMessage, resolveGiftWrapSelection } from "@/lib/kids-theme";
+import { getGiftWrapSettingsServer } from "@/lib/store-settings-server";
 import { assessOrderRisk, captchaRequired } from "@/lib/resilience";
 import { alertAdmin, maintenanceResponse } from "@/lib/admin-alert-server";
 
@@ -115,10 +115,12 @@ export async function POST(req: Request) {
     address: typeof body?.address === "string" ? body.address.trim() : "",
     notes: typeof body?.notes === "string" ? body.notes.trim() : "",
   };
-  // Kids theme: gift wrap choice + card text. The FEE is never taken
-  // from the browser — it is re-read from the admin setting below.
-  const giftWrap = body?.giftWrap === true;
-  const giftMessage = giftWrap ? cleanGiftMessage(body?.giftMessage) : null;
+  // Kids theme: gift wrap choice + card text. The FEE and even the
+  // wrap itself are never taken from the browser — both are resolved
+  // below from the admin settings (default hidden: a sent flag is
+  // ignored completely when the admin has not enabled wrap).
+  const requestedGiftWrap = body?.giftWrap === true;
+  const requestedGiftMessage = cleanGiftMessage(body?.giftMessage);
 
   const fieldErrors = validateCheckoutCustomer(customer);
   if (
@@ -262,7 +264,13 @@ export async function POST(req: Request) {
     // the checkout preview shows the same rule before submitting.
     // Hardening Group C: math lives in pure computeOrderTotals
     // (lib/checkout, unit-tested); rate is already proven priced above.
-    const giftWrapFee = giftWrap ? await getGiftWrapFeeServer() : 0;
+    const giftSettings = await getGiftWrapSettingsServer();
+    const { giftWrap, giftWrapFee } = resolveGiftWrapSelection({
+      requested: requestedGiftWrap,
+      settings: giftSettings,
+      subtotal,
+    });
+    const giftMessage = giftWrap ? requestedGiftMessage : null;
     const { shippingCost, total } = computeOrderTotals({
       subtotal,
       discountAmount,

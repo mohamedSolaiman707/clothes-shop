@@ -45,7 +45,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     id: "default-zoma-hero-gifts",
     imageURL: "/images/categories/gifts.jpg",
     title: "هدية بيبي جاهزة توصل لباب البيت",
-    subtitle: "اختاري القطعة وسيبي التغليف وكارت الإهداء علينا.",
+    subtitle: "اختاري هدية مولود جاهزة توصل بحب.",
     ctaLabel: "تسوّقي الهدايا",
     ctaHref: "/shop?age=newborn",
     sortOrder: 2,

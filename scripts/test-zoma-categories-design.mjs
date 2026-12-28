@@ -7,7 +7,7 @@ const source = readFileSync(
 );
 const section = source.slice(
   source.indexOf("export function ZomaCategoryEntries()"),
-  source.indexOf("export function ZomaTrustStrip()"),
+  source.indexOf("export function ZomaTrustStrip"),
 );
 
 let passed = 0;
