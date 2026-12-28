@@ -182,6 +182,11 @@ export default function CouponsManager() {
     }
   };
 
+  const editingCoupon = editingId
+    ? coupons.find((c) => c.id === editingId)
+    : undefined;
+  const codeLocked = (editingCoupon?.usedCount ?? 0) > 0;
+
   const field = (
     label: string,
     key: keyof typeof emptyForm,
@@ -224,13 +229,16 @@ export default function CouponsManager() {
             <input
               dir="ltr"
               placeholder="WELCOME10"
-              className={`${inputClass} text-left uppercase`}
+              className={`${inputClass} text-left uppercase disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500`}
               value={form.code}
+              disabled={codeLocked}
               onChange={(e) =>
                 setForm({ ...form, code: e.target.value.toUpperCase() })
               }
             />,
-            "حروف وأرقام إنجليزية، العميل يقدر يكتبه بأي حالة حروف."
+            codeLocked
+              ? "الكود ما يتغيرش بعد أول استخدام — اعمل كوبون جديد لو عايز كود مختلف."
+              : "حروف وأرقام إنجليزية، العميل يقدر يكتبه بأي حالة حروف."
           )}
           {field(
             "نوع الخصم",

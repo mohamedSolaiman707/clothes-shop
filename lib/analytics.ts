@@ -177,6 +177,7 @@ export type AnalyticsOrder = {
   isPaid: boolean;
   total: number;
   governorate: string;
+  couponId: string | null;
   couponCode: string | null;
   discountAmount: number;
   createdAt: Date;
@@ -291,25 +292,46 @@ export function topGovernorates(orders: AnalyticsOrder[], limit = 5) {
   return Array.from(map.values()).sort((a, b) => b.orders - a.orders).slice(0, limit);
 }
 
-export function couponPerformance(orders: AnalyticsOrder[]) {
+/**
+ * Coupon performance grouped by couponId (the coupon itself), NOT by
+ * the code snapshot saved on each order — a coupon renamed after use
+ * (NEW-YEAR-2027 -> MARYOMA, Mo 2026-12-28) must stay ONE row under
+ * its CURRENT code, matching the coupons page which groups by id.
+ * `currentCodes` maps couponId -> current code from the coupons
+ * table; the order snapshot is only the fallback for a coupon that
+ * was deleted (or legacy orders with a code but no id).
+ * Revenue definition matches the coupons page: cancelled AND
+ * returned orders excluded. The dashboard card is additionally
+ * period-bound by design; the coupons page is all-time.
+ */
+export function couponPerformance(
+  orders: AnalyticsOrder[],
+  currentCodes?: Map<string, string>
+) {
   const map = new Map<
     string,
     { code: string; uses: number; discountGiven: number; revenue: number }
   >();
   for (const order of orders) {
-    if (!order.couponCode) continue;
+    if (!order.couponCode && !order.couponId) continue;
     const status = fulfillmentStatus(order.status);
     if (status === "cancelled" || status === "returned") continue;
-    const row = map.get(order.couponCode) ?? {
-      code: order.couponCode,
+    const key = order.couponId ?? `code:${order.couponCode}`;
+    const code =
+      (order.couponId ? currentCodes?.get(order.couponId) : undefined) ??
+      order.couponCode ??
+      "";
+    const row = map.get(key) ?? {
+      code,
       uses: 0,
       discountGiven: 0,
       revenue: 0,
     };
+    row.code = code;
     row.uses++;
     row.discountGiven += order.discountAmount || 0;
     row.revenue += order.total || 0;
-    map.set(order.couponCode, row);
+    map.set(key, row);
   }
   return Array.from(map.values()).sort((a, b) => b.uses - a.uses);
 }

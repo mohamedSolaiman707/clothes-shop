@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 
 import { requireAdmin } from "@/lib/admin";
-import { validateCouponInput } from "@/lib/coupons";
+import { normalizeCouponCode, validateCouponInput } from "@/lib/coupons";
 import { db } from "@/lib/db";
 
 // Coupons phase: edit / deactivate / delete one coupon. Admin-only.
 // Editing never rewrites history: orders snapshot couponCode +
 // discountAmount at purchase time. Deleting is blocked once a coupon
 // has redemptions (deactivate instead) so usage history stays honest.
+// Renaming the code is likewise blocked after first use: the code is
+// already distributed to customers, and the dashboard would show the
+// coupon under two names (NEW-YEAR-2027/MARYOMA, Mo 2026-12-28).
 
 export async function PATCH(
   req: Request,
@@ -44,6 +47,26 @@ export async function PATCH(
     return NextResponse.json(
       { error: "راجع البيانات المظللة.", fieldErrors: validated.fieldErrors },
       { status: 400 }
+    );
+  }
+
+  const existing = await db.coupon.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "الكوبون غير موجود." }, { status: 404 });
+  }
+  if (
+    existing.usedCount > 0 &&
+    normalizeCouponCode(validated.data.code) !==
+      normalizeCouponCode(existing.code)
+  ) {
+    return NextResponse.json(
+      {
+        error: "الكود ما يتغيرش بعد أول استخدام.",
+        fieldErrors: {
+          code: "الكوبون ده اتستخدم قبل كده، فالكود ثابت. اعمل كوبون جديد بالكود اللي عايزه ووقّف ده.",
+        },
+      },
+      { status: 409 }
     );
   }
 

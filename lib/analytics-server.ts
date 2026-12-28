@@ -52,6 +52,7 @@ async function getDashboardDataUncached(period: AnalyticsPeriod) {
       isPaid: true,
       total: true,
       governorate: true,
+      couponId: true,
       couponCode: true,
       discountAmount: true,
       createdAt: true,
@@ -72,6 +73,7 @@ async function getDashboardDataUncached(period: AnalyticsPeriod) {
     isPaid: row.isPaid,
     total: row.total,
     governorate: row.governorate,
+    couponId: row.couponId,
     couponCode: row.couponCode,
     discountAmount: row.discountAmount,
     createdAt: row.createdAt,
@@ -92,6 +94,7 @@ async function getDashboardDataUncached(period: AnalyticsPeriod) {
             isPaid: true,
             total: true,
             governorate: true,
+            couponId: true,
             couponCode: true,
             discountAmount: true,
             createdAt: true,
@@ -124,8 +127,25 @@ async function getDashboardDataUncached(period: AnalyticsPeriod) {
     chartCappedTo30: period === "all",
     topProducts: topProducts(orders),
     topGovernorates: topGovernorates(orders),
-    coupons: couponPerformance(orders),
+    coupons: couponPerformance(orders, await currentCouponCodes(orders)),
   };
+}
+
+/** couponId -> current code, so a renamed coupon shows one name. */
+async function currentCouponCodes(
+  orders: AnalyticsOrder[]
+): Promise<Map<string, string>> {
+  const ids = Array.from(
+    new Set(
+      orders.map((o) => o.couponId).filter((id): id is string => Boolean(id))
+    )
+  );
+  if (ids.length === 0) return new Map<string, string>();
+  const coupons = await db.coupon.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, code: true },
+  });
+  return new Map(coupons.map((c: { id: string; code: string }) => [c.id, c.code]));
 }
 
 // Admin-speed: 45s cache per period (tag-invalidated on mutations).

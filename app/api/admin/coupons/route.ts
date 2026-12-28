@@ -17,10 +17,15 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  // Attributed revenue/discount per coupon from non-cancelled orders.
+  // Attributed revenue/discount per coupon. Same definition as the
+  // dashboard coupon card: cancelled AND returned excluded (the card
+  // is additionally period-bound; this page is all-time).
   const grouped = await db.order.groupBy({
     by: ["couponId"],
-    where: { couponId: { not: null }, status: { not: "cancelled" } },
+    where: {
+      couponId: { not: null },
+      status: { notIn: ["cancelled", "returned"] },
+    },
     _sum: { total: true, discountAmount: true },
     _count: { _all: true },
   });
